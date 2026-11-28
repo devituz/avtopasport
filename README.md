@@ -148,3 +148,10 @@ Oxirgi lokal natija: 349 passed, 1 skipped (Postgres trigger testi faqat `pgsql`
 - Postgres trigger'lari, `web` image build'i va Swarm deploy lokal sinalmagan — CI (Postgres service) va birinchi deployda tekshiriladi.
 - Prod'dan oldin `Relation::enforceMorphMap` qo'yish tavsiya etiladi (aks holda audit `entity_type` klass nomi bilan yoziladi).
 - Dalil fayllari bitta node'dagi volume'da; ko'p node'ga o'tishda S3 kerak.
+
+## Lokal CI va E2E
+
+| Buyruq | Nima qiladi |
+|---|---|
+| `make ci` | GitHub CI qadamlarini **toza nusxada** (git HEAD) Docker ichida yurgizadi: pint, phpstan, pest (alohida PostgreSQL), `npm ci`, build, tsc. GitHub Actions ishlamaganda ham to'liq tekshiruv beradi. |
+| `make e2e-qr` | QR skanerni **sun'iy kamera** bilan sinaydi: headless Chrome'ga demo mashina QR kodi video sifatida beriladi, skaner uni o'qib mashinani topishi tekshiriladi. Talab: Google Chrome, ffmpeg, ishlab turgan ilova. |
