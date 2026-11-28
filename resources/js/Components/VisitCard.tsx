@@ -20,7 +20,7 @@ import {
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { Visit, VisitEvidence, VisitVariant } from '../types';
 import { cn } from './cn';
-import { daysBetween, formatDate, formatKm, formatSum } from './format';
+import { daysBetween, formatDate, formatKm, formatNumber, formatSum } from './format';
 import { buildWorkChips, categoryMeta } from './serviceCategory';
 import { TrustBadge } from './TrustBadge';
 import { Badge } from './ui/Badge';
@@ -47,7 +47,8 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
     const openDispute = visit.trust.flags.includes('open_dispute');
     const chips = useMemo(() => buildWorkChips(visit.items), [visit.items]);
     const shownChips = open ? chips : chips.slice(0, CLOSED_CHIPS);
-    const images = visit.evidence.filter((e) => e.is_image !== false && e.type === 'photo' && e.url);
+    // Rasm bo'lsa turidan (surat/chek/hujjat) qat'i nazar thumbnail + lightbox.
+    const images = visit.evidence.filter((e) => isImageEvidence(e) && e.url);
 
     const canAcknowledge = isOwner && !!onAcknowledge && visit.status === 'confirmed' && !visit.owner_ack;
     const canDispute =
@@ -183,11 +184,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                                     </p>
                                                 )}
                                             </div>
-                                            {isOwner && item.price != null && (
-                                                <span className="shrink-0 text-sm tabular-nums text-slate-700 dark:text-slate-300">
-                                                    {formatSum(item.price)}
-                                                </span>
-                                            )}
+                                            {isOwner && <ItemPrice item={item} />}
                                         </li>
                                     ))}
                                 </ul>
@@ -312,7 +309,8 @@ function StatusStrip({ visit, anomaly, openDispute }: { visit: Visit; anomaly: b
     if (openDispute) badges.push({ key: 'dispute', tone: 'danger', icon: <MessageSquareWarning className="size-3.5" />, text: 'Ochiq nizo' });
     else if (visit.disputed) badges.push({ key: 'disputed', tone: 'gray', text: 'Nizo ko‘rib chiqilgan' });
     if (visit.workshop.blocked) badges.push({ key: 'blocked', tone: 'danger', icon: <Ban className="size-3.5" />, text: 'Ustaxona bloklangan' });
-    if (visit.owner_ack) badges.push({ key: 'ack', tone: 'success', icon: <CircleCheck className="size-3.5" />, text: 'Egasi tasdiqlagan' });
+    // Ochiq nizo va "Egasi tasdiqlagan" bir yozuvda birga ko'rinmaydi (e'tiroz tasdiqni bekor qiladi).
+    if (visit.owner_ack && !openDispute) badges.push({ key: 'ack', tone: 'success', icon: <CircleCheck className="size-3.5" />, text: 'Egasi tasdiqlagan' });
     if (visit.is_correction) badges.push({ key: 'correction', tone: 'info', icon: <PencilLine className="size-3.5" />, text: 'Tuzatish yozuvi' });
     if (visit.corrected_by) badges.push({ key: 'corrected', tone: 'info', text: 'Keyinroq tuzatilgan' });
     if (visit.entered_late) badges.push({ key: 'late', tone: 'warning', text: 'Kech kiritilgan' });
@@ -330,6 +328,37 @@ function StatusStrip({ visit, anomaly, openDispute }: { visit: Visit; anomaly: b
                 </Badge>
             ))}
         </div>
+    );
+}
+
+/** Fayl rasmmi: server `is_image` (mime image/*) beradi; bo'lmasa turiga qaraladi. */
+function isImageEvidence(evidence: VisitEvidence): boolean {
+    return evidence.is_image ?? evidence.type === 'photo';
+}
+
+/**
+ * Satr narxi "Jami" bilan mos bo'lishi uchun: soni > 1 bo'lsa "4 × 3 200 000 = 12 800 000 so'm", aks holda bitta summa.
+ */
+function ItemPrice({ item }: { item: Visit['items'][number] }) {
+    const unit = item.unit_price ?? item.price;
+    if (unit === null || unit === undefined) return null;
+    const quantity = item.quantity ?? 1;
+    const total = item.line_total ?? Math.round(quantity * unit);
+    const multiple = quantity !== 1;
+
+    return (
+        <span data-item-price className="shrink-0 text-right text-sm tabular-nums text-slate-700 dark:text-slate-300">
+            {multiple ? (
+                <>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        {formatNumber(quantity)} × {formatNumber(unit)}
+                    </span>
+                    <span className="block font-medium">= {formatSum(total)}</span>
+                </>
+            ) : (
+                formatSum(total)
+            )}
+        </span>
     );
 }
 
@@ -357,7 +386,7 @@ function Provenance({ icon, label, value }: { icon: ReactNode; label: string; va
 
 function EvidenceThumb({ evidence, onOpen }: { evidence: VisitEvidence; onOpen: () => void }) {
     const [failed, setFailed] = useState(false);
-    const isImage = evidence.is_image !== false && evidence.type === 'photo';
+    const isImage = isImageEvidence(evidence);
     const label = evidence.type_label ?? (evidence.type === 'receipt' ? 'Chek' : evidence.type === 'document' ? 'Hujjat' : 'Surat');
     const tile =
         'flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl bg-slate-100 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:ring-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700';

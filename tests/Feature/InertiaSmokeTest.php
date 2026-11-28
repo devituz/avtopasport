@@ -57,9 +57,9 @@ it('runs the garage flow', function () {
 
     // plate change
     $this->post("/garage/vehicles/{$vehicle->public_id}/plate", ['plate' => '01B777AA'])->assertSessionHas('success');
-    // domain exception -> flash error (same plate)
+    // bir xil raqam -> xato maydon ostida (toast emas)
     $this->from("/garage/vehicles/{$vehicle->public_id}")->post("/garage/vehicles/{$vehicle->public_id}/plate", ['plate' => '01B777AA'])
-        ->assertRedirect("/garage/vehicles/{$vehicle->public_id}")->assertSessionHas('error');
+        ->assertRedirect("/garage/vehicles/{$vehicle->public_id}")->assertSessionHasErrors('plate')->assertSessionMissing('error');
 
     // conflict: duplicate VIN
     $this->from('/garage/vehicles/create')->post('/garage/vehicles', ['vin' => '1M8GDM9AXKP042788', 'brand' => 'X', 'model' => 'Y', 'year' => 2019, 'color' => 'Oq'])

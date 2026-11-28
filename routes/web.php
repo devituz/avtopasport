@@ -76,3 +76,6 @@ Route::get('/admin-files/ownership/{ownership}', [OwnershipDocumentController::c
     ->middleware(['auth', 'throttle:60,1'])
     ->whereNumber('ownership')
     ->name('ownership.document.show');
+
+// Topilmagan manzil ham `web` guruhidan o'tsin: xato sahifasi sessiyani (kirgan/kirmagan) biladi.
+Route::fallback(static fn () => abort(404));

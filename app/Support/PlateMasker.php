@@ -11,7 +11,7 @@ final class PlateMasker
 {
     public static function normalize(string $plate): string
     {
-        return strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '', $plate));
+        return PlateNormalizer::normalize($plate);
     }
 
     public static function mask(?string $plate): ?string
@@ -20,7 +20,8 @@ final class PlateMasker
             return null;
         }
 
-        $plate = self::normalize($plate);
+        // Maskalash faqat ko'rsatish uchun: lotin harfi/raqam bo'lmagan belgilar tashlanadi.
+        $plate = (string) preg_replace('/[^A-Z0-9]+/', '', self::normalize($plate));
 
         // Jismoniy shaxs: 01 A 123 BC
         if (preg_match('/^(\d{2})([A-Z])(\d{3})([A-Z]{2})$/', $plate, $m) === 1) {

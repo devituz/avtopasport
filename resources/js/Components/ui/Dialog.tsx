@@ -1,10 +1,18 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../cn';
+
+/** Yopilish animatsiyasi davomiyligi (ms) — shundan keyin oyna DOM'dan olib tashlanadi. */
+const EXIT_MS = 200;
 
 /**
  * Modal oyna. `variant="sheet"` — mobilda pastdan chiqadigan panel, desktopda markazda.
+ *
+ * Yopilish animatsiya kadrlariga (requestAnimationFrame) ham, oyna fokusiga ham bog'liq EMAS: `open=false` bo'lishi
+ * bilan oyna bosishlarni to'smaydi (pointer-events-none, aria-hidden), DOM'dan esa taymer bilan olinadi. Ilgari
+ * AnimatePresence `exit` animatsiyasi tugashini kutardi — brauzer oynasi fokusda/ko'rinishda bo'lmasa (fon tab,
+ * headless) kadrlar to'xtab, yopilgan oyna sahifa ustida qolib ketardi.
  */
 export function Dialog({
     open,
@@ -52,29 +60,52 @@ export function Dialog({
         };
     }, [open]);
 
+    // Yopilgandan keyin EXIT_MS davomida DOM'da qoladi (chiqish animatsiyasi uchun), so'ng taymer bilan olinadi.
+    // `open` o'zgarishi render paytida ushlanadi — yopilgan zahoti bir kadrga ham DOM'dan chiqib qaytmasin.
+    const [prevOpen, setPrevOpen] = useState(open);
+    const [lingering, setLingering] = useState(false);
+    if (prevOpen !== open) {
+        setPrevOpen(open);
+        setLingering(!open);
+    }
+
+    useEffect(() => {
+        if (!lingering) return;
+        const timer = window.setTimeout(() => setLingering(false), EXIT_MS);
+        return () => window.clearTimeout(timer);
+    }, [lingering]);
+
     const sheet = variant === 'sheet';
+    const hidden = sheet ? { y: 40, opacity: 0 } : { scale: 0.97, opacity: 0 };
+    const shown = sheet ? { y: 0, opacity: 1 } : { scale: 1, opacity: 1 };
 
     return (
-        <AnimatePresence>
-            {open && (
-                <div className={cn('fixed inset-0 z-50 flex justify-center', sheet ? 'items-end sm:items-center' : 'items-center p-4')}>
+        <>
+            {(open || lingering) && (
+                <div
+                    data-dialog-state={open ? 'open' : 'closing'}
+                    aria-hidden={open ? undefined : true}
+                    className={cn(
+                        'fixed inset-0 z-50 flex justify-center',
+                        sheet ? 'items-end sm:items-center' : 'items-center p-4',
+                        !open && 'pointer-events-none',
+                    )}
+                >
                     <motion.div
                         className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
                         initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
+                        animate={{ opacity: open ? 1 : 0 }}
                         transition={{ duration: 0.15 }}
                         onClick={onClose}
                     />
                     <motion.div
                         ref={panelRef}
-                        role="dialog"
-                        aria-modal="true"
+                        role={open ? 'dialog' : undefined}
+                        aria-modal={open ? 'true' : undefined}
                         aria-labelledby={titleId}
                         tabIndex={-1}
-                        initial={sheet ? { y: 40, opacity: 0 } : { scale: 0.97, opacity: 0 }}
-                        animate={sheet ? { y: 0, opacity: 1 } : { scale: 1, opacity: 1 }}
-                        exit={sheet ? { y: 40, opacity: 0 } : { scale: 0.97, opacity: 0 }}
+                        initial={hidden}
+                        animate={open ? shown : hidden}
                         transition={{ duration: 0.2, ease: 'easeOut' }}
                         className={cn(
                             'relative w-full max-w-lg bg-white shadow-xl ring-1 ring-slate-200 outline-none dark:bg-slate-900 dark:ring-slate-800',
@@ -106,6 +137,6 @@ export function Dialog({
                     </motion.div>
                 </div>
             )}
-        </AnimatePresence>
+        </>
     );
 }

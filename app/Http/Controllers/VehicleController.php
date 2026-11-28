@@ -21,6 +21,8 @@ use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
+use App\Support\PlateNormalizer;
+use App\Support\SupportContact;
 use App\Support\VinValidator;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +30,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,20 +73,27 @@ final class VehicleController extends Controller
                         'color' => $existing->color,
                     ],
                 ]
-                : ['type' => 'taken', 'vin' => $existing->vin, 'vehicle' => null];
+                : ['type' => 'taken', 'vin' => $existing->vin, 'vehicle' => null, 'message' => SupportContact::vinTakenMessage()];
 
             return back()
                 ->withInput()
                 ->with('vin_conflict', $conflict)
                 ->with('error', $existing->isUnclaimed()
                     ? "Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?"
-                    : "Bu VIN band. Agar mashina sizniki bo'lsa, moderator orqali egalik da'vosini yuboring.");
+                    : SupportContact::vinTakenMessage());
+        }
+
+        // Band raqam — xato toast'da emas, maydon ostida (RegisterVehicle baribir tranzaksiya ichida qayta tekshiradi).
+        $plate = (string) ($data['plate'] ?? '');
+
+        if ($plate !== '' && PlateNormalizer::isTakenByAnother($plate)) {
+            throw ValidationException::withMessages(['plate' => PlateNormalizer::TAKEN_MESSAGE]);
         }
 
         $vehicle = $register->handle($user, $data);
 
         $message = "Mashina garajingizga qo'shildi.";
-        if (! VinValidator::checkDigitMatches($vehicle->vin)) {
+        if (VinValidator::checkDigitWarning($vehicle->vin)) {
             $message .= ' Diqqat: VIN nazorat belgisi mos kelmadi — texpasportdagi VIN bilan solishtirib chiqing.';
         }
 
@@ -207,7 +217,13 @@ final class VehicleController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $changePlate->handle($user, $vehicle, (string) $request->validated('plate'));
+
+        try {
+            $changePlate->handle($user, $vehicle, (string) $request->validated('plate'));
+        } catch (DomainException $e) {
+            // Band yoki bir xil raqam — varaq ochiq qoladi, xato maydon ostida ko'rinadi.
+            throw ValidationException::withMessages(['plate' => $e->getMessage()]);
+        }
 
         return back()->with('success', 'Davlat raqami yangilandi. Eski raqam tarixda saqlanadi.');
     }

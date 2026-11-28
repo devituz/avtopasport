@@ -11,6 +11,7 @@ use App\Models\Ownership;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\AuditLogger;
+use App\Support\SupportContact;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,7 @@ final class ClaimVehicle
                 $vehicle = Vehicle::query()->whereKey($v->getKey())->lockForUpdate()->firstOrFail();
 
                 if (! $vehicle->isUnclaimed() || $vehicle->currentOwnership()->exists()) {
-                    throw new DomainException("Bu mashinaning egasi bor. Egalik da'vosini moderator orqali yuboring.");
+                    throw new DomainException(SupportContact::vinTakenMessage());
                 }
 
                 $ownership = Ownership::query()->create([

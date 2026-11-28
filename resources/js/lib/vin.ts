@@ -16,6 +16,20 @@ export function isValidVin(vin: string): boolean {
     return VIN_RE.test(vin);
 }
 
+/**
+ * 9-belgi (nazorat raqami) faqat Shimoliy Amerika VIN'larida majburiy (WMI birinchi belgisi 1–5).
+ * O'zbekistonda yig'ilgan (XWB…) va ko'p Osiyo/Yevropa VIN'larida u nazorat raqami emas.
+ * Server: App\Support\VinValidator::checkDigitApplies.
+ */
+export function vinCheckDigitApplies(vin: string): boolean {
+    return isValidVin(vin) && /^[1-5]/.test(vin);
+}
+
+/** Ogohlantirish ko'rsatilsinmi: faqat nazorat raqami qo'llanadigan VIN'da va u mos kelmasa. */
+export function vinCheckDigitWarning(vin: string): boolean {
+    return vinCheckDigitApplies(vin) && !vinCheckDigitMatches(vin);
+}
+
 /** ISO 3779 / NA 9-belgi (nazorat raqami). Faqat ogohlantirish uchun. */
 export function vinCheckDigitMatches(vin: string): boolean {
     if (!isValidVin(vin)) return false;

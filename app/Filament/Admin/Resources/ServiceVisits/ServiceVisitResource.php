@@ -10,7 +10,9 @@ use App\Filament\Admin\Resources\ServiceVisits\Pages\ViewServiceVisit;
 use App\Filament\Admin\Resources\Vehicles\VehicleResource;
 use App\Filament\Admin\Resources\Workshops\WorkshopResource;
 use App\Filament\Admin\Support\AdminUi;
+use App\Http\Resources\VisitResource;
 use App\Models\ServiceEvidence;
+use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\Workshop;
 use BackedEnum;
@@ -22,6 +24,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -162,13 +165,27 @@ final class ServiceVisitResource extends Resource
                             TextEntry::make('description')->label('Tavsif')->columnSpan(2),
                             TextEntry::make('part_name')->label('Detal')->placeholder('—'),
                             TextEntry::make('part_number')->label('Detal raqami')->fontFamily('mono')->placeholder('—'),
-                            TextEntry::make('quantity')->label('Miqdor'),
-                            TextEntry::make('price')->label('Narx')
+                            TextEntry::make('quantity')->label('Soni')
+                                ->formatStateUsing(fn (mixed $state): string => rtrim(rtrim(number_format((float) $state, 2, '.', ' '), '0'), '.')),
+                            TextEntry::make('price')->label('Birlik narxi')
                                 ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                                ->placeholder('—'),
+                            TextEntry::make('line_total')->label('Summa (soni × narx)')
+                                ->state(fn (ServiceItem $record): ?int => VisitResource::lineTotal($record))
+                                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                                ->weight(FontWeight::SemiBold)
                                 ->placeholder('—'),
                         ])
                         ->columns(['default' => 2, 'md' => 4])
                         ->placeholder('Ishlar kiritilmagan'),
+                    TextEntry::make('items_total')
+                        ->label('Jami')
+                        ->state(fn (ServiceVisit $record): ?int => $record->items->contains(fn (ServiceItem $i): bool => $i->price !== null)
+                            ? (int) $record->items->sum(fn (ServiceItem $i): int => VisitResource::lineTotal($i) ?? 0)
+                            : null)
+                        ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                        ->weight(FontWeight::Bold)
+                        ->placeholder('—'),
                 ]),
             Section::make('Dalillar')
                 ->icon(Heroicon::OutlinedPaperClip)

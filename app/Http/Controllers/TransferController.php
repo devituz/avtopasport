@@ -16,6 +16,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 final class TransferController extends Controller
 {
@@ -25,7 +26,14 @@ final class TransferController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $transfer = $initiate->handle($user, $vehicle, (string) $request->validated('phone'));
+        $phone = (string) $request->validated('phone');
+
+        // O'ziga topshirish — xato toast'da emas, telefon maydoni ostida (varaq ochiq qoladi).
+        if ($phone === $user->phone) {
+            throw ValidationException::withMessages(['phone' => "Egalikni o'zingizga topshirib bo'lmaydi. Yangi egasining telefon raqamini kiriting."]);
+        }
+
+        $transfer = $initiate->handle($user, $vehicle, $phone);
 
         $linked = $transfer->getAttribute('to_user_id') !== null;
 

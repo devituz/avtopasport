@@ -15,8 +15,10 @@ use App\Filament\Workshop\Resources\ServiceVisits\Pages\ListServiceVisits;
 use App\Filament\Workshop\Resources\ServiceVisits\Pages\ViewServiceVisit;
 use App\Filament\Workshop\Support\Fmt;
 use App\Filament\Workshop\Support\TrustFlags;
+use App\Http\Resources\VisitResource;
 use App\Models\Dispute;
 use App\Models\ServiceEvidence;
+use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\VehiclePlate;
@@ -33,6 +35,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -267,11 +270,27 @@ final class ServiceVisitResource extends Resource
                                 ->label('Soni')
                                 ->formatStateUsing(static fn (mixed $state): string => Fmt::decimal($state)),
                             TextEntry::make('price')
-                                ->label('Narx')
+                                ->label('Birlik narxi')
                                 ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
                                 ->suffix(" so'm")
                                 ->placeholder('—'),
+                            TextEntry::make('line_total')
+                                ->label('Summa (soni × narx)')
+                                ->state(static fn (ServiceItem $record): ?int => VisitResource::lineTotal($record))
+                                ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
+                                ->suffix(" so'm")
+                                ->weight(FontWeight::SemiBold)
+                                ->placeholder('—'),
                         ]),
+                    TextEntry::make('items_total')
+                        ->label('Jami')
+                        ->state(static fn (ServiceVisit $record): ?int => $record->items->contains(static fn (ServiceItem $i): bool => $i->price !== null)
+                            ? (int) $record->items->sum(static fn (ServiceItem $i): int => VisitResource::lineTotal($i) ?? 0)
+                            : null)
+                        ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
+                        ->suffix(" so'm")
+                        ->weight(FontWeight::Bold)
+                        ->placeholder('—'),
                 ]),
             Section::make('Dalillar')
                 ->icon('heroicon-o-photo')

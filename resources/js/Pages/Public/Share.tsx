@@ -44,8 +44,18 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
     return (
         <PublicShell
             actions={
-                <Button variant="ghost" size="sm" onClick={() => window.print()} className="hidden min-h-11 sm:inline-flex" icon={<Printer className="size-4" />}>
-                    Chop etish
+                // Mobilda faqat ikonka (matn ikki qatorga sinmasin), sm+ da matn bilan.
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => window.print()}
+                    aria-label="Chop etish"
+                    title="Chop etish"
+                    data-print-button
+                    className="min-h-11 min-w-11 gap-0 px-0 whitespace-nowrap sm:gap-2 sm:px-3"
+                    icon={<Printer className="size-5 sm:size-4" aria-hidden />}
+                >
+                    <span className="hidden sm:inline">Chop etish</span>
                 </Button>
             }
         >
@@ -145,7 +155,7 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-medium text-emerald-700 hover:underline focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:hidden print:hidden dark:text-emerald-400"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-medium whitespace-nowrap text-emerald-700 hover:underline focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:hidden print:hidden dark:text-emerald-400"
                     >
                         <Printer className="size-3.5" aria-hidden />
                         Chop etish / PDF

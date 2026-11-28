@@ -66,3 +66,21 @@ describe('checkDigitMatches', function (): void {
         }
     });
 });
+
+it('nazorat belgisi faqat Shimoliy Amerika VIN\'larida (WMI 1–5) qo\'llanadi', function (string $vin, bool $applies): void {
+    expect(VinValidator::checkDigitApplies($vin))->toBe($applies);
+})->with([
+    'AQSh (1…)' => ['1M8GDM9AXKP042788', true],
+    'Kanada (2…)' => ['2HGES16575H591234', true],
+    'AQSh (5…)' => ['5YJSA1DN5DFP14705', true],
+    'O\'zbekiston (XWB…)' => ['XWBJA69V9KA123456', false],
+    'Koreya (K…)' => ['KMHD35LE5DU012345', false],
+    'Germaniya (W…)' => ['WVWZZZ1JZXW000001', false],
+    'noto\'g\'ri VIN' => ['123', false],
+]);
+
+it('demo VIN (XWB…) uchun ogohlantirish chiqmaydi, NA VIN\'da nazorat belgisi xato bo\'lsa chiqadi', function (): void {
+    expect(VinValidator::checkDigitWarning('XWBJA69V9KA123456'))->toBeFalse()
+        ->and(VinValidator::checkDigitWarning('1M8GDM9AXKP042788'))->toBeFalse()
+        ->and(VinValidator::checkDigitWarning('1M8GDM9A0KP042788'))->toBeTrue();
+});

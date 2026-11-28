@@ -6,6 +6,7 @@ namespace App\Actions\Ownership;
 
 use App\Enums\OwnershipStatus;
 use App\Enums\TransferStatus;
+use App\Enums\VehicleStatus;
 use App\Exceptions\DomainException;
 use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
@@ -17,7 +18,8 @@ use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yangi ega taklifni qabul qiladi: eski egalik tugaydi, yangisi `active`.
+ * Yangi ega taklifni qabul qiladi: eski egalik tugaydi, yangisi oldingisining holatini oladi
+ * (`active` → `active`, `pending_verification` → `pending_verification`).
  * Eski egasining share link va grant'lari bekor qilinadi (FR-3.5).
  */
 final class AcceptTransfer
@@ -59,6 +61,11 @@ final class AcceptTransfer
             $now = now();
             $oldStatus = $old->status;
 
+            // Topshirish moderator tekshiruvini chetlab o'tmaydi: yangi egalik oldingisining holatini meros oladi.
+            // Tekshirilmagan (pending_verification) egadan olingan mashina tekshirilmagan qoladi — yangi ega
+            // o'z texpasportini yuklaydi (oldingi egasining hujjati ko'chirilmaydi).
+            $newStatus = $oldStatus === OwnershipStatus::Active ? OwnershipStatus::Active : OwnershipStatus::PendingVerification;
+
             $old->update(['status' => OwnershipStatus::Ended, 'ended_at' => $now]);
 
             $revokedLinks = ShareLink::query()
@@ -76,9 +83,16 @@ final class AcceptTransfer
             $new = Ownership::query()->create([
                 'vehicle_id' => $vehicle->getKey(),
                 'user_id' => $newOwner->getKey(),
-                'status' => OwnershipStatus::Active,
+                'status' => $newStatus,
                 'started_at' => $now,
             ]);
+
+            $oldVehicleStatus = $vehicle->status;
+            $vehicleStatus = $newStatus === OwnershipStatus::Active ? VehicleStatus::Verified : VehicleStatus::Claimed;
+
+            if ($oldVehicleStatus !== $vehicleStatus) {
+                $vehicle->update(['status' => $vehicleStatus]);
+            }
 
             $transfer->update([
                 'status' => TransferStatus::Accepted,
@@ -99,6 +113,10 @@ final class AcceptTransfer
                 'status' => $new->status,
                 'transfer_id' => $transfer->getKey(),
             ], $newOwner);
+
+            if ($oldVehicleStatus !== $vehicleStatus) {
+                AuditLogger::log('vehicle.status_changed', $vehicle, ['status' => $oldVehicleStatus], ['status' => $vehicleStatus], $newOwner);
+            }
 
             AuditLogger::log('transfer.accepted', $transfer, ['status' => TransferStatus::Initiated], ['status' => TransferStatus::Accepted], $newOwner);
 

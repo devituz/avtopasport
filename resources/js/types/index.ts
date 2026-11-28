@@ -35,7 +35,11 @@ export interface VisitItem {
     // faqat owner varianti
     part_number?: string | null;
     quantity?: number;
+    /** Birlik narxi (eski kalit; `unit_price` bilan bir xil). */
     price?: number | null;
+    unit_price?: number | null;
+    /** Soni × birlik narxi. */
+    line_total?: number | null;
 }
 
 export interface VisitEvidence {
@@ -261,4 +265,6 @@ export interface VinConflict {
     type: 'unclaimed' | 'taken';
     vin: string;
     vehicle: { public_id: string; vin: string; brand: string; model: string; year: number; color: string } | null;
+    /** `taken` holatida: serverdan kelgan yagona tushuntirish matni (toast bilan bir xil). */
+    message?: string;
 }

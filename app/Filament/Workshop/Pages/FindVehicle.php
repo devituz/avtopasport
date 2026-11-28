@@ -13,6 +13,8 @@ use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Workshop;
+use App\Rules\LicensePlate;
+use App\Support\PlateNormalizer;
 use App\Support\VinValidator;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -237,8 +239,11 @@ final class FindVehicle extends Page
                         ->columnSpanFull(),
                     TextInput::make('plate')
                         ->label('Davlat raqami (ixtiyoriy)')
-                        ->maxLength(16)
+                        ->maxLength(32)
                         ->placeholder('01 A 123 BC')
+                        // Inertia formalari bilan bir xil qoida (kirill harf jim tashlanmaydi — xato beriladi).
+                        ->rule(new LicensePlate)
+                        ->dehydrateStateUsing(static fn (?string $state): ?string => filled($state) ? PlateNormalizer::normalize((string) $state) : null)
                         ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace;']),
                     TextInput::make('brand')
                         ->label('Marka')

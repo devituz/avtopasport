@@ -44,6 +44,12 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Qo'llab-quvvatlash aloqasi (telefon, Telegram yoki email) — "VIN band" kabi xabarlarda ko'rsatiladi.
+    | Bo'sh bo'lsa aloqa qismi umuman chiqmaydi.
+    */
+    'support_contact' => (string) env('SUPPORT_CONTACT', ''),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

@@ -95,12 +95,17 @@ Bitta foydalanuvchi bir vaqtda egasi, usta (bir nechta ustaxonada) va moderator 
 - FR-1.5. (P2) SMS OTP — Eskiz.
 
 ### FR-2. Avtomobil pasporti
-- FR-2.1. VIN validatsiyasi: 17 belgi, `[A-HJ-NPR-Z0-9]`, avtomatik UPPER. 9-belgi (check digit) mos kelmasa faqat ogohlantirish beriladi.
+- FR-2.1. VIN validatsiyasi: 17 belgi, `[A-HJ-NPR-Z0-9]`, avtomatik UPPER. 9-belgi (check digit) mos kelmasa faqat ogohlantirish beriladi — faqat Shimoliy Amerika VIN'larida (WMI birinchi belgisi 1–5); boshqalarida (masalan XWB…) u nazorat raqami emas.
 - FR-2.2. VIN unique. Band VIN'ni qo'shishga urinilsa:
   - pasport `unclaimed` bo'lsa → "Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?" → claim;
   - egasi bor bo'lsa → "Bu VIN band" → egalik da'vosi (texpasport surati → moderator).
+    **MVP:** ilova ichida da'vo yuborish jarayoni yo'q — da'vo qo'lda ko'riladi. Foydalanuvchiga ikki yo'l aytiladi:
+    (1) oldingi egasi ilovada «Egalikni topshirish» qiladi; (2) texpasport bilan qo'llab-quvvatlashga murojaat
+    (`SUPPORT_CONTACT` env, bo'sh bo'lsa aloqa ko'rsatilmaydi) — moderator `VerifyOwnership` yoki qo'lda o'tkazish orqali hal qiladi.
 - FR-2.3. Maydonlar: VIN, marka, model, yil (1980..joriy+1), rang, davlat raqami (ixtiyoriy), dvigatel (ixtiyoriy).
 - FR-2.4. Davlat raqami tarixi `vehicle_plates` jadvalida saqlanadi. Qidiruv eski raqam bo'yicha ham ishlaydi.
+  Joriy raqam butun tizimda yagona (`vehicle_plates (plate) WHERE valid_to IS NULL` unique): boshqa mashinada qayd etilgan
+  raqamni yozib bo'lmaydi. Format: `01A123BC` / `01123ABC` yoki 5–10 lotin harfi/raqam (kamida bitta harf va bitta raqam).
 - FR-2.5. Pasport holati: `unclaimed`, `claimed`, `verified`.
 - FR-2.6. Har pasportda QR kod bor: `/{app}/v/{public_id}`. QR o'zi tarixni ochmaydi, faqat mashinani identifikatsiya qiladi.
 

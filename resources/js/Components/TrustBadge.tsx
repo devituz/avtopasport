@@ -50,7 +50,9 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                 aria-controls={panelId}
                 aria-label={`${label}: ${trust.score} ball. Tafsilotlar`}
                 className={cn(
-                    'inline-flex items-center gap-2 rounded-full ring-1 ring-inset transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                    'relative inline-flex items-center gap-2 rounded-full ring-1 ring-inset transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                    // Ko'rinishi ixcham qoladi, lekin bosish maydoni kamida 44×44px (ko'rinmas ::before tugmaning o'zi hisoblanadi).
+                    "before:absolute before:top-1/2 before:left-1/2 before:h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
                     style.bg,
                     style.text,
                     style.ring,

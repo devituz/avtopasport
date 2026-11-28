@@ -13,7 +13,8 @@ use App\Models\Vehicle;
 use App\Models\VehiclePlate;
 use App\Models\Workshop;
 use App\Support\AuditLogger;
-use App\Support\PlateMasker;
+use App\Support\PlateNormalizer;
+use App\Support\SupportContact;
 use App\Support\VinValidator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -51,9 +52,20 @@ final class RegisterVehicle
             throw new DomainException('Ustaxona faol emas, yangi pasport yarata olmaydi.');
         }
 
+        $plate = PlateNormalizer::normalize((string) ($data['plate'] ?? ''));
+
+        if ($plate !== '' && ! PlateNormalizer::isValid($plate)) {
+            throw new DomainException(PlateNormalizer::FORMAT_MESSAGE);
+        }
+
         try {
-            return DB::transaction(function () use ($actor, $data, $workshop, $vin, $year): Vehicle {
+            return DB::transaction(function () use ($actor, $data, $workshop, $vin, $year, $plate): Vehicle {
                 $this->ensureVinIsFree($vin);
+
+                // Raqamni "egallash"ga yo'l qo'yilmaydi: joriy raqam butun tizimda bitta mashinaga tegishli.
+                if (PlateNormalizer::isTakenByAnother($plate)) {
+                    throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
+                }
 
                 $vehicle = Vehicle::query()->create([
                     'vin' => $vin,
@@ -66,8 +78,6 @@ final class RegisterVehicle
                     'created_by_workshop_id' => $workshop?->getKey(),
                     'created_by_user_id' => $actor->getKey(),
                 ]);
-
-                $plate = isset($data['plate']) ? PlateMasker::normalize((string) $data['plate']) : '';
 
                 if ($plate !== '') {
                     VehiclePlate::query()->create([
@@ -102,8 +112,8 @@ final class RegisterVehicle
 
                 return $vehicle;
             });
-        } catch (UniqueConstraintViolationException) {
-            throw new DomainException('Bu VIN band.');
+        } catch (UniqueConstraintViolationException $e) {
+            throw new DomainException(PlateNormalizer::isActivePlateViolation($e) ? PlateNormalizer::TAKEN_MESSAGE : 'Bu VIN band.');
         }
     }
 
@@ -120,6 +130,6 @@ final class RegisterVehicle
             throw new DomainException("Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?");
         }
 
-        throw new DomainException("Bu VIN band. Agar mashina sizniki bo'lsa, texpasport surati bilan egalik da'vosini yuboring.");
+        throw new DomainException(SupportContact::vinTakenMessage());
     }
 }

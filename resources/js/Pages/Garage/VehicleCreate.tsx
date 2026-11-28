@@ -6,7 +6,7 @@ import { cn } from '@/Components/cn';
 import { Button, Card, Input } from '@/Components/ui';
 import AppLayout from '@/Layouts/AppLayout';
 import { route } from '@/lib/route';
-import { isValidVin, normalizeVin, vinCheckDigitMatches } from '@/lib/vin';
+import { isValidVin, normalizeVin, vinCheckDigitWarning } from '@/lib/vin';
 import type { VinConflict } from '@/types';
 
 export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; conflict: VinConflict | null }) {
@@ -24,7 +24,7 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
     const vin = form.data.vin;
     const vinComplete = vin.length === 17;
     const vinValid = isValidVin(vin);
-    const checkOk = vinValid && vinCheckDigitMatches(vin);
+    const checkOk = vinValid && !vinCheckDigitWarning(vin);
     const showConflict = conflict !== null && (vin === '' || conflict.vin === vin);
 
     const submit = (e: FormEvent) => {
@@ -91,9 +91,9 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
                                         <Lock className="mt-0.5 size-5 shrink-0 text-rose-600 dark:text-rose-400" />
                                         <div>
                                             <div className="font-semibold text-slate-900 dark:text-white">Bu VIN band</div>
-                                            <p className="text-sm text-slate-600 dark:text-slate-400">
-                                                Mashinaning egasi platformada ro‘yxatdan o‘tgan. Agar mashina sizniki bo‘lsa, joriy egasidan egalikni sizga
-                                                topshirishini so‘rang yoki texpasport bilan moderatorga murojaat qiling.
+                                            <p data-vin-taken className="text-sm text-slate-600 dark:text-slate-400">
+                                                {conflict.message ??
+                                                    'Bu VIN boshqa foydalanuvchiga biriktirilgan. Mashina sizniki bo‘lsa: (1) oldingi egasidan ilovada «Egalikni topshirish»ni so‘rang; (2) buning iloji bo‘lmasa, texpasport bilan qo‘llab-quvvatlashga murojaat qiling.'}
                                             </p>
                                         </div>
                                     </Card>
@@ -115,8 +115,8 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
                                     autoComplete="off"
                                     spellCheck={false}
                                     maxLength={17}
-                                    placeholder="XWBJA69V9KA123456"
-                                    className="font-mono text-lg tracking-[0.18em] uppercase"
+                                    placeholder="Masalan: XWB…"
+                                    className="font-mono text-lg tracking-[0.18em] uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-slate-400/70 placeholder:normal-case dark:placeholder:text-slate-500/70"
                                 />
                                 {!form.errors.vin && (
                                     <div className="flex items-center justify-between gap-2 text-xs">

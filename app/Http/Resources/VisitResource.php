@@ -171,7 +171,7 @@ final class VisitResource extends JsonResource
             'owner_ack_at' => $visit->owner_ack_at?->toIso8601String(),
             'self_confirmed' => (bool) $visit->self_confirmed,
             'total_price' => $items->contains(static fn (ServiceItem $i): bool => $i->price !== null)
-                ? (int) $items->sum(static fn (ServiceItem $i): int => (int) round((float) $i->quantity * (int) $i->price))
+                ? (int) $items->sum(static fn (ServiceItem $i): int => self::lineTotal($i) ?? 0)
                 : null,
             'dispute' => $latestDispute instanceof Dispute ? [
                 'public_id' => $latestDispute->public_id,
@@ -208,8 +208,19 @@ final class VisitResource extends JsonResource
             ...$data,
             'part_number' => $item->part_number,
             'quantity' => (float) $item->quantity,
+            // `price` — birlik narxi (eski kalit, moslik uchun); satr summasi = soni × birlik narxi ("Jami" shulardan yig'iladi).
             'price' => $item->price,
+            'unit_price' => $item->price,
+            'line_total' => self::lineTotal($item),
         ];
+    }
+
+    /**
+     * Satr summasi: soni × birlik narxi (narx kiritilmagan bo'lsa null).
+     */
+    public static function lineTotal(ServiceItem $item): ?int
+    {
+        return $item->price === null ? null : (int) round((float) $item->quantity * (int) $item->price);
     }
 
     /**

@@ -61,14 +61,24 @@ final class OpenDispute
                 'status' => DisputeStatus::Open,
             ]);
 
-            $locked->update(['status' => VisitStatus::Disputed]);
+            // Ega fikrini o'zgartirdi: "Egasi tasdiqlagan" belgisi olib tashlanadi (eski qiymat auditda qoladi).
+            // Nizo rad etilsa ham tasdiq o'z-o'zidan qaytmaydi — ega xohlasa qaytadan tasdiqlaydi.
+            $previousAck = $locked->owner_ack_at;
+
+            $locked->update(['status' => VisitStatus::Disputed, 'owner_ack_at' => null]);
 
             AuditLogger::log('dispute.opened', $dispute, null, [
                 'service_visit_id' => $locked->getKey(),
                 'status' => DisputeStatus::Open,
             ], $owner);
 
-            AuditLogger::log('visit.disputed', $locked, ['status' => VisitStatus::Confirmed], ['status' => VisitStatus::Disputed], $owner);
+            AuditLogger::log('visit.disputed', $locked, [
+                'status' => VisitStatus::Confirmed,
+                'owner_ack_at' => $previousAck?->toIso8601String(),
+            ], [
+                'status' => VisitStatus::Disputed,
+                'owner_ack_at' => null,
+            ], $owner);
 
             /** @var Workshop $workshop */
             $workshop = $locked->workshop()->firstOrFail();

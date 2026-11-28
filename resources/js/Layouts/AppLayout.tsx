@@ -10,7 +10,7 @@ import { isCurrentRoute, route } from '@/lib/route';
 import { useIsDark, useTheme } from '@/lib/theme';
 import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeToggle } from '@/Components/ThemeToggle';
 
 const ROLE_LABEL: Record<string, string> = {
     admin: 'Ustaxona admini',

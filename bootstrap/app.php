@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Exceptions\DomainException;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ErrorPage;
+use App\Support\RetryAfter;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +16,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -57,6 +61,16 @@ return Application::configure(basePath: dirname(__DIR__))
             return back()->with('error', $e->getMessage());
         });
 
+        // URL'dagi yozuv kaliti raqam bo'lmasa (masalan /admin/audit-logs/create, /admin/ownerships/abc),
+        // Postgres bigint ustuniga solishtirish 22P02 xatosini beradi — bu "topilmadi", 500 emas.
+        $exceptions->render(static function (QueryException $e, Request $request) {
+            if ($request->isMethod('GET') && ! $request->hasHeader('X-Livewire') && in_array((string) $e->getCode(), ['22P02', '22003'], true)) {
+                abort(404);
+            }
+
+            return null;
+        });
+
         // Ruxsat yo'q: Inertia amallarida (POST/DELETE) sahifa o'rniga toast.
         $exceptions->render(static function (AuthorizationException|AccessDeniedHttpException $e, Request $request) {
             if (! $request->hasHeader('X-Inertia') || $request->isMethod('GET')) {
@@ -73,7 +87,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $retry = (int) ($e->getHeaders()['Retry-After'] ?? 60);
 
-            return back()->with('error', sprintf("Juda ko'p urinish. %d soniyadan keyin qayta urinib ko'ring.", max(1, $retry)));
+            return back()->with('error', RetryAfter::message($retry));
         });
 
         $exceptions->render(static function (TokenMismatchException $e, Request $request) {
@@ -95,5 +109,10 @@ return Application::configure(basePath: dirname(__DIR__))
             $response->headers->set('Cache-Control', 'private, no-store');
 
             return $response;
+        });
+
+        // 403/404/419/429/500/503 — o'zbekcha Inertia xato sahifasi (Filament/Livewire'dan tashqari).
+        $exceptions->respond(static function (SymfonyResponse $response, Throwable $e, Request $request): SymfonyResponse {
+            return ErrorPage::shouldRender($response, $request) ? ErrorPage::render($response, $request) : $response;
         });
     })->create();

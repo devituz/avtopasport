@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Support\PlateMasker;
+use App\Rules\LicensePlate;
+use App\Support\PlateNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ChangePlateRequest extends FormRequest
@@ -18,7 +19,7 @@ final class ChangePlateRequest extends FormRequest
     {
         $plate = $this->input('plate');
         if (is_string($plate)) {
-            $this->merge(['plate' => PlateMasker::normalize($plate)]);
+            $this->merge(['plate' => PlateNormalizer::normalize($plate)]);
         }
     }
 
@@ -28,7 +29,7 @@ final class ChangePlateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'plate' => ['required', 'string', 'regex:/^[A-Z0-9]{5,12}$/'],
+            'plate' => ['required', 'string', 'max:32', new LicensePlate],
         ];
     }
 
@@ -37,7 +38,10 @@ final class ChangePlateRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['plate.regex' => "Davlat raqami noto'g'ri. Masalan: 01 A 123 BC"];
+        return [
+            'plate.required' => 'Davlat raqamini kiriting.',
+            'plate.max' => PlateNormalizer::FORMAT_MESSAGE,
+        ];
     }
 
     /**

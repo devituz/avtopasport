@@ -9,7 +9,8 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
 use App\Support\AuditLogger;
-use App\Support\PlateMasker;
+use App\Support\PlateNormalizer;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,12 +20,26 @@ final class ChangePlate
 {
     public function handle(User $actor, Vehicle $v, string $plate): VehiclePlate
     {
-        $plate = PlateMasker::normalize($plate);
+        $plate = PlateNormalizer::normalize($plate);
 
-        if (preg_match('/^[A-Z0-9]{5,12}$/', $plate) !== 1) {
-            throw new DomainException("Davlat raqami noto'g'ri. Masalan: 01A123BC");
+        if (! PlateNormalizer::isValid($plate)) {
+            throw new DomainException(PlateNormalizer::FORMAT_MESSAGE);
         }
 
+        try {
+            return $this->change($actor, $v, $plate);
+        } catch (UniqueConstraintViolationException $e) {
+            // Poyga: tekshiruvdan keyin boshqa so'rov shu raqamni egallab ulgurgan.
+            if (PlateNormalizer::isActivePlateViolation($e)) {
+                throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
+            }
+
+            throw $e;
+        }
+    }
+
+    private function change(User $actor, Vehicle $v, string $plate): VehiclePlate
+    {
         return DB::transaction(static function () use ($actor, $v, $plate): VehiclePlate {
             Vehicle::query()->whereKey($v->getKey())->lockForUpdate()->firstOrFail();
 
@@ -33,6 +48,10 @@ final class ChangePlate
 
             if ($current !== null && $current->plate === $plate) {
                 throw new DomainException('Bu raqam allaqachon joriy raqam sifatida turibdi.');
+            }
+
+            if (PlateNormalizer::isTakenByAnother($plate, $v->getKey())) {
+                throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
             }
 
             $today = now()->toDateString();

@@ -36,6 +36,25 @@ final class VinValidator
     /**
      * ISO 3779 / NA tizimi bo'yicha 9-belgi (check digit). Faqat ogohlantirish uchun ishlatiladi.
      */
+    /**
+     * 9-belgi (nazorat raqami) faqat Shimoliy Amerika bozori VIN'larida majburiy (WMI birinchi belgisi 1–5).
+     * O'zbekistonda yig'ilgan (XWB…) va ko'p Osiyo/Yevropa VIN'larida u nazorat raqami emas — ogohlantirish berilmaydi.
+     */
+    public static function checkDigitApplies(string $vin): bool
+    {
+        $vin = self::normalize($vin);
+
+        return self::isValid($vin) && in_array($vin[0], ['1', '2', '3', '4', '5'], true);
+    }
+
+    /**
+     * Foydalanuvchiga "nazorat belgisi mos emas" ogohlantirishi ko'rsatilsinmi.
+     */
+    public static function checkDigitWarning(string $vin): bool
+    {
+        return self::checkDigitApplies($vin) && ! self::checkDigitMatches($vin);
+    }
+
     public static function checkDigitMatches(string $vin): bool
     {
         $vin = self::normalize($vin);

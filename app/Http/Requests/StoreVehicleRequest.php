@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Support\PlateMasker;
+use App\Rules\LicensePlate;
+use App\Support\PlateNormalizer;
 use App\Support\VinValidator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -26,7 +27,7 @@ final class StoreVehicleRequest extends FormRequest
 
         $plate = $this->input('plate');
         if (is_string($plate)) {
-            $merge['plate'] = PlateMasker::normalize($plate);
+            $merge['plate'] = PlateNormalizer::normalize($plate);
         }
 
         foreach (['brand', 'model', 'color', 'engine'] as $field) {
@@ -52,7 +53,7 @@ final class StoreVehicleRequest extends FormRequest
             'model' => ['required', 'string', 'max:60'],
             'year' => ['required', 'integer', 'between:1980,'.$maxYear],
             'color' => ['required', 'string', 'max:40'],
-            'plate' => ['nullable', 'string', 'regex:/^[A-Z0-9]{5,12}$/'],
+            'plate' => ['nullable', 'string', 'max:32', new LicensePlate],
             'engine' => ['nullable', 'string', 'max:60'],
         ];
     }
@@ -65,7 +66,7 @@ final class StoreVehicleRequest extends FormRequest
         return [
             'vin.size' => "VIN aynan 17 ta belgidan iborat bo'lishi kerak.",
             'vin.regex' => "VIN faqat lotin harflari (I, O, Q dan tashqari) va raqamlardan iborat bo'ladi.",
-            'plate.regex' => "Davlat raqami noto'g'ri. Masalan: 01 A 123 BC",
+            'plate.max' => PlateNormalizer::FORMAT_MESSAGE,
         ];
     }
 
