@@ -97,7 +97,7 @@ COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 
 RUN set -eux; \
     rm -f public/hot .env; \
-    mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions \
+    mkdir -p storage/app/public storage/app/private/evidence storage/framework/cache/data storage/framework/sessions \
              storage/framework/views storage/logs bootstrap/cache; \
     composer dump-autoload --no-dev --optimize --no-interaction --no-scripts; \
     php artisan package:discover --ansi; \

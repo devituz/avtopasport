@@ -1,0 +1,315 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Workshop\Pages;
+
+use App\Actions\Vehicles\FindVehicle as FindVehicleAction;
+use App\Actions\Vehicles\RegisterVehicle;
+use App\Filament\Workshop\Resources\ServiceVisits\ServiceVisitResource;
+use App\Filament\Workshop\Support\DomainGuard;
+use App\Filament\Workshop\Support\VehicleHistory;
+use App\Models\ServiceVisit;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\Workshop;
+use App\Support\VinValidator;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use UnitEnum;
+
+/**
+ * Usta telefonda: VIN / davlat raqami / QR (html5-qrcode) bo'yicha mashinani topish.
+ * Natija: qisqa ma'lumot (FR-6.1); tarix faqat VehiclePolicy::viewHistory bo'lsa.
+ *
+ * @property-read Vehicle|null $vehicle
+ * @property-read bool $canViewHistory
+ * @property-read Collection<int, ServiceVisit> $history
+ */
+final class FindVehicle extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-qr-code';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Ish';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Mashinani topish';
+
+    protected static ?string $title = 'Mashinani topish';
+
+    protected static ?string $slug = 'find-vehicle';
+
+    protected string $view = 'filament.workshop.pages.find-vehicle';
+
+    private const SEARCHES_PER_MINUTE = 30;
+
+    /** QR stikerdagi havola: /v/{public_id} (ULID). */
+    private const QR_PATTERN = '~/v/([0-9A-HJKMNP-TV-Z]{26})(?:[/?#]|$)~i';
+
+    #[Url(as: 'q', except: '')]
+    public string $q = '';
+
+    #[Locked]
+    public ?string $vehiclePublicId = null;
+
+    #[Locked]
+    public bool $searched = false;
+
+    public function mount(): void
+    {
+        if (trim($this->q) !== '') {
+            $this->search();
+        }
+    }
+
+    public function search(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->vehiclePublicId = null;
+        $this->searched = false;
+        unset($this->vehicle, $this->history);
+
+        $input = trim($this->q);
+
+        if ($input === '') {
+            return;
+        }
+
+        $key = 'workshop-find:'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($key, self::SEARCHES_PER_MINUTE)) {
+            Notification::make()->danger()->title("Qidiruv juda ko'p")->body("Bir daqiqadan keyin qayta urinib ko'ring.")->send();
+
+            return;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        $vehicle = null;
+
+        if (preg_match(self::QR_PATTERN, $input, $m) === 1) {
+            $vehicle = Vehicle::query()->where('public_id', strtoupper($m[1]))->first();
+        } else {
+            $vehicle = app(FindVehicleAction::class)->handle($input);
+        }
+
+        if ($vehicle !== null && Gate::denies('viewBasic', $vehicle)) {
+            $vehicle = null;
+        }
+
+        $this->vehiclePublicId = $vehicle?->public_id;
+        $this->searched = true;
+
+        if ($vehicle !== null && preg_match(self::QR_PATTERN, $input) === 1) {
+            $this->q = $vehicle->vin;
+        }
+    }
+
+    /**
+     * QR skanerdan kelgan matn.
+     */
+    public function scanned(string $text): void
+    {
+        $this->q = mb_substr(trim($text), 0, 255);
+        $this->search();
+    }
+
+    public function clear(): void
+    {
+        $this->q = '';
+        $this->vehiclePublicId = null;
+        $this->searched = false;
+        unset($this->vehicle, $this->history);
+    }
+
+    #[Computed]
+    public function vehicle(): ?Vehicle
+    {
+        if ($this->vehiclePublicId === null) {
+            return null;
+        }
+
+        $vehicle = Vehicle::query()
+            ->where('public_id', $this->vehiclePublicId)
+            ->with(['plates' => static fn ($q) => $q->whereNull('valid_to'), 'createdByWorkshop'])
+            ->first();
+
+        return $vehicle !== null && Gate::allows('viewBasic', $vehicle) ? $vehicle : null;
+    }
+
+    #[Computed]
+    public function canViewHistory(): bool
+    {
+        $vehicle = $this->vehicle;
+
+        return $vehicle !== null && Gate::allows('viewHistory', $vehicle);
+    }
+
+    /**
+     * @return Collection<int, ServiceVisit>
+     */
+    #[Computed]
+    public function history(): Collection
+    {
+        $vehicle = $this->vehicle;
+
+        if ($vehicle === null || ! $this->canViewHistory) {
+            return new Collection;
+        }
+
+        return VehicleHistory::visits($vehicle, $this->workshop(), 50);
+    }
+
+    public function plate(): ?string
+    {
+        return $this->vehicle?->plates->first()?->plate;
+    }
+
+    public function lastKm(): ?int
+    {
+        $vehicle = $this->vehicle;
+
+        return $vehicle !== null && $this->canViewHistory ? VehicleHistory::lastConfirmedKm($vehicle) : null;
+    }
+
+    public function canOpenVisit(): bool
+    {
+        return $this->vehicle !== null && ServiceVisitResource::canCreate();
+    }
+
+    public function openVisitUrl(): ?string
+    {
+        $vehicle = $this->vehicle;
+
+        return $vehicle !== null ? ServiceVisitResource::getUrl('create', ['vehicle' => $vehicle->public_id]) : null;
+    }
+
+    public function visitUrl(ServiceVisit $visit): ?string
+    {
+        return Gate::allows('view', $visit) && (int) $visit->workshop_id === (int) $this->workshop()?->getKey()
+            ? ServiceVisitResource::getUrl('view', ['record' => $visit])
+            : null;
+    }
+
+    public function redeemUrl(): string
+    {
+        return RedeemGrant::getUrl(['vin' => $this->vehicle?->vin]);
+    }
+
+    public function createVehicleAction(): Action
+    {
+        return Action::make('createVehicle')
+            ->label('Yangi pasport yaratish')
+            ->icon('heroicon-o-document-plus')
+            ->size('lg')
+            ->visible(fn (): bool => $this->searched
+                && $this->vehicle === null
+                && ($this->workshop()?->isOperational() ?? false))
+            ->modalHeading('Yangi avtomobil pasporti')
+            ->modalDescription("Pasport egasiz (unclaimed) holatda yaratiladi. Egasi keyinchalik o'ziga biriktiradi.")
+            ->modalSubmitActionLabel('Yaratish')
+            ->fillForm(fn (): array => $this->prefill())
+            ->schema([
+                Grid::make(['default' => 1, 'sm' => 2])->schema([
+                    TextInput::make('vin')
+                        ->label('VIN')
+                        ->required()
+                        ->length(17)
+                        ->regex('/^[A-HJ-NPR-Z0-9]{17}$/i')
+                        ->validationMessages(['regex' => 'VIN: 17 belgi, I, O, Q harflarisiz.'])
+                        ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;'])
+                        ->dehydrateStateUsing(static fn (?string $state): string => VinValidator::normalize((string) $state))
+                        ->columnSpanFull(),
+                    TextInput::make('plate')
+                        ->label('Davlat raqami (ixtiyoriy)')
+                        ->maxLength(16)
+                        ->placeholder('01 A 123 BC')
+                        ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace;']),
+                    TextInput::make('brand')
+                        ->label('Marka')
+                        ->required()
+                        ->maxLength(60)
+                        ->datalist(['Chevrolet', 'Ravon', 'Daewoo', 'Kia', 'Hyundai', 'BYD', 'Toyota', 'Lada', 'Chery', 'Haval']),
+                    TextInput::make('model')
+                        ->label('Model')
+                        ->required()
+                        ->maxLength(60),
+                    TextInput::make('year')
+                        ->label('Yil')
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1980)
+                        ->maxValue((int) now()->year + 1)
+                        ->required(),
+                    TextInput::make('color')
+                        ->label('Rang')
+                        ->required()
+                        ->maxLength(40),
+                    TextInput::make('engine')
+                        ->label('Dvigatel (ixtiyoriy)')
+                        ->maxLength(60),
+                ]),
+            ])
+            ->action(function (array $data): void {
+                /** @var User $user */
+                $user = Auth::user();
+                $workshop = $this->workshop();
+
+                abort_unless($workshop !== null && $user->roleIn($workshop) !== null, 403);
+                Gate::authorize('create', Vehicle::class);
+
+                $vehicle = DomainGuard::run(static fn (): Vehicle => app(RegisterVehicle::class)->handle($user, [
+                    'vin' => (string) $data['vin'],
+                    'brand' => (string) $data['brand'],
+                    'model' => (string) $data['model'],
+                    'year' => (int) $data['year'],
+                    'color' => (string) $data['color'],
+                    'engine' => $data['engine'] ?? null,
+                    'plate' => $data['plate'] ?? null,
+                ], $workshop));
+
+                Notification::make()->success()->title('Pasport yaratildi')->body('Endi tashrif ochishingiz mumkin.')->send();
+
+                $this->q = $vehicle->vin;
+                $this->search();
+            });
+    }
+
+    /**
+     * Qidiruv matnidan forma uchun boshlang'ich qiymatlar.
+     *
+     * @return array<string, string|null>
+     */
+    private function prefill(): array
+    {
+        $vin = VinValidator::normalize($this->q);
+
+        if (VinValidator::isValid($vin)) {
+            return ['vin' => $vin, 'plate' => null];
+        }
+
+        return ['vin' => null, 'plate' => mb_strtoupper(trim($this->q))];
+    }
+
+    private function workshop(): ?Workshop
+    {
+        $tenant = Filament::getTenant();
+
+        return $tenant instanceof Workshop ? $tenant : null;
+    }
+}

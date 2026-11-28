@@ -1,6 +1,7 @@
 # AvtoPasport — lokal dev muhit (ARCHITECTURE §10).
 # Boshlash:  cp .env.docker.example .env && make up && make key && make fresh
-# Portlar:   web 8000 · vite 5173 · minio api 9000 / console 9001 · mailpit 8025
+# Portlar:   web 8000 · vite 5173 · postgres 5432 · mailpit 8025 (SMTP 1025)
+# Dalil fayllari: lokal private disk (storage/app/private/evidence) — kod bind-mount, alohida volume shart emas.
 name: avtopasport
 
 x-php: &php
@@ -15,9 +16,10 @@ x-php: &php
     - .:/var/www/html
   environment: &php-env
     # .env bind-mount orqali o'qiladi; bu yerda faqat konteyner ichidagi manzillar majburlanadi
+    # entrypoint APP_ENV berilmasa 'production' deb hisoblaydi va config'ni keshlaydi — dev'da aniq beramiz
+    APP_ENV: ${APP_ENV:-local}
     DB_HOST: postgres
     REDIS_HOST: redis
-    AWS_ENDPOINT: http://minio:9000
     MAIL_HOST: mailpit
     MAIL_PORT: 1025
   depends_on: &php-deps
@@ -25,8 +27,6 @@ x-php: &php
       condition: service_healthy
     redis:
       condition: service_healthy
-    minio-init:
-      condition: service_completed_successfully
   restart: unless-stopped
 
 services:
@@ -85,6 +85,7 @@ services:
     command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"
     environment:
       npm_config_cache: /tmp/npm-cache
+      VITE_HMR_HOST: localhost
     ports:
       - "5173:5173"
     volumes:
@@ -122,45 +123,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  minio:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-avtopasport}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-avtopasport-secret}
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - miniodata:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    environment:
-      MINIO_USER: ${AWS_ACCESS_KEY_ID:-avtopasport}
-      MINIO_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-avtopasport-secret}
-      BUCKET: ${AWS_BUCKET:-avtopasport}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        set -e
-        mc alias set local http://minio:9000 "$$MINIO_USER" "$$MINIO_PASSWORD"
-        mc mb --ignore-existing "local/$$BUCKET"
-        mc anonymous set none "local/$$BUCKET"
-        mc version enable "local/$$BUCKET"
-        echo "bucket $$BUCKET tayyor (private, versioning)"
-    restart: "no"
-
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -171,5 +133,4 @@ services:
 volumes:
   pgdata:
   redisdata:
-  miniodata:
   node_modules:

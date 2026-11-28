@@ -24,6 +24,7 @@ final class Workshop extends Model
 {
     /** @use HasFactory<WorkshopFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     /**

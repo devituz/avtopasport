@@ -16,6 +16,9 @@
 !.env.example
 !.env.docker.example
 auth.json
+**/.env
+**/.env.*
+/deploy
 
 # Dependency'lar image ichida qayta o'rnatiladi
 /vendor
@@ -44,3 +47,7 @@ auth.json
 docker-compose*.yml
 Makefile
 /docs
+
+# Testlar prod image'ga kerak emas
+/tests
+/phpunit.xml

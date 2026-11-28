@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
@@ -96,6 +98,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // Sessiya vaqt zonasi ilova zonasi bilan bir xil bo'lishi shart: aks holda timestamptz ustunlari 5 soatga suriladi.
+            'timezone' => env('DB_TIMEZONE', env('APP_TIMEZONE', 'Asia/Tashkent')),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 

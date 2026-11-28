@@ -49,6 +49,10 @@ return new class extends Migration
                     END IF;
 
                     IF OLD.status IN ('confirmed', 'disputed') THEN
+                        -- confirmed <-> disputed dan boshqa o'tish (masalan confirmed -> draft) taqiqlanadi.
+                        IF NEW.status NOT IN ('confirmed', 'disputed') THEN
+                            RAISE EXCEPTION 'service_visits: tasdiqlangan yozuv holatini % ga o''zgartirib bo''lmaydi (id=%)', NEW.status, OLD.id;
+                        END IF;
                         IF (to_jsonb(NEW) - ARRAY['status', 'owner_ack_at', 'updated_at'])
                             IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['status', 'owner_ack_at', 'updated_at']) THEN
                             RAISE EXCEPTION 'service_visits: tasdiqlangan yozuvni o''zgartirib bo''lmaydi (id=%)', OLD.id;

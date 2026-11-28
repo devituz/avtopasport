@@ -25,6 +25,7 @@ final class ShareLink extends Model
 {
     /** @use HasFactory<ShareLinkFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     /**

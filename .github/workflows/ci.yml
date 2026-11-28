@@ -37,6 +37,7 @@ jobs:
       DB_DATABASE: avtopasport_test
       DB_USERNAME: avtopasport
       DB_PASSWORD: secret
+      DB_URL: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -71,8 +72,14 @@ jobs:
       - name: PHPStan (larastan, level 5)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
+      # phpunit.xml dagi <env> (force'siz) real env'ni bosib o'tmaydi — shuning uchun bu yerda aniq beriladi:
+      # job darajasidagi DB_* (pgsql service) + APP_ENV=testing. APP_KEY .env dan (key:generate).
       - name: Pest (PostgreSQL)
-        run: vendor/bin/pest --ci
+        env:
+          APP_ENV: testing
+        run: |
+          php -r 'exit(getenv("DB_CONNECTION") === "pgsql" && getenv("DB_DATABASE") === "avtopasport_test" ? 0 : 1);'
+          vendor/bin/pest --ci
 
   frontend:
     name: Frontend (build, tsc)

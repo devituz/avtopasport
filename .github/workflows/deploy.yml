@@ -14,6 +14,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/devituz/avtopasport
+  WEB_IMAGE: ghcr.io/devituz/avtopasport-web
 
 jobs:
   deploy:
@@ -40,6 +41,20 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      # nginx + public/ (Dockerfile `web` target) — stack.yml dagi `web` servisi shu image'dan.
+      - name: Build & push (web target)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: web
+          push: true
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ github.sha }}
+            ${{ env.WEB_IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false

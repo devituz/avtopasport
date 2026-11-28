@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Ownership\AcceptTransfer;
+use App\Actions\Ownership\CancelTransfer;
+use App\Actions\Ownership\DeclineTransfer;
+use App\Actions\Ownership\InitiateTransfer;
+use App\Http\Requests\StoreTransferRequest;
+use App\Models\Ownership;
+use App\Models\OwnershipTransfer;
+use App\Models\User;
+use App\Models\Vehicle;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+final class TransferController extends Controller
+{
+    public function store(StoreTransferRequest $request, Vehicle $vehicle, InitiateTransfer $initiate): RedirectResponse
+    {
+        Gate::authorize('manage', $vehicle);
+
+        /** @var User $user */
+        $user = $request->user();
+        $transfer = $initiate->handle($user, $vehicle, (string) $request->validated('phone'));
+
+        return back()->with('success', sprintf(
+            'Topshirish taklifi %s raqamiga yuborildi. U 72 soat ichida qabul qilishi kerak.',
+            $transfer->to_phone,
+        ));
+    }
+
+    public function accept(Request $request, OwnershipTransfer $transfer, AcceptTransfer $accept): RedirectResponse
+    {
+        Gate::authorize('accept', $transfer);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var Ownership $ownership */
+        $ownership = $accept->handle($user, $transfer);
+
+        /** @var Vehicle $vehicle */
+        $vehicle = Vehicle::query()->findOrFail($ownership->vehicle_id);
+
+        return redirect()->route('vehicles.show', $vehicle)
+            ->with('success', 'Tabriklaymiz! Mashina endi sizning garajingizda.');
+    }
+
+    public function decline(Request $request, OwnershipTransfer $transfer, DeclineTransfer $decline): RedirectResponse
+    {
+        Gate::authorize('decline', $transfer);
+
+        /** @var User $user */
+        $user = $request->user();
+        $decline->handle($user, $transfer);
+
+        return back()->with('success', 'Taklif rad etildi.');
+    }
+
+    public function cancel(Request $request, OwnershipTransfer $transfer, CancelTransfer $cancel): RedirectResponse
+    {
+        Gate::authorize('cancel', $transfer);
+
+        /** @var User $user */
+        $user = $request->user();
+        $cancel->handle($user, $transfer);
+
+        return back()->with('success', 'Topshirish taklifi bekor qilindi.');
+    }
+}

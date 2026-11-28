@@ -22,6 +22,7 @@ final class Dispute extends Model
 {
     /** @use HasFactory<DisputeFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     /**

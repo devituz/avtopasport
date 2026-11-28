@@ -2,7 +2,7 @@
 # AvtoPasport konteyner entrypoint (ARCHITECTURE §10).
 #
 # 1) *_FILE secret'lar: FOO_FILE=/run/secrets/foo bo'lsa, fayl mazmuni FOO env'ga yoziladi
-#    (masalan APP_KEY_FILE, DB_PASSWORD_FILE, AWS_SECRET_ACCESS_KEY_FILE).
+#    (masalan APP_KEY_FILE, DB_PASSWORD_FILE).
 # 2) Argument berilgan bo'lsa — o'shani bajaradi (docker run ... php artisan tinker).
 # 3) Aks holda ROLE bo'yicha: app | web | queue | scheduler | migrate.
 set -eu

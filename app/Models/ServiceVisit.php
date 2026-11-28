@@ -39,6 +39,7 @@ final class ServiceVisit extends Model
 {
     /** @use HasFactory<ServiceVisitFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     /**
@@ -101,7 +102,7 @@ final class ServiceVisit extends Model
 
     protected static function booted(): void
     {
-        static::updating(static function (ServiceVisit $visit): void {
+        self::updating(static function (ServiceVisit $visit): void {
             $original = VisitStatus::from((string) $visit->getRawOriginal('status'));
 
             if ($visit->isDirty('status') && $visit->status !== $original && ! $original->canTransitionTo($visit->status)) {
@@ -121,7 +122,7 @@ final class ServiceVisit extends Model
             }
         });
 
-        static::deleting(static function (ServiceVisit $visit): void {
+        self::deleting(static function (ServiceVisit $visit): void {
             if (VisitStatus::from((string) $visit->getRawOriginal('status')) !== VisitStatus::Draft) {
                 throw new DomainException("Yuborilgan yoki tasdiqlangan tashrifni o'chirib bo'lmaydi.");
             }

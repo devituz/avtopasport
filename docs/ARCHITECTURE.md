@@ -16,7 +16,7 @@ Har bir modul shu nomlarga tayanadi. O'zgartirish faqat shu hujjatni yangilash o
                                          │
                        AuditLogger, TrustScore, OdometerGuard, VinValidator
                                          │
-          PostgreSQL 17      Redis 7 (cache, session, queue)      MinIO (S3, private)
+          PostgreSQL 17      Redis 7 (cache, session, queue)      Private lokal disk (volume `evidence`)
                                          │
                                queue worker, scheduler
 ```
@@ -231,14 +231,16 @@ Public variantda `mechanic_name` qisqartiriladi, narx va izohlar chiqarilmaydi.
 ## 10. Infratuzilma
 
 **Dev (`docker-compose.yml`)**: `app` (php-fpm 8.4 + ext pgsql, redis, intl, gd, zip, exif, pcntl, opcache), `nginx`, `postgres:17-alpine`,
-`redis:7-alpine`, `minio` + `minio-init` (bucket `avtopasport`, private), `queue` (`php artisan queue:work`), `scheduler`
-(`php artisan schedule:work`), `vite` (node 22, `npm run dev`), `mailpit`. Port: web 8000, vite 5173, minio console 9001, mailpit 8025.
+`redis:7-alpine`, `queue` (`php artisan queue:work`), `scheduler`
+(`php artisan schedule:work`), `vite` (node 22, `npm run dev`), `mailpit`. Port: web 8000, vite 5173, mailpit 8025.
+Dalil fayllari: private lokal disk `storage/app/private/evidence` (kod bind-mount; `EVIDENCE_DISK=local`).
 `Makefile`: `up`, `down`, `sh`, `migrate`, `fresh` (migrate:fresh --seed), `test`, `logs`.
 
-**Prod (Docker Swarm, `deploy/stack.yml`)**: bitta image `ghcr.io/devituz/avtopasport:<sha>` (multi-stage: composer → node build → php-fpm + nginx, supervisord yo'q:
+**Prod (Docker Swarm, `deploy/stack.yml`)**: image `ghcr.io/devituz/avtopasport:<sha>` (app/queue/scheduler) + `ghcr.io/devituz/avtopasport-web:<sha>` (nginx, `web` target) (multi-stage: composer → node build → php-fpm + nginx, supervisord yo'q:
 `app` (php-fpm) va `web` (nginx, statik fayllar shu image'dan) alohida service, `ROLE` env bilan entrypoint tanlaydi).
-Service'lar: `web` (2 replika), `app` (2), `queue` (1), `scheduler` (1), `postgres` (1, volume, node label `db=true`), `redis` (1), `minio` (1).
-`update_config: order: start-first, failure_action: rollback`, healthcheck'lar. Secret'lar: `docker secret` (`app_key`, `db_password`, `minio_secret`) — entrypoint `*_FILE` ni env'ga o'qiydi.
+Service'lar: `web` (2 replika), `app` (2), `queue` (1), `scheduler` (1), `postgres` (1, volume, node label `db=true`), `redis` (1), `backup` (1).
+Dalil fayllari: private lokal disk (Docker volume `evidence` → `app`/`queue`/`scheduler` da `storage/app/private`); S3 — keyingi bosqich (ko'p node'ga o'tilganda shart).
+`update_config: order: start-first, failure_action: rollback`, healthcheck'lar. Secret'lar: `docker secret` (`app_key`, `db_password`) — entrypoint `*_FILE` ni env'ga o'qiydi.
 Migratsiya: alohida one-shot `migrate` job (`deploy/migrate.sh` → `docker run --rm ... php artisan migrate --force`), keyin `docker stack deploy`.
 Tarmoq: overlay `avtopasport_net` (internal) + tashqi `proxy` (NPM). Zaxira: `backup` service (`pg_dump` cron, 14 kun).
 
@@ -252,7 +254,7 @@ Tarmoq: overlay `avtopasport_net` (internal) + tashqi `proxy` (NPM). Zaxira: `ba
 - `SecurityHeaders` middleware: HSTS, X-Content-Type-Options, Referrer-Policy `strict-origin-when-cross-origin`, X-Frame-Options DENY,
   Permissions-Policy (`camera=(self)` — QR skaner uchun).
 - Public share sahifa: `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store`.
-- Fayllar: `s3` disk private, `temporaryUrl` 10 daq; `StoreEvidence` MIME'ni kontent bo'yicha tekshiradi, rasmni Intervention Image bilan qayta kodlaydi (EXIF yo'qoladi).
+- Fayllar: private lokal disk (Docker volume `evidence`; S3 — keyingi bosqich), web'dan to'g'ridan-to'g'ri ochilmaydi, `temporaryUrl` 10 daq; `StoreEvidence` MIME'ni kontent bo'yicha tekshiradi, rasmni Intervention Image bilan qayta kodlaydi (EXIF yo'qoladi).
 - Mass assignment: har modelda `$fillable`. Barcha ID'lar URL'da `public_id`.
 
 ## 12. Testlar (Pest) — majburiy to'plam
@@ -269,3 +271,44 @@ Parol hammasi uchun `password` (faqat local/demo). Telefonlar:
 `+998900000020` "Avto Usta Pro" admini · `+998900000021` uning ustasi · `+998900000030` egasi (Cobalt) · `+998900000031` xaridor/yangi ega.
 Mashinalar: Chevrolet Cobalt 2019 (`XWBJA69V9KA123456`, 5 ta tasdiqlangan tashrif, bittasida odometer anomaliya), Chevrolet Gentra 2021 (unclaimed, 2 tashrif),
 BYD Song Plus 2024 (1 ta draft). Bitta ochiq nizo, bitta aktiv share link (seeder token'ni konsolga chiqaradi).
+
+## 14. UI/UX talablari (MAJBURIY — barcha interfeys modullari uchun)
+
+Maqsad: 2026-yil darajasidagi zamonaviy, "ilova"dek his etiladigan interfeys. Hakaton hakamlari birinchi 10 soniyada sifatni ko'rishi kerak.
+
+### 14.1. Umumiy dizayn tili
+- **Brend:** AvtoPasport. Asosiy rang **emerald** (ishonch, "tasdiqlangan"), neytral **slate/zinc**, urg'u **amber** (ogohlantirish), **rose** (xavf). Shrift: **Inter** (variable), raqamlar uchun `tabular-nums`; VIN va davlat raqami `font-mono tracking-wider`.
+- **Yorug' va qorong'i rejim** ikkalasi ham to'liq ishlaydi (Tailwind 4 `dark:` + `prefers-color-scheme`, qo'lda almashtirgich, tanlov localStorage'da try/catch bilan).
+- Yumaloq burchaklar `rounded-2xl`, yumshoq soya, 1px `ring` chegaralar, keng bo'sh joy. "Bento" uslubidagi kartalar. Gradient va blur faqat hero/sarlavhada, me'yorida.
+- Har holat uchun dizayn: **yuklanish (skeleton)**, **bo'sh holat** (ikonka + tushuntirish + asosiy tugma), **xato**, **muvaffaqiyat (toast)**. Hech qayerda "yalang'och" bo'sh jadval yoki oq ekran bo'lmasin.
+- Mobil-first: 360px da to'liq ishlaydi, bosish maydoni ≥ 44px, `safe-area-inset`. Klaviaturadan to'liq foydalanish, `focus-visible` halqalari, `aria-*`, kontrast AA.
+- Ikonkalar: React'da **lucide-react**, Filament'da Heroicons (outline). Emoji ishlatilmaydi.
+- Barcha matnlar o'zbekcha (lotin), sanalar `dd.mm.yyyy`, sonlar `Intl.NumberFormat('uz')` ("102 000 km").
+
+### 14.2. Inertia + React (ega kabineti, xaridor sahifasi, landing)
+O'rnatilgan: Tailwind 4, React 19, @inertiajs/react 2, **lucide-react**, **motion** (`import { motion, AnimatePresence } from 'motion/react'`), **sonner** (toast), recharts, qrcode.react, clsx.
+- Tailwind 4 `@theme` da dizayn tokenlari (`resources/css/app.css`): ranglar, radius, shrift. Qayta ishlatiladigan UI primitivlari `resources/js/Components/ui/` da: `Button`, `Card`, `Badge`, `Input`, `Sheet` (mobil pastdan chiqadigan panel), `Dialog`, `Skeleton`, `EmptyState`, `Stat`.
+- **Inertia 2 imkoniyatlari:** og'ir ma'lumot uchun `Inertia::defer()` + `<Deferred>` skeleton bilan; havolalarda `prefetch`; uzun timeline uchun `<WhenVisible>`; formalar `useForm` + inline validatsiya xatolari; sahifa almashishda progress bar; `router` so'rovlarida `preserveScroll`.
+- **Animatsiya:** sahifa kirishi (fade + 8px ko'tarilish), ro'yxat elementlari stagger, karta hover, raqamlar sanab chiqishi; `prefers-reduced-motion` hurmat qilinadi. Ortiqcha animatsiya yo'q — 150–250ms.
+- **Navigatsiya:** mobilda pastki tab bar (Garaj, Qo'shish, Profil) + yuqorida shaffof blur sarlavha; desktopda yuqori navbar. Amallar (ulashish, ruxsat kodi, topshirish, e'tiroz) — `Sheet`/`Dialog` ichida, alohida sahifa emas.
+- **Garaj:** mashina kartalari (marka/model, VIN mono, holat badge, oxirgi probeg, tashriflar soni, ishonch xulosasi). Bo'sh garaj — chiroyli onboarding.
+- **Mashina sahifasi:** hero (mashina, holat, tezkor amallar), `Stat` qatori (tashriflar, oxirgi km, egalar soni, anomaliyalar), probeg grafigi (gradient area, anomaliya nuqtasi qizil + tooltip), vertikal **timeline** (har tashrif — ochiladigan karta: ustaxona + verified belgisi, ishlar chiplari, dalil suratlari galereyasi lightbox bilan, `TrustBadge`).
+- **TrustBadge:** rangli halqa/qalqon ikonka + ball; bosilganda nima uchun shu ball ekanini tushuntiradigan popover (omillar ro'yxati, ✓/✗).
+- **Ruxsat kodi:** 6 ta katta raqam, qolgan vaqt uchun aylana taymer, nusxalash tugmasi.
+- **Ulashish:** yaratilgach — QR + havola + "Nusxalash" + Web Share API (`navigator.share`) tugmasi; aktiv havolalar ro'yxati ko'rishlar soni bilan.
+- **Xaridor sahifasi (`/s/{token}`):** eng chiroyli sahifa bo'lishi shart — "tekshirilgan hisobot" ko'rinishida: yuqorida umumiy xulosa kartasi (ishonch darajasi, ogohlantirishlar: probeg anomaliyasi, ochiq nizo), keyin grafik va timeline, pastda Disclaimer. Chop etish uchun `@media print` uslubi.
+- **Landing:** hero (sarlavha, CTA), "qanday ishlaydi" 3 qadam, ega/ustaxona/xaridor uchun foyda bloklari, jonli ko'rinishdagi timeline namunasi, footer.
+- PWA: `public/manifest.webmanifest`, theme-color, ikonka (SVG), `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+
+### 14.3. Filament 4 (admin va ustaxona panellari)
+- Panel sozlamalari: `->spa()`, `->font('Inter')`, `->brandName('AvtoPasport')` (+ SVG logo), `->darkMode()`, `->sidebarCollapsibleOnDesktop()`, `->maxContentWidth(Width::Full yoki SevenExtraLarge)`, `->globalSearch()` (VIN/plate bo'yicha), `->databaseNotifications()` + polling 30s, `->unsavedChangesAlerts()`, navigatsiya guruhlari va badge'lar (tasdiq kutayotganlar soni, ochiq nizolar).
+- Jadvallar: qidiruv, filtrlar, `->striped()`, badge ustunlar (enum `color()`/`label()`), bo'sh holat matni va ikonkasi, mobil uchun `->stacked`/responsive ustunlar, `->deferLoading()`, toggleable ustunlar.
+- Ko'rish sahifalari **Infolist** bilan (Section, Grid, badge, RepeatableEntry ishlar uchun, ImageEntry dalillar uchun), forma emas.
+- Formalar: **Wizard** (mashina → ishlar → dalillar → ko'rib chiqish), Repeater `->collapsible()->itemLabel()`, Select `->searchable()->native(false)`, `->live()` validatsiya, yordamchi matnlar, mask (VIN 17 belgi UPPER, telefon +998).
+- Amallar: modal tasdiq (`->requiresConfirmation()`), rang va ikonka, muvaffaqiyatda `Notification::make()->success()`. Xavfli amallar `danger`.
+- Dashboard: `StatsOverviewWidget` (trend/sparkline bilan), chart widget (oylik tashriflar), "tasdiq kutayotganlar" jadval-widgeti.
+- **Usta telefonda ishlaydi:** FindVehicle sahifasi — bitta katta qidiruv maydoni + "QR skanerlash" tugmasi (kamera to'liq ekran modal), natija kartasi katta tugmalar bilan. Tashrif yaratish wizard'i mobilda qulay.
+- Odometer anomaliyasi va ishonch darajasi jadval va ko'rish sahifasida rangli badge bilan ko'rinadi.
+
+### 14.4. "Muammosiz" talabi
+Har bir tugma ishlashi shart: ishlamaydigan yoki "tez orada" degan element qo'yilmaydi. Har forma server validatsiyasi xatolarini maydon yonida ko'rsatadi. Har amal natijasi toast/notification bilan bildiriladi. DomainException — foydalanuvchiga tushunarli o'zbekcha xabar.

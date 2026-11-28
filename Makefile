@@ -8,7 +8,7 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down sh migrate fresh test logs build build-prod key ps
+.PHONY: help env up down sh migrate fresh test test-pg logs build build-prod key ps
 
 help: ## Buyruqlar ro'yxati
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -34,8 +34,16 @@ migrate: ## Migratsiyalar
 fresh: ## migrate:fresh --seed (barcha ma'lumot o'chadi)
 	$(COMPOSE) exec $(APP) php artisan migrate:fresh --seed
 
-test: ## Pest testlari
-	$(COMPOSE) exec $(APP) php artisan test
+# APP_ENV konteynerda real env sifatida `local` — phpunit.xml dagi <env> uni bosib o'tmaydi (CSRF 419),
+# shuning uchun aniq beriladi. DB phpunit.xml dan: SQLite :memory:.
+test: ## Pest testlari (SQLite :memory:)
+	$(COMPOSE) exec -e APP_ENV=testing $(APP) php artisan test
+
+TEST_DB ?= avtopasport_test
+
+test-pg: ## Pest testlari PostgreSQL da (CI bilan bir xil; alohida $(TEST_DB) bazasi)
+	@$(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d postgres -tAc "select 1 from pg_database where datname = '"'"'$(TEST_DB)'"'"'" | grep -q 1 || psql -U "$$POSTGRES_USER" -d postgres -c "create database $(TEST_DB)"'
+	$(COMPOSE) exec -e APP_ENV=testing -e DB_CONNECTION=pgsql -e DB_DATABASE=$(TEST_DB) $(APP) php artisan test
 
 logs: ## Loglar (oxirgi 200 qator, kuzatish)
 	$(COMPOSE) logs -f --tail=200

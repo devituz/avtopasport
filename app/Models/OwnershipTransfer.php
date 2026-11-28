@@ -23,6 +23,7 @@ final class OwnershipTransfer extends Model
 {
     /** @use HasFactory<OwnershipTransferFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     /**
@@ -79,5 +80,21 @@ final class OwnershipTransfer extends Model
     public function isPending(): bool
     {
         return $this->status === TransferStatus::Initiated && ! $this->isExpired();
+    }
+
+    /**
+     * Qabul qiluvchiga ishonish mumkinmi: taklif yuborilganda u allaqachon ro'yxatdan o'tgan
+     * (to_user_id) yoki telefoni tasdiqlangan. OTP (P2) bo'lmaguncha taklifdan keyin shu raqam
+     * bilan ro'yxatdan o'tgan begona odam mashinani o'ziga olmasligi uchun.
+     */
+    public function recipientIsTrusted(User $user): bool
+    {
+        $toUserId = $this->getAttribute('to_user_id');
+
+        if ($toUserId !== null) {
+            return (int) $toUserId === (int) $user->getKey();
+        }
+
+        return $user->getAttribute('phone_verified_at') !== null;
     }
 }

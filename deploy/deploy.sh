@@ -12,7 +12,7 @@ IMAGE="${IMAGE_REPO:-ghcr.io/devituz/avtopasport}:${TAG}"
 cd "$DIR"
 [ -f .env.prod ] || { echo ".env.prod topilmadi ($DIR). .env.prod.example dan nusxa oling." >&2; exit 1; }
 
-# stack.yml dagi ${DB_DATABASE}, ${AWS_BUCKET} va h.k. uchun .env.prod ni shell'ga yuklaymiz
+# stack.yml dagi ${DB_DATABASE}, ${DB_USERNAME}, ${BACKUP_DIR} va h.k. uchun .env.prod ni shell'ga yuklaymiz
 set -a
 # shellcheck disable=SC1091
 . ./.env.prod
@@ -21,6 +21,7 @@ export TAG
 
 echo "==> image: $IMAGE"
 docker pull "$IMAGE" >/dev/null
+docker pull "${WEB_IMAGE_REPO:-ghcr.io/devituz/avtopasport-web}:${TAG}" >/dev/null
 
 stack_deploy() {
   docker stack deploy -c stack.yml --with-registry-auth --prune "$STACK"

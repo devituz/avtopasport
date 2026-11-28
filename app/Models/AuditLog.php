@@ -67,11 +67,11 @@ final class AuditLog extends Model
 
     protected static function booted(): void
     {
-        static::updating(static function (): never {
+        self::updating(static function (): never {
             throw new DomainException("Audit jurnalini o'zgartirib bo'lmaydi.");
         });
 
-        static::deleting(static function (): never {
+        self::deleting(static function (): never {
             throw new DomainException("Audit jurnalidan yozuv o'chirib bo'lmaydi.");
         });
     }

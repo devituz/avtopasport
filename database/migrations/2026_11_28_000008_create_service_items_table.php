@@ -25,25 +25,31 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
-            // Bog'liq tashrif `draft` bo'lmasa — UPDATE/DELETE taqiqlanadi.
+            // Bog'liq tashrif `draft` bo'lmasa — INSERT/UPDATE/DELETE taqiqlanadi (eski va yangi tashrif ikkalasi ham).
             DB::unprepared(<<<'SQL'
                 CREATE OR REPLACE FUNCTION service_items_immutable() RETURNS trigger AS $$
                 DECLARE
                     visit_status text;
                 BEGIN
-                    SELECT status INTO visit_status FROM service_visits WHERE id = OLD.service_visit_id;
-                    IF visit_status IS NOT NULL AND visit_status <> 'draft' THEN
-                        RAISE EXCEPTION 'service_items: yuborilgan tashrif ishlarini o''zgartirib bo''lmaydi (visit=%)', OLD.service_visit_id;
+                    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+                        SELECT status INTO visit_status FROM service_visits WHERE id = OLD.service_visit_id;
+                        IF visit_status IS NOT NULL AND visit_status <> 'draft' THEN
+                            RAISE EXCEPTION 'service_items: yuborilgan tashrif ishlarini o''zgartirib bo''lmaydi (visit=%)', OLD.service_visit_id;
+                        END IF;
                     END IF;
                     IF TG_OP = 'DELETE' THEN
                         RETURN OLD;
+                    END IF;
+                    SELECT status INTO visit_status FROM service_visits WHERE id = NEW.service_visit_id;
+                    IF visit_status IS NOT NULL AND visit_status <> 'draft' THEN
+                        RAISE EXCEPTION 'service_items: yuborilgan tashrifga ish qo''shib bo''lmaydi (visit=%)', NEW.service_visit_id;
                     END IF;
                     RETURN NEW;
                 END;
                 $$ LANGUAGE plpgsql;
 
                 CREATE TRIGGER service_items_immutable
-                    BEFORE UPDATE OR DELETE ON service_items
+                    BEFORE INSERT OR UPDATE OR DELETE ON service_items
                     FOR EACH ROW EXECUTE FUNCTION service_items_immutable();
             SQL);
         }

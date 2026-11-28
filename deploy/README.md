@@ -10,10 +10,12 @@ Stack: `deploy/stack.yml` (ARCHITECTURE §10).
 | `scheduler` | 1 | `schedule:work` (`ROLE=scheduler`), update `stop-first` |
 | `postgres` | 1 | `postgres:17-alpine`, `node.labels.db == true` |
 | `redis` | 1 | `redis:7-alpine`, AOF |
-| `minio` | 1 | S3 (private bucket), `minio-init` bucket + versioning yaratadi |
 | `backup` | 1 | `pg_dump` har kuni 03:30 (Asia/Tashkent), 14 kun saqlanadi |
 
-Barcha app service'lar bitta image: `ghcr.io/devituz/avtopasport:<git sha>` (Dockerfile `prod` target).
+Dalil fayllari (surat, chek, hujjat): private lokal disk, named volume `evidence` → `app`, `queue`, `scheduler` da
+`/var/www/html/storage/app/private`. Bitta node'da ishlaydi; ko'p node'ga o'tilganda S3 kerak (`EVIDENCE_DISK=s3`).
+
+App service'lar (app/queue/scheduler/migrate) bitta image: `ghcr.io/devituz/avtopasport:<git sha>` (Dockerfile `prod` target). `web` (nginx + public/) alohida: `ghcr.io/devituz/avtopasport-web:<git sha>` (`web` target).
 Yangilash: `update_config.order: start-first`, `failure_action: rollback`, healthcheck'lar bilan.
 
 ## Birinchi marta o'rnatish
@@ -24,13 +26,12 @@ Serverda (Ubuntu 24.04, Docker Engine o'rnatilgan):
 # 1. Swarm
 docker swarm init --advertise-addr <server-ip>
 
-# 2. DB node'ini belgilash (postgres, redis, minio, backup shu node'da ishlaydi)
+# 2. DB node'ini belgilash (postgres, redis, backup shu node'da ishlaydi)
 docker node update --label-add db=true "$(docker node ls --filter role=manager -q | head -n1)"
 
 # 3. Secret'lar (qiymatlar faqat serverda, chatga/repoga yozilmaydi)
 docker run --rm php:8.4-cli php -r 'echo "base64:".base64_encode(random_bytes(32));' | docker secret create app_key -
 openssl rand -base64 32 | tr -d '\n=/+' | docker secret create db_password -
-openssl rand -base64 32 | tr -d '\n=/+' | docker secret create minio_secret -
 
 # 4. Tashqi proxy tarmog'i (NPM shu tarmoqqa ulanadi)
 docker network create --driver overlay --attachable proxy
@@ -95,6 +96,10 @@ cat /opt/avtopasport/deploy/.current-tag         # hozirgi tag
 # Zaxiradan tiklash
 gunzip -c /var/backups/avtopasport/avtopasport-YYYYMMDD-HHMMSS.sql.gz | \
   docker exec -i "$(docker ps -q -f name=avtopasport_postgres)" psql -U avtopasport -d avtopasport
+
+# Dalil fayllari (evidence volume) zaxirasi — pg_dump buni qamramaydi, alohida olinadi
+docker run --rm -v avtopasport_evidence:/data:ro -v /var/backups/avtopasport:/backups alpine \
+  tar czf "/backups/evidence-$(date +%Y%m%d).tar.gz" -C /data .
 ```
 
 ## Tarmoq haqida

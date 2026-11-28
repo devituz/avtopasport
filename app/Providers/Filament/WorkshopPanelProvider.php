@@ -1,17 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers\Filament;
 
+use App\Filament\Workshop\Pages\Auth\Login;
+use App\Filament\Workshop\Pages\Dashboard;
+use App\Filament\Workshop\Tenancy\EditWorkshopProfile;
+use App\Filament\Workshop\Tenancy\RegisterWorkshop;
+use App\Models\Workshop;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Filament\Support\Enums\Width;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -19,15 +25,39 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-class WorkshopPanelProvider extends PanelProvider
+final class WorkshopPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->id('workshop')
             ->path('workshop')
+            ->login(Login::class)
+            ->brandName('AvtoPasport · Ustaxona')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Emerald,
+                'gray' => Color::Slate,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
+                'info' => Color::Sky,
+                'success' => Color::Emerald,
+            ])
+            ->font('Inter')
+            ->spa()
+            ->darkMode()
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth(Width::SevenExtraLarge)
+            ->globalSearch()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
+            ->unsavedChangesAlerts()
+            ->tenant(Workshop::class, slugAttribute: 'slug')
+            ->tenantRegistration(RegisterWorkshop::class)
+            ->tenantProfile(EditWorkshopProfile::class)
+            ->searchableTenantMenu()
+            ->navigationGroups([
+                NavigationGroup::make('Ish')->icon(null),
+                NavigationGroup::make('Ustaxona')->icon(null),
             ])
             ->discoverResources(in: app_path('Filament/Workshop/Resources'), for: 'App\Filament\Workshop\Resources')
             ->discoverPages(in: app_path('Filament/Workshop/Pages'), for: 'App\Filament\Workshop\Pages')
@@ -35,10 +65,7 @@ class WorkshopPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Workshop/Widgets'), for: 'App\Filament\Workshop\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

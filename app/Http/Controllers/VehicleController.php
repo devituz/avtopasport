@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Vehicles\ChangePlate;
+use App\Actions\Vehicles\ClaimVehicle;
+use App\Actions\Vehicles\FindVehicle;
+use App\Actions\Vehicles\RegisterVehicle;
+use App\Enums\TransferStatus;
+use App\Enums\VisitStatus;
+use App\Http\Requests\ChangePlateRequest;
+use App\Http\Requests\StoreVehicleRequest;
+use App\Http\Resources\VisitResource;
+use App\Models\Ownership;
+use App\Models\OwnershipTransfer;
+use App\Models\ServiceVisit;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehiclePlate;
+use App\Support\VinValidator;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class VehicleController extends Controller
+{
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', Vehicle::class);
+
+        return Inertia::render('Garage/VehicleCreate', [
+            'maxYear' => (int) now()->year + 1,
+            // Band VIN holati (store'dan qaytganda): unclaimed → claim taklifi, taken → band.
+            'conflict' => $request->session()->get('vin_conflict'),
+        ]);
+    }
+
+    public function store(StoreVehicleRequest $request, FindVehicle $find, RegisterVehicle $register): RedirectResponse
+    {
+        Gate::authorize('create', Vehicle::class);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var array{vin: string, brand: string, model: string, year: int|string, color: string, engine?: string|null, plate?: string|null} $data */
+        $data = $request->validated();
+
+        // FR-2.2: band VIN — xabar va (unclaimed bo'lsa) biriktirish taklifi.
+        $existing = $find->handle($data['vin']);
+
+        if ($existing !== null && $existing->vin === $data['vin']) {
+            $conflict = $existing->isUnclaimed()
+                ? [
+                    'type' => 'unclaimed',
+                    'vin' => $existing->vin,
+                    'vehicle' => [
+                        'public_id' => $existing->public_id,
+                        'vin' => $existing->vin,
+                        'brand' => $existing->brand,
+                        'model' => $existing->model,
+                        'year' => $existing->year,
+                        'color' => $existing->color,
+                    ],
+                ]
+                : ['type' => 'taken', 'vin' => $existing->vin, 'vehicle' => null];
+
+            return back()
+                ->withInput()
+                ->with('vin_conflict', $conflict)
+                ->with('error', $existing->isUnclaimed()
+                    ? "Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?"
+                    : "Bu VIN band. Agar mashina sizniki bo'lsa, moderator orqali egalik da'vosini yuboring.");
+        }
+
+        $vehicle = $register->handle($user, $data);
+
+        $message = "Mashina garajingizga qo'shildi.";
+        if (! VinValidator::checkDigitMatches($vehicle->vin)) {
+            $message .= ' Diqqat: VIN nazorat belgisi mos kelmadi — texpasportdagi VIN bilan solishtirib chiqing.';
+        }
+
+        return redirect()->route('vehicles.show', $vehicle)->with('success', $message);
+    }
+
+    public function claim(Request $request, Vehicle $vehicle, ClaimVehicle $claim): RedirectResponse
+    {
+        Gate::authorize('claim', $vehicle);
+
+        /** @var User $user */
+        $user = $request->user();
+        $claim->handle($user, $vehicle);
+
+        return redirect()->route('vehicles.show', $vehicle)
+            ->with('success', "Mashina sizga biriktirildi. Egalik moderator tomonidan tekshiriladi, tarix esa hozirdan ko'rinadi.");
+    }
+
+    public function show(Request $request, Vehicle $vehicle): Response
+    {
+        Gate::authorize('viewHistory', $vehicle);
+
+        /** @var User $user */
+        $user = $request->user();
+        $canManage = $user->can('manage', $vehicle);
+
+        /** @var Ownership|null $ownership */
+        $ownership = $vehicle->currentOwnership()->first();
+        $isOwner = $ownership !== null && (int) $ownership->user_id === (int) $user->getKey();
+
+        // TZ §4 maxfiylik matritsasi: bu sahifa egasi varianti (narxlar, izohlar, nizo matni,
+        // egalar soni). Grant'li usta yoki boshqa ustaxona tarixni faqat Filament panelida ko'radi.
+        abort_unless($isOwner || $user->isModerator(), 403);
+
+        /** @var VehiclePlate|null $plate */
+        $plate = $vehicle->currentPlate();
+
+        $plates = $vehicle->plates()
+            ->orderByDesc('valid_from')
+            ->orderByDesc('id')
+            ->get()
+            ->map(static fn (VehiclePlate $p): array => [
+                'plate' => $p->plate,
+                'valid_from' => self::date($p->getAttribute('valid_from')),
+                'valid_to' => self::date($p->getAttribute('valid_to')),
+            ])
+            ->values()
+            ->all();
+
+        $recorded = [VisitStatus::Confirmed->value, VisitStatus::Disputed->value];
+        $stats = $vehicle->visits()
+            ->whereIn('status', $recorded)
+            ->selectRaw('count(*) as visits_count, max(odometer_km) as last_km, sum(case when odometer_anomaly then 1 else 0 end) as anomalies')
+            ->toBase()
+            ->first();
+
+        $startedAt = $isOwner ? $ownership->getAttribute('started_at') : null;
+        $ownerNotesSince = $startedAt instanceof CarbonInterface ? $startedAt : null;
+
+        return Inertia::render('Garage/VehicleShow', [
+            'vehicle' => [
+                'public_id' => $vehicle->public_id,
+                'vin' => $vehicle->vin,
+                'brand' => $vehicle->brand,
+                'model' => $vehicle->model,
+                'year' => $vehicle->year,
+                'color' => $vehicle->color,
+                'engine' => $vehicle->engine,
+                'status' => $vehicle->status->value,
+                'status_label' => $vehicle->status->label(),
+                'plate' => $plate?->plate,
+                'plates' => $plates,
+                'owners_count' => $vehicle->ownersCount(),
+                'ownership_status' => $isOwner ? $ownership->status->value : null,
+                'ownership_status_label' => $isOwner ? $ownership->status->label() : null,
+                'qr_url' => route('vehicle.qr', $vehicle),
+            ],
+            'stats' => [
+                'visits_count' => (int) ($stats->visits_count ?? 0),
+                'last_km' => isset($stats->last_km) ? (int) $stats->last_km : null,
+                'anomalies' => (int) ($stats->anomalies ?? 0),
+                'owners_count' => $vehicle->ownersCount(),
+            ],
+            'can' => [
+                'manage' => $canManage,
+                'acknowledge' => $isOwner,
+            ],
+            'visits' => Inertia::defer(fn (): array => VisitResource::listFor(
+                $this->historyQuery($vehicle)->orderByDesc('visit_date')->orderByDesc('id')->get(),
+                VisitResource::VARIANT_OWNER,
+                $request,
+                $ownerNotesSince,
+            )),
+            'odometer' => Inertia::defer(fn (): array => $vehicle->visits()
+                ->whereIn('status', $recorded)
+                ->orderBy('visit_date')
+                ->orderBy('id')
+                ->get(['visit_date', 'odometer_km', 'odometer_anomaly'])
+                ->map(static fn (ServiceVisit $v): array => [
+                    'date' => $v->visit_date?->toDateString(),
+                    'km' => (int) $v->odometer_km,
+                    'anomaly' => (bool) $v->odometer_anomaly,
+                ])
+                ->values()
+                ->all()),
+            'shares' => $canManage ? ShareController::activeLinks($vehicle) : [],
+            'outgoingTransfer' => $canManage ? $this->outgoingTransfer($vehicle) : null,
+        ]);
+    }
+
+    public function plate(ChangePlateRequest $request, Vehicle $vehicle, ChangePlate $changePlate): RedirectResponse
+    {
+        Gate::authorize('manage', $vehicle);
+
+        /** @var User $user */
+        $user = $request->user();
+        $changePlate->handle($user, $vehicle, (string) $request->validated('plate'));
+
+        return back()->with('success', 'Davlat raqami yangilandi. Eski raqam tarixda saqlanadi.');
+    }
+
+    private static function date(mixed $value): ?string
+    {
+        return $value instanceof CarbonInterface ? $value->toDateString() : null;
+    }
+
+    /**
+     * Egasi uchun tarix: qoralamalardan tashqari barcha tashriflar.
+     *
+     * @return HasMany<ServiceVisit, Vehicle>
+     */
+    private function historyQuery(Vehicle $vehicle): HasMany
+    {
+        return $vehicle->visits()
+            ->where('status', '!=', VisitStatus::Draft->value)
+            ->with(VisitResource::RELATIONS);
+    }
+
+    /**
+     * @return array{public_id: string, to_phone: string, expires_at: string|null}|null
+     */
+    private function outgoingTransfer(Vehicle $vehicle): ?array
+    {
+        /** @var OwnershipTransfer|null $transfer */
+        $transfer = OwnershipTransfer::query()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('status', TransferStatus::Initiated->value)
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->first();
+
+        if ($transfer === null) {
+            return null;
+        }
+
+        return [
+            'public_id' => $transfer->public_id,
+            'to_phone' => $transfer->to_phone,
+            'expires_at' => $transfer->expires_at?->toIso8601String(),
+        ];
+    }
+}

@@ -26,6 +26,7 @@ final class ServiceEvidence extends Model
 {
     /** @use HasFactory<ServiceEvidenceFactory> */
     use HasFactory;
+
     use HasPublicId;
 
     protected $table = 'service_evidence';
@@ -59,7 +60,7 @@ final class ServiceEvidence extends Model
     protected static function booted(): void
     {
         // Dalil `submitted` gacha qo'shilishi mumkin; o'zgartirish/o'chirish faqat `draft`da.
-        static::creating(static function (ServiceEvidence $evidence): void {
+        self::creating(static function (ServiceEvidence $evidence): void {
             $status = ServiceVisit::query()->toBase()->where('id', $evidence->service_visit_id)->value('status');
 
             if ($status !== null && ! in_array($status, [VisitStatus::Draft->value, VisitStatus::Submitted->value], true)) {
@@ -75,8 +76,8 @@ final class ServiceEvidence extends Model
             }
         };
 
-        static::updating($guard);
-        static::deleting($guard);
+        self::updating($guard);
+        self::deleting($guard);
     }
 
     /** @return BelongsTo<ServiceVisit, $this> */

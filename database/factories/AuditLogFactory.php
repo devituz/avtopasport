@@ -27,7 +27,7 @@ final class AuditLogFactory extends Factory
 
         return [
             'actor_user_id' => User::factory(),
-            'entity_type' => (new ServiceVisit())->getMorphClass(),
+            'entity_type' => (new ServiceVisit)->getMorphClass(),
             'entity_id' => fake()->numberBetween(1, 1000),
             'action' => 'visit.confirmed',
             'old_values' => null,

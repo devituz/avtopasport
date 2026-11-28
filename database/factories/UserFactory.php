@@ -31,7 +31,7 @@ final class UserFactory extends Factory
             'name' => fake()->name(),
             'phone' => '+99890'.fake()->unique()->numerify('#######'),
             'phone_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'password' => self::$password ??= Hash::make('password'),
             'platform_role' => PlatformRole::User,
             'remember_token' => Str::random(10),
         ];

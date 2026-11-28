@@ -70,9 +70,9 @@ final class ServiceItem extends Model
             }
         };
 
-        static::creating($guard);
-        static::updating($guard);
-        static::deleting($guard);
+        self::creating($guard);
+        self::updating($guard);
+        self::deleting($guard);
     }
 
     /** @return BelongsTo<ServiceVisit, $this> */

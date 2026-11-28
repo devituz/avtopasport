@@ -1,0 +1,841 @@
+import { Deferred, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    ArrowRightLeft,
+    CalendarClock,
+    Car,
+    Copy,
+    Eye,
+    Gauge,
+    History,
+    KeyRound,
+    Link2,
+    Pencil,
+    QrCode as QrIcon,
+    RefreshCw,
+    Share2,
+    TriangleAlert,
+    Users,
+    Wrench,
+    X,
+} from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { cn } from '@/Components/cn';
+import { formatDate, formatKm, formatNumber } from '@/Components/format';
+import { OdometerChart } from '@/Components/OdometerChart';
+import { QrCode } from '@/Components/QrCode';
+import { Timeline } from '@/Components/Timeline';
+import { Button, Card, Dialog, EmptyState, Input, Sheet, Skeleton, Stat } from '@/Components/ui';
+import AppLayout from '@/Layouts/AppLayout';
+import { canWebShare, copyText, webShare } from '@/lib/clipboard';
+import { formatPhone, formatPhoneInput, formatPlate } from '@/lib/phone';
+import { route } from '@/lib/route';
+import { VehicleStatusBadge } from '@/lib/VehicleStatusBadge';
+import type { FlashGrant, FlashShare, OdometerPoint, OutgoingTransfer, ShareLinkItem, VehicleDetail, VehicleStats, Visit } from '@/types';
+
+type SheetKind = 'grant' | 'share' | 'transfer' | 'plate' | 'qr' | null;
+
+interface Props {
+    vehicle: VehicleDetail;
+    stats: VehicleStats;
+    can: { manage: boolean; acknowledge: boolean };
+    visits?: Visit[];
+    odometer?: OdometerPoint[];
+    shares: ShareLinkItem[];
+    outgoingTransfer: OutgoingTransfer | null;
+}
+
+export default function VehicleShow({ vehicle, stats, can, visits, odometer, shares, outgoingTransfer }: Props) {
+    const [sheet, setSheet] = useState<SheetKind>(null);
+    const [disputeId, setDisputeId] = useState<string | null>(null);
+    const close = () => setSheet(null);
+
+    const acknowledge = (id: string) => {
+        router.post(route('visits.acknowledge', id), {}, { preserveScroll: true, preserveState: true });
+    };
+
+    return (
+        <AppLayout title={`${vehicle.brand} ${vehicle.model}`}>
+            <Link
+                href={route('garage')}
+                prefetch
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-slate-400 dark:hover:text-white"
+            >
+                <ArrowLeft className="size-4" /> Garaj
+            </Link>
+
+            {/* Hero */}
+            <Card className="relative mt-2 overflow-hidden">
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-emerald-400/20 blur-3xl dark:bg-emerald-500/10"
+                />
+                <div className="relative p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex min-w-0 items-center gap-4">
+                            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-600/25">
+                                <Car className="size-7" />
+                            </span>
+                            <div className="min-w-0">
+                                <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                                    {vehicle.brand} {vehicle.model}
+                                </h1>
+                                <p className="text-sm text-slate-600 dark:text-slate-400">
+                                    {vehicle.year} · {vehicle.color}
+                                    {vehicle.engine ? ` · ${vehicle.engine}` : ''}
+                                </p>
+                            </div>
+                        </div>
+                        <VehicleStatusBadge status={vehicle.status} label={vehicle.status_label} ownership={vehicle.ownership_status} />
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => copyText(vehicle.vin, 'VIN nusxalandi')}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 font-mono text-sm tracking-wider text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            aria-label={`VIN ${vehicle.vin} — nusxalash`}
+                        >
+                            {vehicle.vin}
+                            <Copy className="size-3.5 text-slate-500" />
+                        </button>
+                        {can.manage ? (
+                            <button
+                                type="button"
+                                onClick={() => setSheet('plate')}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-mono text-sm font-semibold tracking-wider text-slate-900 ring-1 ring-slate-300 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-white dark:ring-slate-700 dark:hover:bg-slate-800"
+                                aria-label="Davlat raqamini o‘zgartirish"
+                            >
+                                {vehicle.plate ? formatPlate(vehicle.plate) : 'Raqam qo‘shish'}
+                                <Pencil className="size-3.5 text-slate-500" />
+                            </button>
+                        ) : (
+                            vehicle.plate && (
+                                <span className="inline-flex min-h-11 items-center rounded-xl px-3 font-mono text-sm font-semibold tracking-wider ring-1 ring-slate-300 dark:ring-slate-700">
+                                    {formatPlate(vehicle.plate)}
+                                </span>
+                            )
+                        )}
+                    </div>
+
+                    {vehicle.ownership_status === 'pending_verification' && (
+                        <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                            <CalendarClock className="mt-0.5 size-4 shrink-0" />
+                            Egalik moderator tomonidan tekshirilmoqda. Tarix va barcha amallar hozirdan ishlaydi.
+                        </p>
+                    )}
+
+                    {can.manage && (
+                        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <QuickAction icon={<KeyRound className="size-5" />} label="Ustaga ruxsat" onClick={() => setSheet('grant')} primary />
+                            <QuickAction icon={<Share2 className="size-5" />} label="Xaridorga ulashish" onClick={() => setSheet('share')} />
+                            <QuickAction icon={<ArrowRightLeft className="size-5" />} label="Egalikni topshirish" onClick={() => setSheet('transfer')} />
+                            <QuickAction icon={<QrIcon className="size-5" />} label="Mashina QR kodi" onClick={() => setSheet('qr')} />
+                        </div>
+                    )}
+                </div>
+            </Card>
+
+            {/* Statistika */}
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="Tashriflar" value={formatNumber(stats.visits_count)} icon={<Wrench />} />
+                <Stat label="Oxirgi probeg" value={formatKm(stats.last_km)} icon={<Gauge />} />
+                <Stat label="Egalar soni" value={formatNumber(stats.owners_count)} icon={<Users />} />
+                <Stat
+                    label="Anomaliyalar"
+                    value={formatNumber(stats.anomalies)}
+                    icon={<TriangleAlert />}
+                    tone={stats.anomalies > 0 ? 'danger' : 'success'}
+                    hint={stats.anomalies > 0 ? 'Probeg kamaygan yozuvlar' : 'Probeg izchil'}
+                />
+            </div>
+
+            {outgoingTransfer && <OutgoingTransferCard transfer={outgoingTransfer} />}
+
+            <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
+                <div className="min-w-0 space-y-6">
+                    <section aria-labelledby="odo-title">
+                        <SectionTitle id="odo-title" icon={<Gauge className="size-4" />}>
+                            Probeg grafigi
+                        </SectionTitle>
+                        <Card className="mt-3 p-3 sm:p-4">
+                            <Deferred data="odometer" fallback={<Skeleton className="h-60 w-full" />}>
+                                <OdometerChart points={odometer ?? []} />
+                            </Deferred>
+                        </Card>
+                    </section>
+
+                    <section aria-labelledby="history-title">
+                        <SectionTitle id="history-title" icon={<History className="size-4" />}>
+                            Xizmat tarixi
+                        </SectionTitle>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Platformada qayd etilgan tarix — to‘liq tarix kafolatlanmaydi.</p>
+                        <div className="mt-3">
+                            <Deferred data="visits" fallback={<TimelineSkeleton />}>
+                                <Timeline
+                                    visits={visits ?? []}
+                                    variant="owner"
+                                    onAcknowledge={can.acknowledge ? acknowledge : undefined}
+                                    onDispute={can.acknowledge ? (id) => setDisputeId(id) : undefined}
+                                    emptyTitle="Hali tashriflar yo‘q"
+                                    emptyDescription="Ustaxonaga borganingizda ustaga ruxsat kodini bering — tashrif shu yerda paydo bo‘ladi."
+                                />
+                            </Deferred>
+                        </div>
+                    </section>
+                </div>
+
+                <aside className="space-y-6">
+                    {can.manage && <SharesPanel vehicle={vehicle} shares={shares} onCreate={() => setSheet('share')} />}
+                    <PlatesPanel plates={vehicle.plates} />
+                </aside>
+            </div>
+
+            {can.manage && (
+                <>
+                    <GrantSheet open={sheet === 'grant'} onClose={close} vehicle={vehicle} />
+                    <ShareSheet open={sheet === 'share'} onClose={close} vehicle={vehicle} />
+                    <TransferSheet open={sheet === 'transfer'} onClose={close} vehicle={vehicle} pending={outgoingTransfer} />
+                    <PlateSheet open={sheet === 'plate'} onClose={close} vehicle={vehicle} />
+                </>
+            )}
+            <VehicleQrSheet open={sheet === 'qr'} onClose={close} vehicle={vehicle} />
+            <DisputeDialog visitId={disputeId} onClose={() => setDisputeId(null)} />
+        </AppLayout>
+    );
+}
+
+/* ---------------------------------------------------------------- UI bo'laklari */
+
+function SectionTitle({ id, icon, children }: { id: string; icon: ReactNode; children: ReactNode }) {
+    return (
+        <h2 id={id} className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+            <span className="text-emerald-600 dark:text-emerald-400">{icon}</span>
+            {children}
+        </h2>
+    );
+}
+
+function QuickAction({ icon, label, onClick, primary = false }: { icon: ReactNode; label: string; onClick: () => void; primary?: boolean }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                'flex min-h-20 flex-col items-start justify-between gap-2 rounded-2xl p-3 text-left text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-900',
+                primary
+                    ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400'
+                    : 'bg-slate-50 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-100 dark:ring-slate-700 dark:hover:bg-slate-800',
+            )}
+        >
+            {icon}
+            {label}
+        </button>
+    );
+}
+
+function TimelineSkeleton() {
+    return (
+        <div className="space-y-3" aria-busy="true" aria-label="Tarix yuklanmoqda">
+            {[0, 1, 2].map((i) => (
+                <Card key={i} className="p-4">
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="size-10 rounded-full" />
+                        <div className="flex-1 space-y-2">
+                            <Skeleton className="h-4 w-1/2" />
+                            <Skeleton className="h-3 w-1/3" />
+                        </div>
+                        <Skeleton className="h-8 w-16" />
+                    </div>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
+function OutgoingTransferCard({ transfer }: { transfer: OutgoingTransfer }) {
+    const [busy, setBusy] = useState(false);
+
+    return (
+        <Card className="mt-4 flex flex-col gap-3 p-4 ring-amber-300/70 sm:flex-row sm:items-center sm:justify-between dark:ring-amber-500/30">
+            <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                    <ArrowRightLeft className="size-5" />
+                </span>
+                <div className="text-sm">
+                    <div className="font-semibold text-slate-900 dark:text-white">Topshirish taklifi kutilmoqda</div>
+                    <div className="text-slate-600 dark:text-slate-400">
+                        <span className="font-mono tabular-nums">{formatPhone(transfer.to_phone)}</span>
+                        {transfer.expires_at && <> · {formatDate(transfer.expires_at)} gacha</>}
+                    </div>
+                </div>
+            </div>
+            <Button
+                variant="secondary"
+                disabled={busy}
+                icon={<X className="size-4" />}
+                onClick={() =>
+                    router.post(route('transfers.cancel', transfer.public_id), {}, { preserveScroll: true, preserveState: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })
+                }
+            >
+                {busy ? 'Bekor qilinmoqda…' : 'Bekor qilish'}
+            </Button>
+        </Card>
+    );
+}
+
+function SharesPanel({ vehicle, shares, onCreate }: { vehicle: VehicleDetail; shares: ShareLinkItem[]; onCreate: () => void }) {
+    const [revoking, setRevoking] = useState<ShareLinkItem | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const revoke = () => {
+        if (!revoking) return;
+        router.delete(route('shares.destroy', revoking.public_id), {
+            preserveScroll: true, preserveState: true,
+            onStart: () => setBusy(true),
+            onFinish: () => {
+                setBusy(false);
+                setRevoking(null);
+            },
+        });
+    };
+
+    return (
+        <section aria-labelledby="shares-title">
+            <div className="flex items-center justify-between">
+                <SectionTitle id="shares-title" icon={<Link2 className="size-4" />}>
+                    Xaridor havolalari
+                </SectionTitle>
+                {shares.length > 0 && (
+                    <Button size="sm" variant="ghost" onClick={onCreate} icon={<Share2 className="size-4" />}>
+                        Yangi
+                    </Button>
+                )}
+            </div>
+            <div className="mt-3">
+                {shares.length === 0 ? (
+                    <EmptyState
+                        icon={<Share2 className="size-5" />}
+                        title="Aktiv havola yo‘q"
+                        description={`${vehicle.brand} ${vehicle.model}ni sotmoqchimisiz? Xaridorga muddatli, faqat o‘qiladigan hisobot ulashing.`}
+                        action={
+                            <Button onClick={onCreate} icon={<Share2 className="size-4" />}>
+                                Havola yaratish
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <ul className="space-y-2">
+                        {shares.map((s) => (
+                            <li key={s.public_id}>
+                                <Card className="flex items-center gap-3 p-3">
+                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                        <Link2 className="size-4" />
+                                    </span>
+                                    <div className="min-w-0 flex-1 text-sm">
+                                        <div className="truncate font-medium text-slate-900 dark:text-white">{s.label || 'Yorliqsiz havola'}</div>
+                                        <div className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500 dark:text-slate-400">
+                                            <span className="inline-flex items-center gap-1 tabular-nums">
+                                                <Eye className="size-3" /> {formatNumber(s.view_count)} ko‘rish
+                                            </span>
+                                            <span>{formatDate(s.expires_at)} gacha</span>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRevoking(s)}
+                                        className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                                        aria-label={`"${s.label || 'Yorliqsiz havola'}" havolasini bekor qilish`}
+                                    >
+                                        <X className="size-4" />
+                                    </button>
+                                </Card>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+
+            <Dialog
+                open={revoking !== null}
+                onClose={() => setRevoking(null)}
+                title="Havolani bekor qilasizmi?"
+                description="Bekor qilingach, bu havola orqali tarixni ko‘rib bo‘lmaydi. Buni qaytarib bo‘lmaydi."
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setRevoking(null)}>
+                            Yo‘q
+                        </Button>
+                        <Button variant="danger" onClick={revoke} disabled={busy}>
+                            {busy ? 'Bekor qilinmoqda…' : 'Ha, bekor qilish'}
+                        </Button>
+                    </>
+                }
+            />
+        </section>
+    );
+}
+
+function PlatesPanel({ plates }: { plates: VehicleDetail['plates'] }) {
+    if (plates.length === 0) return null;
+
+    return (
+        <section aria-labelledby="plates-title">
+            <SectionTitle id="plates-title" icon={<History className="size-4" />}>
+                Davlat raqamlari tarixi
+            </SectionTitle>
+            <Card className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+                {plates.map((p, i) => (
+                    <div key={`${p.plate}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                        <span className={cn('font-mono font-semibold tracking-wider', p.valid_to && 'text-slate-500 line-through decoration-slate-300 dark:decoration-slate-600')}>
+                            {formatPlate(p.plate)}
+                        </span>
+                        <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                            {formatDate(p.valid_from)} — {p.valid_to ? formatDate(p.valid_to) : 'hozir'}
+                        </span>
+                    </div>
+                ))}
+            </Card>
+        </section>
+    );
+}
+
+/* ---------------------------------------------------------------- Sheet'lar */
+
+function GrantSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    const { flash } = usePage().props;
+    const [grant, setGrant] = useState<FlashGrant | null>(null);
+    const [busy, setBusy] = useState(false);
+    const remaining = useCountdown(grant?.expires_at ?? null);
+
+    useEffect(() => {
+        if (flash.grant && flash.grant.vehicle === vehicle.public_id) setGrant(flash.grant);
+    }, [flash.grant, vehicle.public_id]);
+
+    const issue = () => {
+        router.post(route('grants.store', vehicle.public_id), {}, { preserveScroll: true, preserveState: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
+    };
+
+    const active = grant !== null && remaining > 0;
+    const total = grant?.ttl_seconds ?? 600;
+    const radius = 46;
+    const circumference = 2 * Math.PI * radius;
+    const progress = active ? remaining / total : 0;
+
+    return (
+        <Sheet
+            open={open}
+            onClose={onClose}
+            title="Ustaga ruxsat berish"
+            description="Kodni ustaga ayting. Usta uni ustaxona panelida kiritadi va 24 soat davomida tarixni ko‘radi hamda yangi yozuv qo‘sha oladi."
+        >
+            {active && grant ? (
+                <div className="flex flex-col items-center gap-5 py-2">
+                    <div className="flex gap-1.5 sm:gap-2" aria-label={`Ruxsat kodi: ${grant.code.split('').join(' ')}`}>
+                        {grant.code.split('').map((d, i) => (
+                            <span
+                                key={i}
+                                className="grid h-14 w-11 place-items-center rounded-xl bg-slate-100 font-mono text-3xl font-semibold text-slate-900 tabular-nums ring-1 ring-slate-200 sm:h-16 sm:w-12 dark:bg-slate-800 dark:text-white dark:ring-slate-700"
+                            >
+                                {d}
+                            </span>
+                        ))}
+                    </div>
+                    <div className="relative grid size-28 place-items-center">
+                        <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+                            <circle cx="50" cy="50" r={radius} className="fill-none stroke-slate-200 dark:stroke-slate-800" strokeWidth="6" />
+                            <circle
+                                cx="50"
+                                cy="50"
+                                r={radius}
+                                className={cn('fill-none transition-[stroke-dashoffset] duration-1000 ease-linear', remaining < 60 ? 'stroke-amber-500' : 'stroke-emerald-500')}
+                                strokeWidth="6"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={circumference * (1 - progress)}
+                            />
+                        </svg>
+                        <div className="text-center">
+                            <div className="font-mono text-xl font-semibold text-slate-900 tabular-nums dark:text-white" aria-live="off">
+                                {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+                            </div>
+                            <div className="text-[11px] text-slate-500">qoldi</div>
+                        </div>
+                    </div>
+                    <div className="grid w-full grid-cols-2 gap-2">
+                        <Button variant="secondary" onClick={() => copyText(grant.code, 'Kod nusxalandi')} icon={<Copy className="size-4" />}>
+                            Nusxalash
+                        </Button>
+                        <Button variant="secondary" onClick={issue} disabled={busy} icon={<RefreshCw className={cn('size-4', busy && 'animate-spin')} />}>
+                            Yangi kod
+                        </Button>
+                    </div>
+                    <p className="text-center text-xs text-slate-500 dark:text-slate-400">Yangi kod olsangiz, eskisi bekor bo‘ladi.</p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {grant && remaining <= 0 && (
+                        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                            Oldingi kodning muddati tugadi. Yangisini oling.
+                        </p>
+                    )}
+                    <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+                        <li className="flex gap-2">
+                            <KeyRound className="mt-0.5 size-4 shrink-0 text-emerald-600" /> 6 xonali kod 10 daqiqa amal qiladi.
+                        </li>
+                        <li className="flex gap-2">
+                            <CalendarClock className="mt-0.5 size-4 shrink-0 text-emerald-600" /> Kiritilgach ustaxona 24 soat ruxsatga ega bo‘ladi.
+                        </li>
+                        <li className="flex gap-2">
+                            <Users className="mt-0.5 size-4 shrink-0 text-emerald-600" /> Ismingiz va telefoningiz ustaxonaga ko‘rinmaydi.
+                        </li>
+                    </ul>
+                    <Button size="lg" className="w-full" onClick={issue} disabled={busy} icon={<KeyRound className="size-4" />}>
+                        {busy ? 'Kod yaratilmoqda…' : 'Kod olish'}
+                    </Button>
+                </div>
+            )}
+        </Sheet>
+    );
+}
+
+function useCountdown(expiresAt: string | null): number {
+    const compute = () => (expiresAt ? Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 1000)) : 0);
+    const [left, setLeft] = useState(compute);
+
+    useEffect(() => {
+        setLeft(compute());
+        if (!expiresAt) return;
+        const timer = window.setInterval(() => setLeft(compute()), 1000);
+        return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [expiresAt]);
+
+    return left;
+}
+
+const SHARE_DAYS = [
+    { days: 1, label: '1 kun' },
+    { days: 3, label: '3 kun' },
+    { days: 7, label: '7 kun' },
+    { days: 30, label: '30 kun' },
+];
+
+function ShareSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    const { flash } = usePage().props;
+    const [created, setCreated] = useState<FlashShare | null>(null);
+    const form = useForm({ days: 7, label: '' });
+
+    useEffect(() => {
+        if (flash.share && flash.share.vehicle === vehicle.public_id) setCreated(flash.share);
+    }, [flash.share, vehicle.public_id]);
+
+    const handleClose = () => {
+        onClose();
+        window.setTimeout(() => setCreated(null), 250);
+    };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(route('shares.store', vehicle.public_id), { preserveScroll: true, preserveState: true, onSuccess: () => form.reset() });
+    };
+
+    return (
+        <Sheet
+            open={open}
+            onClose={handleClose}
+            title={created ? 'Havola tayyor' : 'Xaridorga ulashish'}
+            description={
+                created
+                    ? 'Havolani hozir nusxalab oling yoki QR’ni ko‘rsating — xavfsizlik uchun u qayta ko‘rsatilmaydi.'
+                    : 'Xaridor faqat o‘qiy oladi. Ismingiz, telefoningiz va narxlar ko‘rinmaydi, davlat raqami maskalanadi.'
+            }
+        >
+            {created ? (
+                <div className="flex flex-col items-center gap-4">
+                    <QrCode value={created.url} size={184} title="Xaridor havolasi QR kodi" />
+                    <div className="w-full rounded-xl bg-slate-100 px-3 py-2.5 font-mono text-xs break-all text-slate-700 select-all dark:bg-slate-800 dark:text-slate-200">
+                        {created.url}
+                    </div>
+                    <div className={cn('grid w-full gap-2', canWebShare() ? 'grid-cols-2' : 'grid-cols-1')}>
+                        <Button onClick={() => copyText(created.url, 'Havola nusxalandi')} icon={<Copy className="size-4" />}>
+                            Nusxalash
+                        </Button>
+                        {canWebShare() && (
+                            <Button
+                                variant="secondary"
+                                onClick={() =>
+                                    webShare({ title: `${vehicle.brand} ${vehicle.model} — AvtoPasport`, text: 'Mashinaning xizmat tarixi', url: created.url })
+                                }
+                                icon={<Share2 className="size-4" />}
+                            >
+                                Ulashish
+                            </Button>
+                        )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {created.label ? `“${created.label}” · ` : ''}
+                        {formatDate(created.expires_at)} gacha amal qiladi
+                    </p>
+                </div>
+            ) : (
+                <form onSubmit={submit} className="space-y-5" noValidate>
+                    <fieldset>
+                        <legend className="text-sm font-medium text-slate-700 dark:text-slate-300">Muddat</legend>
+                        <div className="mt-2 grid grid-cols-4 gap-2">
+                            {SHARE_DAYS.map((o) => (
+                                <label
+                                    key={o.days}
+                                    className={cn(
+                                        'grid min-h-11 cursor-pointer place-items-center rounded-xl text-sm font-medium ring-1 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500',
+                                        form.data.days === o.days
+                                            ? 'bg-emerald-600 text-white ring-emerald-600 dark:bg-emerald-500 dark:text-emerald-950'
+                                            : 'text-slate-700 ring-slate-300 hover:bg-slate-50 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800',
+                                    )}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="days"
+                                        value={o.days}
+                                        checked={form.data.days === o.days}
+                                        onChange={() => form.setData('days', o.days)}
+                                        className="sr-only"
+                                    />
+                                    {o.label}
+                                </label>
+                            ))}
+                        </div>
+                        {form.errors.days && <p className="mt-1.5 text-sm text-rose-600">{form.errors.days}</p>}
+                    </fieldset>
+                    <Input
+                        label="Yorliq (ixtiyoriy)"
+                        value={form.data.label}
+                        onChange={(e) => form.setData('label', e.target.value)}
+                        error={form.errors.label}
+                        placeholder="Masalan: OLX xaridori"
+                        maxLength={100}
+                        hint="Kimga berganingizni eslab qolish uchun — xaridorga ko‘rinmaydi."
+                    />
+                    <Button type="submit" size="lg" className="w-full" disabled={form.processing} icon={<Link2 className="size-4" />}>
+                        {form.processing ? 'Yaratilmoqda…' : 'Havola yaratish'}
+                    </Button>
+                </form>
+            )}
+        </Sheet>
+    );
+}
+
+function TransferSheet({
+    open,
+    onClose,
+    vehicle,
+    pending,
+}: {
+    open: boolean;
+    onClose: () => void;
+    vehicle: VehicleDetail;
+    pending: OutgoingTransfer | null;
+}) {
+    const form = useForm({ phone: '+998 ' });
+    const [confirming, setConfirming] = useState(false);
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!confirming) {
+            setConfirming(true);
+            return;
+        }
+        form.post(route('transfers.store', vehicle.public_id), {
+            preserveScroll: true, preserveState: true,
+            onSuccess: () => {
+                form.reset();
+                onClose();
+            },
+            onFinish: () => setConfirming(false),
+        });
+    };
+
+    return (
+        <Sheet
+            open={open}
+            onClose={() => {
+                setConfirming(false);
+                onClose();
+            }}
+            title="Egalikni topshirish"
+            description="Yangi egasi o‘z kabinetida 72 soat ichida qabul qiladi. Qabul qilingach, sizning havolalaringiz va berilgan ruxsatlar bekor bo‘ladi."
+        >
+            {pending ? (
+                <p className="rounded-xl bg-amber-50 px-3 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                    <span className="font-mono">{formatPhone(pending.to_phone)}</span> raqamiga yuborilgan taklif hali kutilmoqda. Yangisini yuborish uchun avval
+                    uni bekor qiling.
+                </p>
+            ) : (
+                <form onSubmit={submit} className="space-y-4" noValidate>
+                    <Input
+                        label="Yangi egasining telefoni"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="off"
+                        value={form.data.phone}
+                        onChange={(e) => {
+                            setConfirming(false);
+                            form.setData('phone', formatPhoneInput(e.target.value));
+                        }}
+                        error={form.errors.phone}
+                        className="font-mono tracking-wide tabular-nums"
+                        placeholder="+998 90 123 45 67"
+                    />
+                    {confirming && (
+                        <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                            Raqamni tekshiring: {form.data.phone}. Davom etish uchun yana bir marta bosing.
+                        </p>
+                    )}
+                    <Button
+                        type="submit"
+                        size="lg"
+                        variant={confirming ? 'danger' : 'primary'}
+                        className="w-full"
+                        disabled={form.processing}
+                        icon={<ArrowRightLeft className="size-4" />}
+                    >
+                        {form.processing ? 'Yuborilmoqda…' : confirming ? 'Ha, taklif yuborish' : 'Davom etish'}
+                    </Button>
+                </form>
+            )}
+        </Sheet>
+    );
+}
+
+function PlateSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    const form = useForm({ plate: '' });
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(route('vehicles.plate', vehicle.public_id), {
+            preserveScroll: true, preserveState: true,
+            onSuccess: () => {
+                form.reset();
+                onClose();
+            },
+        });
+    };
+
+    return (
+        <Sheet
+            open={open}
+            onClose={onClose}
+            title={vehicle.plate ? 'Davlat raqamini o‘zgartirish' : 'Davlat raqamini qo‘shish'}
+            description="Eski raqam o‘chirilmaydi — tarixda qoladi va qidiruvda ishlaydi."
+        >
+            <form onSubmit={submit} className="space-y-4" noValidate>
+                {vehicle.plate && (
+                    <div className="text-sm text-slate-600 dark:text-slate-400">
+                        Joriy raqam: <span className="font-mono font-semibold tracking-wider text-slate-900 dark:text-white">{formatPlate(vehicle.plate)}</span>
+                    </div>
+                )}
+                <Input
+                    label="Yangi raqam"
+                    value={form.data.plate}
+                    onChange={(e) => form.setData('plate', e.target.value.toUpperCase())}
+                    error={form.errors.plate}
+                    placeholder="01 A 123 BC"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoFocus
+                    className="font-mono text-lg tracking-widest"
+                />
+                <Button type="submit" size="lg" className="w-full" disabled={form.processing || form.data.plate.trim() === ''}>
+                    {form.processing ? 'Saqlanmoqda…' : 'Saqlash'}
+                </Button>
+            </form>
+        </Sheet>
+    );
+}
+
+function VehicleQrSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    return (
+        <Sheet
+            open={open}
+            onClose={onClose}
+            title="Mashina QR kodi"
+            description="Bu QR faqat mashinani aniqlaydi — tarixni ochmaydi. Uni stiker qilib yopishtirishingiz mumkin: usta skanerlab mashinani tez topadi."
+        >
+            <div className="flex flex-col items-center gap-4">
+                <QrCode value={vehicle.qr_url} size={200} title={`${vehicle.brand} ${vehicle.model} QR kodi`} />
+                <div className="text-center">
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                        {vehicle.brand} {vehicle.model} · {vehicle.year}
+                    </div>
+                    <div className="font-mono text-xs tracking-wider text-slate-500">{vehicle.vin}</div>
+                </div>
+                <div className="grid w-full grid-cols-2 gap-2">
+                    <Button variant="secondary" onClick={() => copyText(vehicle.qr_url, 'Havola nusxalandi')} icon={<Copy className="size-4" />}>
+                        Nusxalash
+                    </Button>
+                    <Button variant="secondary" onClick={() => window.print()} icon={<QrIcon className="size-4" />}>
+                        Chop etish
+                    </Button>
+                </div>
+            </div>
+        </Sheet>
+    );
+}
+
+function DisputeDialog({ visitId, onClose }: { visitId: string | null; onClose: () => void }) {
+    const form = useForm({ reason: '' });
+    const length = form.data.reason.trim().length;
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!visitId) return;
+        form.post(route('visits.dispute', visitId), {
+            preserveScroll: true, preserveState: true,
+            onSuccess: () => {
+                form.reset();
+                onClose();
+            },
+        });
+    };
+
+    return (
+        <Sheet
+            open={visitId !== null}
+            onClose={() => {
+                form.clearErrors();
+                onClose();
+            }}
+            title="E’tiroz bildirish"
+            description="Yozuv o‘chirilmaydi: u “e’tirozda” belgisi bilan ko‘rinadi. Ustaxona javob beradi, so‘ng moderator hal qiladi."
+        >
+            <form onSubmit={submit} className="space-y-4" noValidate>
+                <div className="space-y-1.5">
+                    <label htmlFor="dispute-reason" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                        Nima noto‘g‘ri?
+                    </label>
+                    <textarea
+                        id="dispute-reason"
+                        rows={5}
+                        value={form.data.reason}
+                        onChange={(e) => form.setData('reason', e.target.value)}
+                        maxLength={2000}
+                        aria-invalid={form.errors.reason ? true : undefined}
+                        placeholder="Masalan: bu sanada mashina ustaxonada bo‘lmagan, probeg noto‘g‘ri yozilgan…"
+                        className={cn(
+                            'block w-full rounded-xl bg-white px-3.5 py-3 text-base text-slate-900 ring-1 ring-slate-300 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 sm:text-sm dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700',
+                            form.errors.reason && 'ring-rose-500',
+                        )}
+                    />
+                    <div className="flex justify-between text-xs">
+                        <span className="text-rose-600 dark:text-rose-400">{form.errors.reason}</span>
+                        <span className={cn('tabular-nums', length < 10 ? 'text-slate-400' : 'text-emerald-600')}>{length < 10 ? `kamida 10 belgi (${length})` : length}</span>
+                    </div>
+                </div>
+                <Button type="submit" size="lg" className="w-full" disabled={form.processing || length < 10}>
+                    {form.processing ? 'Yuborilmoqda…' : 'E’tirozni yuborish'}
+                </Button>
+            </form>
+        </Sheet>
+    );
+}

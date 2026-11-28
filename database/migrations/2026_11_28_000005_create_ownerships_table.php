@@ -29,7 +29,7 @@ return new class extends Migration
 
         // Bir mashinada bitta aktiv egalik (FR-3.1).
         DB::statement(
-            "CREATE UNIQUE INDEX ownerships_vehicle_current_unique ON ownerships (vehicle_id) "
+            'CREATE UNIQUE INDEX ownerships_vehicle_current_unique ON ownerships (vehicle_id) '
             ."WHERE ended_at IS NULL AND status IN ('pending_verification', 'active')"
         );
     }

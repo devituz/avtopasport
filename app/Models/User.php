@@ -30,6 +30,7 @@ final class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
+
     use HasPublicId;
     use Notifiable;
 
@@ -128,7 +129,9 @@ final class User extends Authenticatable implements FilamentUser, HasTenants
     {
         return match ($panel->getId()) {
             'admin' => $this->isModerator(),
-            'workshop' => $this->hasActiveWorkshopMembership(),
+            // FR-4.1: ustaxonasi yo'q foydalanuvchi ham /workshop/new (RegisterWorkshop) ga yetishi kerak.
+            // Tenant'ga kirish canAccessTenant/getTenants bilan, amallar esa policy'lar bilan cheklanadi.
+            'workshop' => true,
             default => false,
         };
     }

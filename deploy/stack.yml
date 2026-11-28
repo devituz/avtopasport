@@ -19,17 +19,20 @@ x-app-env: &app-env
   CACHE_STORE: redis
   SESSION_DRIVER: redis
   QUEUE_CONNECTION: redis
-  FILESYSTEM_DISK: s3
-  AWS_ENDPOINT: http://minio:9000
-  AWS_USE_PATH_STYLE_ENDPOINT: "true"
-  AWS_SECRET_ACCESS_KEY_FILE: /run/secrets/minio_secret
+  FILESYSTEM_DISK: local
+  EVIDENCE_DISK: local
   LOG_CHANNEL: stderr
   TZ: Asia/Tashkent
 
 x-app-secrets: &app-secrets
   - app_key
   - db_password
-  - minio_secret
+
+# Dalil fayllari (MVP): private lokal disk, named volume `evidence`.
+# app (2 replika), queue va scheduler bitta node'da shu volume'ni bo'lishadi.
+# Ko'p node'ga o'tilganda lokal volume ishlamaydi — S3 (EVIDENCE_DISK=s3) kerak bo'ladi.
+x-app-volumes: &app-volumes
+  - evidence:/var/www/html/storage/app/private
 
 x-update: &rolling-update
   parallelism: 1
@@ -50,7 +53,8 @@ x-logging: &logging
 
 services:
   web:
-    image: ghcr.io/devituz/avtopasport:${TAG:?TAG kerak}
+    # Alohida image: nginx + public/ (Dockerfile `web` target). php-fpm image'da nginx yo'q.
+    image: ghcr.io/devituz/avtopasport-web:${TAG:?TAG kerak}
     env_file: .env.prod
     environment:
       ROLE: web
@@ -59,7 +63,7 @@ services:
       - avtopasport_net
       - proxy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/nginx-health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -83,6 +87,7 @@ services:
       <<: *app-env
       ROLE: app
     secrets: *app-secrets
+    volumes: *app-volumes
     networks:
       - avtopasport_net
     healthcheck:
@@ -111,6 +116,7 @@ services:
       <<: *app-env
       ROLE: queue
     secrets: *app-secrets
+    volumes: *app-volumes
     networks:
       - avtopasport_net
     stop_grace_period: 60s
@@ -139,6 +145,7 @@ services:
       <<: *app-env
       ROLE: scheduler
     secrets: *app-secrets
+    volumes: *app-volumes
     networks:
       - avtopasport_net
     healthcheck:
@@ -219,69 +226,6 @@ services:
         condition: any
         delay: 5s
 
-  minio:
-    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        export MINIO_ROOT_PASSWORD="$$(cat /run/secrets/minio_secret)"
-        exec minio server /data --console-address :9001
-    environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-avtopasport}
-      TZ: Asia/Tashkent
-    secrets:
-      - minio_secret
-    volumes:
-      - miniodata:/data
-    networks:
-      - avtopasport_net
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    logging: *logging
-    deploy:
-      replicas: 1
-      placement:
-        constraints:
-          - node.labels.db == true
-      update_config:
-        order: stop-first
-      restart_policy:
-        condition: any
-        delay: 5s
-
-  # Bir martalik: private bucket + versioning (NFR-9). Muvaffaqiyatli tugagach qayta ishga tushmaydi.
-  minio-init:
-    image: ${MC_IMAGE:-minio/mc:latest}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        set -e
-        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$(cat /run/secrets/minio_secret)" >/dev/null 2>&1; do
-          echo "minio kutilmoqda..."; sleep 3
-        done
-        mc mb --ignore-existing "local/$$BUCKET"
-        mc anonymous set none "local/$$BUCKET"
-        mc version enable "local/$$BUCKET"
-        echo "bucket tayyor: $$BUCKET"
-    environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-avtopasport}
-      BUCKET: ${AWS_BUCKET:-avtopasport}
-    secrets:
-      - minio_secret
-    networks:
-      - avtopasport_net
-    logging: *logging
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-        delay: 10s
-        max_attempts: 10
-
   # Kundalik pg_dump 03:30 (Asia/Tashkent), 14 kundan eskilari o'chiriladi.
   backup:
     image: postgres:17-alpine
@@ -340,12 +284,10 @@ networks:
 volumes:
   pgdata:
   redisdata:
-  miniodata:
+  evidence:
 
 secrets:
   app_key:
     external: true
   db_password:
-    external: true
-  minio_secret:
     external: true

@@ -28,7 +28,6 @@ docker service create \
   --network avtopasport_net \
   --secret app_key \
   --secret db_password \
-  --secret minio_secret \
   --env-file "$DIR/.env.prod" \
   --env ROLE=migrate \
   --env APP_ENV=production \
@@ -38,7 +37,6 @@ docker service create \
   --env DB_PORT=5432 \
   --env DB_PASSWORD_FILE=/run/secrets/db_password \
   --env REDIS_HOST=redis \
-  --env AWS_SECRET_ACCESS_KEY_FILE=/run/secrets/minio_secret \
   --env LOG_CHANNEL=stderr \
   "$IMAGE" >/dev/null
 

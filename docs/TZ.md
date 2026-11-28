@@ -218,7 +218,7 @@ Yangi tasdiqlangan yozuv (egasiga), nizo ochildi (ustaxonaga), nizo hal qilindi 
 | NFR-6 | Til: o'zbek (lotin) asosiy, barcha matnlar `lang/` orqali (ru keyin qo'shiladi) |
 | NFR-7 | Testlar: Pest; holat o'tishlari, Policy matritsasi, OdometerGuard, TrustScore, share token — majburiy |
 | NFR-8 | Kuzatuv: `/up` health, strukturali log (stderr JSON), Laravel queue failed jobs |
-| NFR-9 | Zaxira: Postgres kunlik `pg_dump` (14 kun), MinIO bucket versioning |
+| NFR-9 | Zaxira: Postgres kunlik `pg_dump` (14 kun), evidence volume zaxirasi |
 | NFR-10 | Vaqt zonasi `Asia/Tashkent`, sanalar `dd.mm.yyyy` |
 
 ---

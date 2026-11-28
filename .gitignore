@@ -27,3 +27,8 @@ Homestead.yaml
 Thumbs.db
 /.claude
 /database/*.sqlite
+/deploy/.env.prod
+**/.env.prod
+/.env.sqlite-local
+/core
+core.*
