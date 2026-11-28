@@ -1,0 +1,51 @@
+# AvtoPasport — dev buyruqlari (docker compose)
+COMPOSE ?= docker compose
+APP     ?= app
+IMAGE   ?= ghcr.io/devituz/avtopasport
+TAG     ?= local
+
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+
+.DEFAULT_GOAL := help
+.PHONY: help env up down sh migrate fresh test logs build build-prod key ps
+
+help: ## Buyruqlar ro'yxati
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+env: ## .env yo'q bo'lsa .env.docker.example dan yaratadi
+	@test -f .env || (cp .env.docker.example .env && echo ".env yaratildi — 'make key' ni ishga tushiring")
+
+up: env ## Barcha servislarni fonda ishga tushirish
+	$(COMPOSE) up -d --build
+
+down: ## Servislarni to'xtatish (volume'lar saqlanadi)
+	$(COMPOSE) down
+
+sh: ## app konteyneriga shell
+	$(COMPOSE) exec $(APP) sh
+
+key: ## APP_KEY yaratish
+	$(COMPOSE) exec $(APP) php artisan key:generate
+
+migrate: ## Migratsiyalar
+	$(COMPOSE) exec $(APP) php artisan migrate
+
+fresh: ## migrate:fresh --seed (barcha ma'lumot o'chadi)
+	$(COMPOSE) exec $(APP) php artisan migrate:fresh --seed
+
+test: ## Pest testlari
+	$(COMPOSE) exec $(APP) php artisan test
+
+logs: ## Loglar (oxirgi 200 qator, kuzatish)
+	$(COMPOSE) logs -f --tail=200
+
+ps: ## Servislar holati
+	$(COMPOSE) ps
+
+build: ## Dev image'larni qayta build qilish
+	$(COMPOSE) build --pull
+
+build-prod: ## Prod image'lar: app (target prod) va web (target web)
+	docker build --target prod -t $(IMAGE):$(TAG) .
+	docker build --target web -t $(IMAGE)-web:$(TAG) .

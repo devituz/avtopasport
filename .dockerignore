@@ -1,0 +1,46 @@
+# VCS / IDE
+.git
+.github
+.gitattributes
+.idea
+.vscode
+.fleet
+.zed
+.claude
+.DS_Store
+*.log
+
+# Muhit va secret'lar — image'ga hech qachon kirmaydi
+.env
+.env.*
+!.env.example
+!.env.docker.example
+auth.json
+
+# Dependency'lar image ichida qayta o'rnatiladi
+/vendor
+/node_modules
+
+# Build natijalari
+/public/build
+/public/hot
+/public/storage
+
+# Runtime ma'lumotlari
+/storage/app/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/framework/testing
+/storage/logs/*
+/storage/pail
+/storage/*.key
+/bootstrap/cache/*.php
+/database/*.sqlite
+/.phpunit.cache
+/.phpunit.result.cache
+
+# Docker / hujjatlar
+docker-compose*.yml
+Makefile
+/docs
