@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\Users;
 
+use App\Actions\Users\ChangePlatformRole;
 use App\Enums\PlatformRole;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Filament\Admin\Resources\Users\Pages\ViewUser;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\User;
-use App\Support\AuditLogger;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -25,7 +25,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 final class UserResource extends Resource
@@ -150,22 +149,7 @@ final class UserResource extends Resource
                 $new = PlatformRole::from((string) $data['platform_role']);
 
                 AdminUi::run(static function () use ($record, $new): void {
-                    $old = $record->platform_role;
-
-                    if ($old === $new) {
-                        return;
-                    }
-
-                    DB::transaction(static function () use ($record, $old, $new): void {
-                        $record->forceFill(['platform_role' => $new])->save();
-
-                        AuditLogger::log(
-                            'user.role_changed',
-                            $record,
-                            ['platform_role' => $old->value],
-                            ['platform_role' => $new->value],
-                        );
-                    });
+                    app(ChangePlatformRole::class)->handle(AdminUi::actor(), $record, $new);
                 }, 'Rol yangilandi', "{$record->name}: {$new->label()}");
             });
     }

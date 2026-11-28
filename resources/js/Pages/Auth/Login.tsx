@@ -1,14 +1,13 @@
 import { Link, useForm } from '@inertiajs/react';
 import { LogIn } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { Button, Input } from '@/Components/ui';
+import { Button, PhoneInput } from '@/Components/ui';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { formatPhoneInput } from '@/lib/phone';
 import { route } from '@/lib/route';
 import { PasswordInput } from '@/lib/PasswordInput';
 
 export default function Login() {
-    const form = useForm({ phone: '+998 ', password: '', remember: true });
+    const form = useForm({ phone: '', password: '', remember: true });
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -30,17 +29,12 @@ export default function Login() {
             }
         >
             <form onSubmit={submit} className="space-y-4" noValidate>
-                <Input
+                <PhoneInput
                     label="Telefon raqami"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
                     autoFocus
                     value={form.data.phone}
-                    onChange={(e) => form.setData('phone', formatPhoneInput(e.target.value))}
+                    onChange={(phone) => form.setData('phone', phone)}
                     error={form.errors.phone}
-                    className="font-mono tracking-wide tabular-nums"
-                    placeholder="+998 90 123 45 67"
                 />
                 <PasswordInput
                     label="Parol"

@@ -13,6 +13,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleAccessGrant;
 use App\Models\Workshop;
 use App\Models\WorkshopMember;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Policy'lar uchun umumiy tekshiruvlar.
@@ -95,15 +96,7 @@ trait ResolvesAccess
      */
     protected function hasActiveGrant(User $user, Vehicle $vehicle): bool
     {
-        return VehicleAccessGrant::query()
-            ->active()
-            ->where('vehicle_id', $vehicle->getKey())
-            // Grant faqat joriy ega bergan bo'lsa amal qiladi (FR-3.5, ikkinchi himoya qatlami).
-            ->whereIn('granted_by_user_id', Ownership::query()
-                ->select('user_id')
-                ->where('vehicle_id', $vehicle->getKey())
-                ->whereNull('ended_at')
-                ->whereIn('status', [OwnershipStatus::PendingVerification->value, OwnershipStatus::Active->value]))
+        return $this->activeGrantQuery($vehicle)
             ->whereIn('workshop_id', WorkshopMember::query()
                 ->select('workshop_members.workshop_id')
                 ->join('workshops', 'workshops.id', '=', 'workshop_members.workshop_id')
@@ -111,6 +104,33 @@ trait ResolvesAccess
                 ->where('workshop_members.active', true)
                 ->whereIn('workshops.status', [WorkshopStatus::Pending->value, WorkshopStatus::Verified->value]))
             ->exists();
+    }
+
+    /**
+     * Aynan shu ustaxonaga berilgan aktiv grant (tenant chegarasi: boshqa ustaxonaga berilgan grant hisoblanmaydi).
+     */
+    protected function hasActiveGrantFor(Vehicle $vehicle, int $workshopId): bool
+    {
+        return $this->activeGrantQuery($vehicle)
+            ->where('workshop_id', $workshopId)
+            ->exists();
+    }
+
+    /**
+     * Aktiv grant'lar; faqat joriy ega bergan bo'lsa amal qiladi (FR-3.5, ikkinchi himoya qatlami).
+     *
+     * @return Builder<VehicleAccessGrant>
+     */
+    private function activeGrantQuery(Vehicle $vehicle): Builder
+    {
+        return VehicleAccessGrant::query()
+            ->active()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->whereIn('granted_by_user_id', Ownership::query()
+                ->select('user_id')
+                ->where('vehicle_id', $vehicle->getKey())
+                ->whereNull('ended_at')
+                ->whereIn('status', [OwnershipStatus::PendingVerification->value, OwnershipStatus::Active->value]));
     }
 
     /**

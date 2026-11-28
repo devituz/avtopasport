@@ -32,15 +32,17 @@ app/
   Models/
   Actions/
     Vehicles/            RegisterVehicle, ClaimVehicle, FindVehicle, ChangePlate
-    Ownership/           InitiateTransfer, AcceptTransfer, DeclineTransfer, CancelTransfer, VerifyOwnership
-    Workshops/           CreateWorkshop, InviteMember, SetWorkshopStatus
+    Ownership/           InitiateTransfer, AcceptTransfer, DeclineTransfer, CancelTransfer, VerifyOwnership,
+                         UploadOwnershipDocument
+    Workshops/           CreateWorkshop, InviteMember, SetWorkshopStatus, SetMemberActive, UpdateWorkshopProfile
+    Users/               ChangePlatformRole
     Services/            CreateVisit, UpdateDraftVisit, SubmitVisit, ConfirmVisit, RejectVisit,
                          AcknowledgeVisit, CreateCorrection
     Disputes/            OpenDispute, RespondDispute, ResolveDispute
     Access/              IssueGrantCode, RedeemGrantCode
     Sharing/             CreateShareLink, RevokeShareLink, ResolveShareLink
     Evidence/            StoreEvidence
-  Support/               VinValidator, OdometerGuard, TrustScore, AuditLogger, PlateMasker, PhoneNormalizer
+  Support/               VinValidator, OdometerGuard, TrustScore, AuditLogger, PlateMasker, PhoneNormalizer, SafeUpload
   Policies/
   Exceptions/DomainException.php   (foydalanuvchiga ko'rsatiladigan biznes xato)
   Filament/Admin/        Resources, Pages, Widgets
@@ -117,6 +119,11 @@ SQLite (testlar) da trigger o'tkazib yuboriladi, himoya Model darajasida ham bor
   `currentPlate()`, `currentOwner(): ?User`, `ownersCount(): int`.
 - `ServiceVisit`: belongsTo vehicle, workshop, creator, confirmer, amends; hasMany items, evidence, disputes; hasOne correction (`amends_visit_id`);
   `isImmutable()`, `trust(): TrustResult` (TrustScore orqali).
+- **Morph map** (`AppServiceProvider::MORPH_MAP`, `Relation::enforceMorphMap`): polimorf ustunlarda (`audit_logs.entity_type`,
+  `notifications.notifiable_type`) klass nomi emas, qisqa nom saqlanadi — `user`, `workshop`, `workshop_member`, `vehicle`, `vehicle_plate`,
+  `ownership`, `ownership_transfer`, `service_visit`, `service_item`, `service_evidence`, `vehicle_access_grant`, `share_link`, `dispute`, `audit_log`.
+  Yangi model qo'shilsa — xaritaga ham qo'shiladi (aks holda `ClassMorphViolationException`). Morph map'dan oldingi audit yozuvlarida to'liq klass
+  nomi qoladi (append-only + hash zanjiri) — ular ham o'qiladi.
 - Barcha modellarda `HasUlids` emas — `public_id` `creating` hook'da `Str::ulid()` bilan to'ldiriladi (trait `HasPublicId`), `getRouteKeyName()` = `public_id`.
 
 ## 6. Support servislar (kontrakt)
@@ -130,6 +137,8 @@ TrustScore::for(ServiceVisit $v): TrustResult                 // readonly: int s
 AuditLogger::log(string $action, Model $entity, ?array $old = null, ?array $new = null, ?User $actor = null): AuditLog
 PlateMasker::mask(?string $plate): ?string                    // "01A123BC" -> "01 A *** BC"
 PhoneNormalizer::normalize(string $phone): string             // -> "+998XXXXXXXXX", noto'g'ri bo'lsa InvalidArgumentException
+SafeUpload::from(UploadedFile $file): SafeUpload              // jpg/png/webp/pdf ≤10MB, MIME kontent bo'yicha, rasm qayta kodlanadi (EXIF yo'q);
+                                                              // readonly: bytes, mime, extension, sha256. StoreEvidence va UploadOwnershipDocument ishlatadi
 ```
 
 ## 7. Actions (kontrakt)
@@ -144,12 +153,19 @@ Vehicles\ClaimVehicle::handle(User $owner, Vehicle $v): Ownership            // 
 Vehicles\FindVehicle::handle(string $query): ?Vehicle                        // VIN yoki joriy/eski plate
 Vehicles\ChangePlate::handle(User $actor, Vehicle $v, string $plate): VehiclePlate
 Ownership\VerifyOwnership::handle(User $moderator, Ownership $o, bool $approve, ?string $reason = null): Ownership
+Ownership\UploadOwnershipDocument::handle(User $owner, Ownership $o, UploadedFile $file): Ownership
+   // FR-3.3 texpasport: faqat pending_verification; `evidence` diski, `ownership/{id}-{ulid}.{ext}`; qayta yuklansa eskisi o'chadi
 Ownership\InitiateTransfer::handle(User $owner, Vehicle $v, string $toPhone): OwnershipTransfer
+   // faol taklif bor paytda SHU raqamga qayta chaqirilsa — "Taklifni yangilash": o'sha taklif qaytadi, muddat yana 72 soat,
+   // qabul qiluvchi keyin ro'yxatdan o'tgan bo'lsa to_user_id bog'lanadi (audit `transfer.renewed`). Boshqa raqam → DomainException
 Ownership\AcceptTransfer::handle(User $newOwner, OwnershipTransfer $t): Ownership   // share/grant'larni bekor qiladi
 Ownership\DeclineTransfer / CancelTransfer ::handle(User $u, OwnershipTransfer $t): OwnershipTransfer
 Workshops\CreateWorkshop::handle(User $creator, array $data): Workshop
 Workshops\InviteMember::handle(User $admin, Workshop $w, string $phone, WorkshopRole $role): WorkshopMember
 Workshops\SetWorkshopStatus::handle(User $admin, Workshop $w, WorkshopStatus $status): Workshop
+Workshops\SetMemberActive::handle(User $admin, WorkshopMember $member, bool $active): WorkshopMember   // o'zini / oxirgi adminni o'chirib bo'lmaydi
+Workshops\UpdateWorkshopProfile::handle(User $admin, Workshop $w, array $data): Workshop  // name, address, city, phone, lat, lng; STIR/slug/status emas
+Users\ChangePlatformRole::handle(User $admin, User $target, PlatformRole $role): User    // o'zini / oxirgi super adminni o'zgartirib bo'lmaydi
 Services\CreateVisit::handle(User $mechanic, Workshop $w, Vehicle $v, array $data /* visit_date, odometer_km, workshop_note, items[] */): ServiceVisit
 Services\UpdateDraftVisit::handle(User $u, ServiceVisit $visit, array $data): ServiceVisit
 Services\SubmitVisit::handle(User $u, ServiceVisit $visit): ServiceVisit     // odometer_anomaly, entered_late shu yerda
@@ -173,6 +189,7 @@ Evidence\StoreEvidence::handle(User $u, ServiceVisit $visit, UploadedFile $file,
 | Policy::method | Qoida |
 |---|---|
 | `VehiclePolicy::viewHistory(User, Vehicle)` | moderator · joriy egasi · aktiv grant'li ustaxona a'zosi · vehicle `unclaimed` va user verified ustaxona a'zosi |
+| `VehiclePolicy::viewHistoryIn(User, Vehicle, Workshop)` | **Workshop paneli shuni ishlatadi** (joriy tenant): moderator · joriy egasi · user aynan shu ustaxonaning aktiv a'zosi, ustaxona operational **va** grant aynan shu ustaxonaga berilgan · vehicle `unclaimed` va shu ustaxona verified. `Gate::allows('viewHistoryIn', [$vehicle, $workshop])`; panelda `VehicleHistory::allowed()` |
 | `VehiclePolicy::viewBasic` | istalgan aktiv ustaxona a'zosi yoki egasi |
 | `VehiclePolicy::manage` (plate, share, grant, transfer) | faqat joriy egasi (ownership `active` yoki `pending_verification`) |
 | `ServiceVisitPolicy::view` | `viewHistory` yoki visit o'z ustaxonasiniki |
@@ -183,7 +200,7 @@ Evidence\StoreEvidence::handle(User $u, ServiceVisit $visit, UploadedFile $file,
 | `ServiceVisitPolicy::delete` | **har doim false** (draft ham — draft faqat ustaxona admini, `forceDelete` false) |
 | `WorkshopPolicy::manageMembers` | ustaxona admini |
 | `WorkshopPolicy::setStatus` | super_admin |
-| `OwnershipPolicy::verify`, `DisputePolicy::resolve` | moderator |
+| `OwnershipPolicy::verify`, `OwnershipPolicy::viewDocument`, `DisputePolicy::resolve` | moderator |
 | `AuditLogPolicy::viewAny` | moderator; create/update/delete — false |
 
 ## 9. Route va panellar
@@ -209,6 +226,7 @@ Resurslar: ServiceVisits (create wizard: mashina → ishlar repeater → dalil; 
 | POST | `/garage/vehicles/{vehicle}/claim` | `VehicleController@claim` | `vehicles.claim` |
 | GET | `/garage/vehicles/{vehicle}` | `VehicleController@show` | `vehicles.show` |
 | POST | `/garage/vehicles/{vehicle}/plate` | `VehicleController@plate` | `vehicles.plate` |
+| POST | `/garage/vehicles/{vehicle}/ownership-document` | `VehicleController@ownershipDocument` (maydon `document`, throttle 10/daq, policy `manage`) | `vehicles.ownership-document` |
 | POST | `/garage/visits/{visit}/acknowledge` | `VisitController@acknowledge` | `visits.acknowledge` |
 | POST | `/garage/visits/{visit}/dispute` | `VisitController@dispute` | `visits.dispute` |
 | POST | `/garage/vehicles/{vehicle}/grant-code` | `GrantController@store` | `grants.store` |
@@ -218,6 +236,12 @@ Resurslar: ServiceVisits (create wizard: mashina → ishlar repeater → dalil; 
 | GET | `/s/{token}` | `PublicShareController@show` (throttle 60,1) | `share.public` |
 | GET | `/v/{vehicle}` | `PublicShareController@qr` (QR landing — faqat marka/model + "egasidan havola so'rang") | `vehicle.qr` |
 | GET | `/evidence/{evidence}` | `EvidenceController@show` (policy → signed temporary URL redirect) | `evidence.show` |
+| GET | `/admin-files/ownership/{ownership}` | `OwnershipDocumentController@show` (auth, faqat moderator; lokal diskda stream / S3'da temporaryUrl) | `ownership.document.show` |
+
+`Garage/VehicleShow` props (egalik): `vehicle.ownership: {status, status_label, has_document: bool, rejection_reason: ?string} | null` (faqat egasiga);
+`outgoingTransfer: {public_id, to_phone, expires_at, recipient_linked: bool, recipient_registered: bool} | null`.
+"Taklifni yangilash" = `POST transfers.store` shu `to_phone` bilan. OTP (P2) bo'lmaguncha `phone_verified_at` ro'yxatdan o'tishda to'ldirilmaydi:
+taklifdan keyin ro'yxatdan o'tgan qabul qiluvchi taklifni faqat egasi yangilagach (`recipient_linked = true`) ko'radi va qabul qiladi.
 
 Inertia shared props: `auth.user {public_id, name, phone, platform_role, workshops[{slug,name,role}]}`, `flash {success, error}`, `pendingTransfers` (soni).
 

@@ -13,6 +13,7 @@ use App\Actions\Sharing\ResolveShareLink;
 use App\Enums\OwnershipStatus;
 use App\Enums\TransferStatus;
 use App\Exceptions\DomainException;
+use App\Models\AuditLog;
 use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
 use App\Models\ShareLink;
@@ -21,6 +22,7 @@ use App\Models\VehicleAccessGrant;
 use App\Notifications\TransferInitiated;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
@@ -180,6 +182,91 @@ it('ro\'yxatdan o\'tmagan raqamga yuborilgan taklifni keyin ro\'yxatdan o\'tgan 
     expect(Gate::forUser($newcomer)->allows('accept', $transfer))->toBeTrue();
 
     app(AcceptTransfer::class)->handle($newcomer, $transfer);
+
+    expect($this->vehicle->fresh()->currentOwner()?->getKey())->toBe($newcomer->getKey());
+});
+
+it('taklifni yangilash: taklifdan KEYIN ro\'yxatdan o\'tgan odam egasi qayta yuborgach qabul qila oladi (OTP yo\'q)', function (): void {
+    $transfer = initiate($this, '+998977654321');
+    $this->travel(10)->hours();
+
+    // OTP yo'q: ro'yxatdan o'tishda phone_verified_at to'ldirilmaydi.
+    $newcomer = User::factory()->create(['phone' => '+998977654321', 'phone_verified_at' => null]);
+
+    expect(Gate::forUser($newcomer)->allows('accept', $transfer->fresh()))->toBeFalse();
+
+    // Egasi "Taklifni yangilash" — shu telefonga qayta yuboradi.
+    $renewed = initiate($this, '97 765 43 21');
+
+    expect($renewed->getKey())->toBe($transfer->getKey())
+        ->and($renewed->wasRecentlyCreated)->toBeFalse()
+        ->and(OwnershipTransfer::query()->count())->toBe(1)
+        ->and($renewed->to_user_id)->toBe($newcomer->getKey())
+        ->and($renewed->status)->toBe(TransferStatus::Initiated)
+        ->and($renewed->expires_at->between(now()->addHours(71), now()->addHours(73)))->toBeTrue()
+        ->and(AuditLog::query()->where('action', 'transfer.renewed')->sole()->new_values['recipient_linked'])->toBeTrue();
+
+    Notification::assertSentTo($newcomer, TransferInitiated::class);
+
+    expect(Gate::forUser($newcomer)->allows('accept', $renewed))->toBeTrue();
+
+    app(AcceptTransfer::class)->handle($newcomer, $renewed);
+
+    expect($this->vehicle->fresh()->currentOwner()?->getKey())->toBe($newcomer->getKey());
+});
+
+it('taklifni yangilash: qabul qiluvchi hali ro\'yxatdan o\'tmagan bo\'lsa faqat muddat uzayadi', function (): void {
+    $transfer = initiate($this, '+998977654321');
+    $this->travel(48)->hours();
+
+    $renewed = initiate($this, '+998977654321');
+
+    expect($renewed->getKey())->toBe($transfer->getKey())
+        ->and($renewed->to_user_id)->toBeNull()
+        ->and($renewed->expires_at->between(now()->addHours(71), now()->addHours(73)))->toBeTrue();
+
+    Notification::assertNothingSent();
+});
+
+it('faol taklif bor paytda BOSHQA raqamga yuborib bo\'lmaydi, begona yangilay olmaydi', function (): void {
+    initiate($this, '+998977654321');
+
+    expect(fn () => initiate($this, '+998901112233'))->toThrow(DomainException::class, '+998977654321')
+        ->and(fn () => app(InitiateTransfer::class)->handle($this->buyer, $this->vehicle, '+998977654321'))->toThrow(DomainException::class)
+        ->and(OwnershipTransfer::query()->count())->toBe(1);
+});
+
+it('HTTP: transfers.store qayta chaqirilganda taklif yangilanadi va xabar tushunarli', function (): void {
+    $url = route('transfers.store', $this->vehicle);
+
+    $this->actingAs($this->owner)->post($url, ['phone' => '+998977654321'])
+        ->assertSessionHas('success', fn (string $m): bool => str_contains($m, "hali ro'yxatdan o'tmagan"));
+
+    $this->actingAs($this->owner)
+        ->get(route('vehicles.show', $this->vehicle))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('outgoingTransfer.recipient_linked', false)
+            ->where('outgoingTransfer.recipient_registered', false));
+
+    $newcomer = User::factory()->create(['phone' => '+998977654321', 'phone_verified_at' => null]);
+
+    $this->actingAs($this->owner)
+        ->get(route('vehicles.show', $this->vehicle))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('outgoingTransfer.recipient_linked', false)
+            ->where('outgoingTransfer.recipient_registered', true));
+
+    $this->actingAs($this->owner)->post($url, ['phone' => '+998977654321'])
+        ->assertSessionHas('success', fn (string $m): bool => str_contains($m, 'Taklif yangilandi'));
+
+    $this->actingAs($this->owner)
+        ->get(route('vehicles.show', $this->vehicle))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('outgoingTransfer.recipient_linked', true));
+
+    $transfer = OwnershipTransfer::query()->sole();
+
+    $this->actingAs($newcomer)->post(route('transfers.accept', $transfer))
+        ->assertRedirect(route('vehicles.show', $this->vehicle));
 
     expect($this->vehicle->fresh()->currentOwner()?->getKey())->toBe($newcomer->getKey());
 });

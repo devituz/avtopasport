@@ -239,6 +239,7 @@ final class ServiceVisitResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('items')
+                        ->label('Bajarilgan ishlar')
                         ->hiddenLabel()
                         ->columns(['default' => 1, 'sm' => 2, 'lg' => 4])
                         ->schema([
@@ -278,6 +279,7 @@ final class ServiceVisitResource extends Resource
                 ->collapsible()
                 ->schema([
                     RepeatableEntry::make('evidence')
+                        ->label('Dalillar')
                         ->hiddenLabel()
                         ->placeholder('Dalil yuklanmagan')
                         ->columns(['default' => 1, 'sm' => 3])
@@ -305,6 +307,7 @@ final class ServiceVisitResource extends Resource
                 ->visible(static fn (ServiceVisit $record): bool => $record->disputes->isNotEmpty())
                 ->schema([
                     RepeatableEntry::make('disputes')
+                        ->label('Nizolar')
                         ->hiddenLabel()
                         ->columns(['default' => 1, 'sm' => 2])
                         ->schema([

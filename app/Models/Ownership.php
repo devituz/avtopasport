@@ -9,12 +9,17 @@ use Database\Factories\OwnershipFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $vehicle_id
  * @property int $user_id
  * @property OwnershipStatus $status
+ * @property Carbon|null $started_at
+ * @property Carbon|null $ended_at
+ * @property string|null $verification_doc_path
+ * @property string|null $rejection_reason
  */
 final class Ownership extends Model
 {

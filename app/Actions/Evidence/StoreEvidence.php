@@ -11,11 +11,11 @@ use App\Models\ServiceEvidence;
 use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\SafeUpload;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\ImageManager;
 use Throwable;
 
 /**
@@ -26,47 +26,22 @@ final class StoreEvidence
 {
     public const DISK = 'evidence';
 
-    public const MAX_BYTES = 10 * 1024 * 1024;
+    public const MAX_BYTES = SafeUpload::MAX_BYTES;
 
     public const MAX_PER_VISIT = 10;
 
-    /** @var array<string, string> mime => kengaytma */
-    private const ALLOWED = [
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/webp' => 'webp',
-        'application/pdf' => 'pdf',
-    ];
-
     public function handle(User $u, ServiceVisit $visit, UploadedFile $file, EvidenceType $type): ServiceEvidence
     {
-        if (! $file->isValid()) {
-            throw new DomainException('Fayl yuklanmadi, qaytadan urinib ko\'ring.');
-        }
+        $upload = SafeUpload::from($file);
+        $mime = $upload->mime;
 
-        if ((int) $file->getSize() > self::MAX_BYTES) {
-            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
-        }
-
-        $path = (string) $file->getRealPath();
-        $mime = $this->detectMime($path);
-
-        if (! isset(self::ALLOWED[$mime])) {
-            throw new DomainException('Faqat JPG, PNG, WEBP yoki PDF fayl yuklash mumkin.');
-        }
-
-        if ($type === EvidenceType::Photo && $mime === 'application/pdf') {
+        if ($type === EvidenceType::Photo && $upload->isPdf()) {
             throw new DomainException('Surat turi uchun rasm fayl yuklang.');
         }
 
-        $bytes = $mime === 'application/pdf' ? $this->readPdf($path) : $this->reencodeImage($path, $mime);
-
-        if (strlen($bytes) > self::MAX_BYTES) {
-            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
-        }
-
-        $sha256 = hash('sha256', $bytes);
-        $storedPath = sprintf('visits/%s/%s.%s', $visit->public_id, Str::lower((string) Str::ulid()), self::ALLOWED[$mime]);
+        $bytes = $upload->bytes;
+        $sha256 = $upload->sha256;
+        $storedPath = sprintf('visits/%s/%s.%s', $visit->public_id, Str::lower((string) Str::ulid()), $upload->extension);
         $disk = Storage::disk(self::DISK);
 
         try {
@@ -112,44 +87,6 @@ final class StoreEvidence
             $disk->delete($storedPath);
 
             throw $e;
-        }
-    }
-
-    private function detectMime(string $path): string
-    {
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file($path);
-
-        return $mime === 'image/jpg' ? 'image/jpeg' : $mime;
-    }
-
-    private function readPdf(string $path): string
-    {
-        $bytes = (string) file_get_contents($path);
-
-        if (! str_starts_with($bytes, '%PDF-')) {
-            throw new DomainException('PDF fayl buzilgan.');
-        }
-
-        return $bytes;
-    }
-
-    /**
-     * Rasmni GD orqali qayta kodlaydi: metama'lumot (EXIF, GPS) saqlanmaydi, yo'nalish (orientation) qo'llanadi.
-     */
-    private function reencodeImage(string $path, string $mime): string
-    {
-        try {
-            $manager = ImageManager::gd(autoOrientation: true, strip: true);
-            $image = $manager->read($path);
-
-            return (string) match ($mime) {
-                'image/png' => $image->toPng(),
-                'image/webp' => $image->toWebp(quality: 85),
-                default => $image->toJpeg(quality: 85),
-            };
-        } catch (Throwable) {
-            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
         }
     }
 }

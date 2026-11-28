@@ -82,6 +82,7 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                 {open && (
                     <motion.div
                         id={panelId}
+                        data-trust-popover
                         role="dialog"
                         aria-label="Ishonch bali tafsilotlari"
                         initial={{ opacity: 0, y: -4 }}
@@ -103,12 +104,12 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                                         {ok ? (
                                             <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="bor" />
                                         ) : (
-                                            <CircleX className="mt-0.5 size-4 shrink-0 text-slate-400" aria-label="yo‘q" />
+                                            <CircleX className="mt-0.5 size-4 shrink-0 text-slate-400 dark:text-slate-500" aria-label="yo‘q" />
                                         )}
                                         <span className={cn('flex-1', ok ? 'text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400')}>
                                             {factor.label}
                                         </span>
-                                        <span className="tabular-nums text-xs text-slate-500">+{factor.points}</span>
+                                        <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">+{factor.points}</span>
                                     </li>
                                 );
                             })}

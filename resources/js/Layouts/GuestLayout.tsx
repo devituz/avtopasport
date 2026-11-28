@@ -1,7 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
+import { useIsDark } from '@/lib/theme';
 import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
@@ -21,9 +22,11 @@ export default function GuestLayout({
 }) {
     useFlashToasts();
     const reduce = useReducedMotion();
+    const dark = useIsDark();
 
     return (
-        <div className="relative flex min-h-dvh flex-col overflow-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <MotionConfig reducedMotion="user">
+        <div className="relative isolate flex min-h-dvh flex-col overflow-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <Head title={title} />
             <div
                 aria-hidden
@@ -48,7 +51,8 @@ export default function GuestLayout({
                     {footer && <div className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">{footer}</div>}
                 </motion.div>
             </main>
-            <Toaster position="top-center" richColors closeButton />
+            <Toaster position="top-center" richColors closeButton theme={dark ? 'dark' : 'light'} />
         </div>
+        </MotionConfig>
     );
 }

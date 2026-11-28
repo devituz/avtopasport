@@ -7,6 +7,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\GarageController;
 use App\Http\Controllers\GrantController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OwnershipDocumentController;
 use App\Http\Controllers\PublicShareController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\TransferController;
@@ -37,6 +38,10 @@ Route::middleware('auth')->prefix('garage')->group(function (): void {
     Route::post('/vehicles/{vehicle}/claim', [VehicleController::class, 'claim'])->middleware('throttle:10,1')->name('vehicles.claim');
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show'])->name('vehicles.show');
     Route::post('/vehicles/{vehicle}/plate', [VehicleController::class, 'plate'])->name('vehicles.plate');
+    // Texpasport surati (FR-3.3): maydon nomi `document`.
+    Route::post('/vehicles/{vehicle}/ownership-document', [VehicleController::class, 'ownershipDocument'])
+        ->middleware('throttle:10,1')
+        ->name('vehicles.ownership-document');
 
     Route::post('/visits/{visit}/acknowledge', [VisitController::class, 'acknowledge'])->name('visits.acknowledge');
     Route::post('/visits/{visit}/dispute', [VisitController::class, 'dispute'])->name('visits.dispute');
@@ -65,3 +70,9 @@ Route::get('/v/{vehicle}', [PublicShareController::class, 'qr'])->name('vehicle.
 
 // Dalil fayli: ruxsat EvidenceController ichida (policy yoki imzolangan havola — xaridor sahifasi uchun).
 Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('evidence.show');
+
+// Texpasport hujjati: faqat moderator (OwnershipPolicy::viewDocument), admin paneldan ochiladi.
+Route::get('/admin-files/ownership/{ownership}', [OwnershipDocumentController::class, 'show'])
+    ->middleware(['auth', 'throttle:60,1'])
+    ->whereNumber('ownership')
+    ->name('ownership.document.show');

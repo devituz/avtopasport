@@ -21,8 +21,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
@@ -114,8 +116,11 @@ final class OwnershipResource extends Resource
                         TextEntry::make('started_at')->label('Boshlangan')->dateTime('d.m.Y H:i'),
                         TextEntry::make('ended_at')->label('Tugagan')->dateTime('d.m.Y H:i')->placeholder('—'),
                         TextEntry::make('verification_doc_path')
-                            ->label('Tasdiqlovchi hujjat')
-                            ->formatStateUsing(fn (): string => 'Yuklangan')
+                            ->label('Texpasport hujjati')
+                            ->formatStateUsing(fn (): string => 'Hujjatni ochish')
+                            ->icon(Heroicon::OutlinedDocumentText)
+                            ->color('primary')
+                            ->url(fn (Ownership $record): ?string => self::documentUrl($record), shouldOpenInNewTab: true)
                             ->placeholder('Yuklanmagan'),
                         TextEntry::make('verifier.name')->label('Ko‘rib chiqqan')->placeholder('—'),
                         TextEntry::make('verified_at')->label('Ko‘rib chiqilgan sana')->dateTime('d.m.Y H:i')->placeholder('—'),
@@ -143,6 +148,16 @@ final class OwnershipResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                     ->color(fn (mixed $state): string => AdminUi::color($state)),
+                IconColumn::make('has_document')
+                    ->label('Hujjat')
+                    ->state(fn (Ownership $record): bool => self::hasDocument($record))
+                    ->boolean()
+                    ->trueIcon(Heroicon::OutlinedDocumentCheck)
+                    ->falseIcon(Heroicon::OutlinedDocumentMinus)
+                    ->trueColor('success')
+                    ->falseColor('gray')
+                    ->tooltip(fn (Ownership $record): string => self::hasDocument($record) ? 'Texpasport yuklangan' : 'Texpasport yuklanmagan')
+                    ->alignCenter(),
                 TextColumn::make('started_at')->label('Boshlangan')->dateTime('d.m.Y')->sortable(),
                 TextColumn::make('verifier.name')->label('Ko‘rib chiqqan')->placeholder('—')->toggleable(),
                 TextColumn::make('verified_at')->label('Ko‘rib chiqilgan')->dateTime('d.m.Y')->placeholder('—')->toggleable(),
@@ -151,9 +166,19 @@ final class OwnershipResource extends Resource
                 SelectFilter::make('status')
                     ->label('Holat')
                     ->options(OwnershipStatus::options()),
+                TernaryFilter::make('has_document')
+                    ->label('Texpasport hujjati')
+                    ->placeholder('Hammasi')
+                    ->trueLabel('Yuklangan')
+                    ->falseLabel('Yuklanmagan')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('verification_doc_path'),
+                        false: fn (Builder $query): Builder => $query->whereNull('verification_doc_path'),
+                    ),
             ])
             ->recordActions([
                 ViewAction::make(),
+                self::documentAction(),
                 self::approveAction(),
                 self::rejectAction(),
             ])
@@ -166,6 +191,32 @@ final class OwnershipResource extends Resource
             ->emptyStateDescription('Egalar mashinani biriktirganda da‘vo shu yerga tushadi.');
     }
 
+    public static function hasDocument(Ownership $record): bool
+    {
+        return filled($record->verification_doc_path);
+    }
+
+    /**
+     * Himoyalangan hujjat havolasi (OwnershipDocumentController — faqat moderator).
+     */
+    public static function documentUrl(Ownership $record): ?string
+    {
+        return self::hasDocument($record)
+            ? route('ownership.document.show', ['ownership' => $record->getKey()])
+            : null;
+    }
+
+    public static function documentAction(): Action
+    {
+        return Action::make('document')
+            ->label('Hujjat')
+            ->icon(Heroicon::OutlinedDocumentText)
+            ->color('gray')
+            ->authorize('viewDocument')
+            ->visible(fn (Ownership $record): bool => self::hasDocument($record))
+            ->url(fn (Ownership $record): ?string => self::documentUrl($record), shouldOpenInNewTab: true);
+    }
+
     public static function approveAction(): Action
     {
         return Action::make('approve')
@@ -175,9 +226,17 @@ final class OwnershipResource extends Resource
             ->authorize('verify')
             ->visible(fn (Ownership $record): bool => self::isPending($record))
             ->requiresConfirmation()
-            ->modalHeading('Egalikni tasdiqlash')
-            ->modalDescription('Mashina pasporti "tasdiqlangan" holatiga o‘tadi.')
-            ->modalSubmitActionLabel('Tasdiqlash')
+            ->modalHeading(fn (Ownership $record): string => self::hasDocument($record)
+                ? 'Egalikni tasdiqlash'
+                : 'Hujjatsiz tasdiqlaysizmi?')
+            ->modalDescription(fn (Ownership $record): string => self::hasDocument($record)
+                ? 'Texpasportdagi VIN va egasi da‘vogarga mos kelishini tekshirdingizmi? Mashina pasporti "tasdiqlangan" holatiga o‘tadi.'
+                : 'Diqqat: da‘vogar texpasport suratini yuklamagan. Egalikni boshqa yo‘l bilan tekshirgan bo‘lsangizgina tasdiqlang — mashina pasporti "tasdiqlangan" holatiga o‘tadi va bu audit jurnaliga yoziladi.')
+            ->modalIcon(fn (Ownership $record): Heroicon => self::hasDocument($record)
+                ? Heroicon::OutlinedCheckCircle
+                : Heroicon::OutlinedExclamationTriangle)
+            ->modalIconColor(fn (Ownership $record): string => self::hasDocument($record) ? 'success' : 'warning')
+            ->modalSubmitActionLabel(fn (Ownership $record): string => self::hasDocument($record) ? 'Tasdiqlash' : 'Hujjatsiz tasdiqlash')
             ->action(function (Ownership $record): void {
                 AdminUi::run(
                     static fn () => app(VerifyOwnership::class)->handle(AdminUi::actor(), $record, true),

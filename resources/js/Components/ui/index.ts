@@ -4,6 +4,7 @@ export { Card } from './Card';
 export { Dialog } from './Dialog';
 export { EmptyState } from './EmptyState';
 export { Input } from './Input';
+export { PhoneInput } from './PhoneInput';
 export { Sheet } from './Sheet';
 export { Skeleton } from './Skeleton';
 export { Stat } from './Stat';

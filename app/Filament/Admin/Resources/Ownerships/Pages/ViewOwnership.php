@@ -13,6 +13,6 @@ final class ViewOwnership extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [OwnershipResource::approveAction(), OwnershipResource::rejectAction()];
+        return [OwnershipResource::documentAction(), OwnershipResource::approveAction(), OwnershipResource::rejectAction()];
     }
 }

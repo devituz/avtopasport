@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Ownership\UploadOwnershipDocument;
 use App\Actions\Vehicles\ChangePlate;
 use App\Actions\Vehicles\ClaimVehicle;
 use App\Actions\Vehicles\FindVehicle;
 use App\Actions\Vehicles\RegisterVehicle;
 use App\Enums\TransferStatus;
 use App\Enums\VisitStatus;
+use App\Exceptions\DomainException;
 use App\Http\Requests\ChangePlateRequest;
 use App\Http\Requests\StoreVehicleRequest;
 use App\Http\Resources\VisitResource;
@@ -24,6 +26,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -157,6 +160,13 @@ final class VehicleController extends Controller
                 'ownership_status' => $isOwner ? $ownership->status->value : null,
                 'ownership_status_label' => $isOwner ? $ownership->status->label() : null,
                 'qr_url' => route('vehicle.qr', $vehicle),
+                // Egalik holati va texpasport (FR-3.3). Faqat egasiga; moderator uchun null.
+                'ownership' => $isOwner ? [
+                    'status' => $ownership->status->value,
+                    'status_label' => $ownership->status->label(),
+                    'has_document' => filled($ownership->verification_doc_path),
+                    'rejection_reason' => $ownership->rejection_reason,
+                ] : null,
             ],
             'stats' => [
                 'visits_count' => (int) ($stats->visits_count ?? 0),
@@ -202,6 +212,42 @@ final class VehicleController extends Controller
         return back()->with('success', 'Davlat raqami yangilandi. Eski raqam tarixda saqlanadi.');
     }
 
+    /**
+     * Texpasport suratini yuklash (FR-3.3). Maydon: `document` (jpg/png/webp/pdf, ≤ 10 MB).
+     */
+    public function ownershipDocument(Request $request, Vehicle $vehicle, UploadOwnershipDocument $upload): RedirectResponse
+    {
+        Gate::authorize('manage', $vehicle);
+
+        $request->validate([
+            'document' => ['required', 'file', 'max:10240'],
+        ], [
+            'document.required' => 'Texpasport suratini tanlang.',
+            'document.file' => 'Fayl yuklanmadi, qaytadan urinib ko\'ring.',
+            'document.uploaded' => 'Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.',
+            'document.max' => 'Fayl hajmi 10 MB dan oshmasin.',
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $request->file('document');
+
+        /** @var Ownership|null $ownership */
+        $ownership = $vehicle->currentOwnership()->where('user_id', $user->getKey())->first();
+
+        if ($ownership === null) {
+            throw new DomainException('Faqat mashinaning joriy egasi hujjat yuklay oladi.');
+        }
+
+        $replaced = filled($ownership->verification_doc_path);
+        $upload->handle($user, $ownership, $file);
+
+        return back()->with('success', $replaced
+            ? 'Texpasport surati yangilandi. Moderator tekshirgach egalik tasdiqlanadi.'
+            : 'Texpasport surati yuklandi. Moderator tekshirgach egalik tasdiqlanadi.');
+    }
+
     private static function date(mixed $value): ?string
     {
         return $value instanceof CarbonInterface ? $value->toDateString() : null;
@@ -220,7 +266,10 @@ final class VehicleController extends Controller
     }
 
     /**
-     * @return array{public_id: string, to_phone: string, expires_at: string|null}|null
+     * `recipient_linked` false — qabul qiluvchi taklif paytida ro'yxatdan o'tmagan edi: u ro'yxatdan o'tgach
+     * egasi "Taklifni yangilash" (shu telefon bilan POST transfers.store) qilishi kerak.
+     *
+     * @return array{public_id: string, to_phone: string, expires_at: string|null, recipient_linked: bool, recipient_registered: bool}|null
      */
     private function outgoingTransfer(Vehicle $vehicle): ?array
     {
@@ -240,6 +289,9 @@ final class VehicleController extends Controller
             'public_id' => $transfer->public_id,
             'to_phone' => $transfer->to_phone,
             'expires_at' => $transfer->expires_at?->toIso8601String(),
+            'recipient_linked' => $transfer->getAttribute('to_user_id') !== null,
+            'recipient_registered' => $transfer->getAttribute('to_user_id') !== null
+                || User::query()->where('phone', $transfer->to_phone)->exists(),
         ];
     }
 }

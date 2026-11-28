@@ -45,18 +45,28 @@ final class InitiateTransfer
                 throw new DomainException('Faqat mashinaning joriy egasi egalikni topshira oladi.');
             }
 
-            $hasPending = OwnershipTransfer::query()
+            /** @var OwnershipTransfer|null $pending */
+            $pending = OwnershipTransfer::query()
                 ->where('vehicle_id', $v->getKey())
                 ->where('status', TransferStatus::Initiated->value)
                 ->where('expires_at', '>', now())
-                ->exists();
-
-            if ($hasPending) {
-                throw new DomainException('Bu mashina uchun faol topshirish taklifi bor. Avval uni bekor qiling.');
-            }
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
 
             /** @var User|null $recipient */
             $recipient = User::query()->where('phone', $toPhone)->first();
+
+            if ($pending !== null) {
+                if ($pending->to_phone !== $toPhone) {
+                    throw new DomainException(sprintf(
+                        'Bu mashina uchun %s raqamiga yuborilgan faol taklif bor. Boshqa raqamga yuborish uchun avval uni bekor qiling.',
+                        $pending->to_phone,
+                    ));
+                }
+
+                return self::renew($owner, $pending, $recipient);
+            }
 
             $transfer = OwnershipTransfer::query()->create([
                 'vehicle_id' => $v->getKey(),
@@ -78,5 +88,37 @@ final class InitiateTransfer
 
             return $transfer;
         });
+    }
+
+    /**
+     * Shu raqamga qayta yuborish = "Taklifni yangilash": muddat qaytadan 72 soat, va qabul qiluvchi
+     * taklifdan KEYIN ro'yxatdan o'tgan bo'lsa — taklif uning akkauntiga bog'lanadi (to_user_id).
+     * OTP (P2) yo'qligi sababli bog'lashni egasining o'zi shu qadam bilan tasdiqlaydi.
+     */
+    private static function renew(User $owner, OwnershipTransfer $transfer, ?User $recipient): OwnershipTransfer
+    {
+        $oldUserId = $transfer->getAttribute('to_user_id');
+        $oldExpiresAt = $transfer->expires_at;
+        $linkedNow = $oldUserId === null && $recipient !== null;
+
+        $transfer->update([
+            'to_user_id' => $recipient?->getKey() ?? $oldUserId,
+            'expires_at' => now()->addHours(self::TTL_HOURS),
+        ]);
+
+        AuditLogger::log('transfer.renewed', $transfer, [
+            'to_user_id' => $oldUserId,
+            'expires_at' => $oldExpiresAt,
+        ], [
+            'to_user_id' => $transfer->getAttribute('to_user_id'),
+            'expires_at' => $transfer->expires_at,
+            'recipient_linked' => $linkedNow,
+        ], $owner);
+
+        if ($linkedNow) {
+            $recipient->notify(new TransferInitiated($transfer));
+        }
+
+        return $transfer;
     }
 }

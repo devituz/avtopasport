@@ -22,7 +22,9 @@ export default defineConfig({
         // Docker dev: VITE_HMR_HOST=localhost (konteyner ichida --host 0.0.0.0 bilan ishlaydi).
         ...(process.env.VITE_HMR_HOST ? { host: '0.0.0.0', hmr: { host: process.env.VITE_HMR_HOST } } : {}),
         watch: {
-            ignored: ['**/storage/framework/views/**'],
+            ignored: ['**/storage/framework/views/**', '**/vendor/**', '**/node_modules/**'],
+            // Docker (macOS bind-mount) fayl hodisalarini uzatmaydi — polling kerak.
+            ...(process.env.VITE_HMR_HOST ? { usePolling: true, interval: 500 } : {}),
         },
     },
 });

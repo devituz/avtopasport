@@ -1,4 +1,4 @@
-import { Clock, ShieldCheck } from 'lucide-react';
+import { Clock, ShieldCheck, ShieldX } from 'lucide-react';
 import { Badge } from '@/Components/ui';
 
 export function VehicleStatusBadge({ status, label, ownership }: { status: string; label: string; ownership?: string | null }) {
@@ -6,6 +6,13 @@ export function VehicleStatusBadge({ status, label, ownership }: { status: strin
         return (
             <Badge tone="warning">
                 <Clock className="size-3" /> Tekshiruvda
+            </Badge>
+        );
+    }
+    if (ownership === 'rejected') {
+        return (
+            <Badge tone="danger">
+                <ShieldX className="size-3" /> Rad etilgan
             </Badge>
         );
     }

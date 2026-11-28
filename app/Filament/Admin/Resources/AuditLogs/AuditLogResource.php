@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
@@ -75,21 +76,25 @@ final class AuditLogResource extends Resource
             return '—';
         }
 
-        return match (class_basename($type)) {
-            'User' => 'Foydalanuvchi',
-            'Workshop' => 'Ustaxona',
-            'WorkshopMember' => 'Ustaxona a‘zosi',
-            'Vehicle' => 'Mashina',
-            'VehiclePlate' => 'Davlat raqami',
-            'Ownership' => 'Egalik',
-            'OwnershipTransfer' => 'Egalik o‘tkazmasi',
-            'ServiceVisit' => 'Tashrif',
-            'ServiceItem' => 'Ish',
-            'ServiceEvidence' => 'Dalil',
-            'VehicleAccessGrant' => 'Kirish ruxsati',
-            'ShareLink' => 'Ulashish havolasi',
-            'Dispute' => 'Nizo',
-            default => class_basename($type),
+        // Morph map qisqa nomlari (AppServiceProvider::MORPH_MAP); eski yozuvlarda to'liq klass nomi bo'lishi mumkin.
+        $key = str_contains($type, '\\') ? Str::snake(class_basename($type)) : $type;
+
+        return match ($key) {
+            'user' => 'Foydalanuvchi',
+            'workshop' => 'Ustaxona',
+            'workshop_member' => 'Ustaxona a‘zosi',
+            'vehicle' => 'Mashina',
+            'vehicle_plate' => 'Davlat raqami',
+            'ownership' => 'Egalik',
+            'ownership_transfer' => 'Egalik o‘tkazmasi',
+            'service_visit' => 'Tashrif',
+            'service_item' => 'Ish',
+            'service_evidence' => 'Dalil',
+            'vehicle_access_grant' => 'Kirish ruxsati',
+            'share_link' => 'Ulashish havolasi',
+            'dispute' => 'Nizo',
+            'audit_log' => 'Audit yozuvi',
+            default => $key,
         };
     }
 

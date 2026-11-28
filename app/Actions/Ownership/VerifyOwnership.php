@@ -82,7 +82,7 @@ final class VerifyOwnership
                 $ownership,
                 ['status' => OwnershipStatus::PendingVerification],
                 $approve
-                    ? ['status' => $ownership->status, 'reason' => $reason]
+                    ? ['status' => $ownership->status, 'reason' => $reason, 'has_document' => filled($ownership->verification_doc_path)]
                     : ['status' => $ownership->status, 'reason' => $reason, 'revoked_share_links' => $revokedLinks ?? 0, 'revoked_grants' => $revokedGrants ?? 0],
                 $moderator,
             );

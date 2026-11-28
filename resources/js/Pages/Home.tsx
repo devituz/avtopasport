@@ -125,7 +125,7 @@ export default function Home({ links }: Props) {
             </Head>
 
             {/* Hero */}
-            <section className="relative -mx-4 overflow-hidden px-4 pt-12 pb-16 sm:-mx-6 sm:px-6 sm:pt-20 sm:pb-24">
+            <section className="relative isolate -mx-4 overflow-hidden px-4 pt-12 pb-16 sm:-mx-6 sm:px-6 sm:pt-20 sm:pb-24">
                 <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
                     <div className="absolute -top-32 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-emerald-400/25 blur-3xl dark:bg-emerald-500/15" />
                     <div className="absolute top-40 -right-24 size-72 rounded-full bg-teal-300/20 blur-3xl dark:bg-teal-500/10" />
@@ -170,12 +170,14 @@ export default function Home({ links }: Props) {
                     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>
                         <Card className="p-4 shadow-xl shadow-emerald-900/5 sm:p-6">
                             <div className="flex items-start justify-between gap-3">
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-xs text-slate-500 dark:text-slate-400">Namuna hisobot</p>
                                     <p className="text-lg font-semibold">Chevrolet Cobalt 2019</p>
-                                    <p className="font-mono text-xs tracking-wider text-slate-500">XWBJA69V9KA123456 · 01 A *** BC</p>
+                                    <p className="font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">
+                                        <span className="whitespace-nowrap">XWBJA69V9KA123456</span> · <span className="whitespace-nowrap">01 A *** BC</span>
+                                    </p>
                                 </div>
-                                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300">
+                                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-amber-800 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/30">
                                     1 ta anomaliya
                                 </span>
                             </div>
@@ -369,7 +371,7 @@ function Step({ n, icon, title, children }: { n: number; icon: ReactNode; title:
             <Card className="h-full p-5 sm:p-6">
                 <div className="flex items-center gap-3">
                     <span className="grid size-11 place-items-center rounded-2xl bg-emerald-600 text-white [&>svg]:size-5 dark:bg-emerald-500 dark:text-emerald-950">{icon}</span>
-                    <span className="text-sm font-medium text-slate-400 tabular-nums">0{n}</span>
+                    <span className="text-sm font-medium text-slate-500 tabular-nums dark:text-slate-400">0{n}</span>
                 </div>
                 <h3 className="mt-4 font-semibold">{title}</h3>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{children}</p>

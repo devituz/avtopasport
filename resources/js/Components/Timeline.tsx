@@ -37,7 +37,7 @@ export function Timeline({ visits, variant, onAcknowledge, onDispute, emptyTitle
             {visits.map((visit, i) => (
                 <motion.li
                     key={visit.public_id}
-                    className="relative pl-9"
+                    className="relative pl-9 has-[[data-trust-popover]]:z-20 print:!transform-none print:!opacity-100"
                     initial={reduce ? false : { opacity: 0, y: 8 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-40px' }}

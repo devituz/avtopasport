@@ -63,7 +63,7 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
                     </p>
                     <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
                         {vehicle.brand} {vehicle.model}
-                        <span className="ml-2 font-normal text-slate-400 tabular-nums">{vehicle.year}</span>
+                        <span className="ml-2 font-normal text-slate-500 tabular-nums dark:text-slate-400">{vehicle.year}</span>
                     </h1>
                     <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
                         <Meta label="VIN">
@@ -105,7 +105,7 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
 
                 {/* Grafik */}
                 <motion.div {...fadeUp} transition={{ duration: 0.22, delay: 0.15 }}>
-                    <Card className="p-4 sm:p-6 print:break-inside-avoid">
+                    <Card className="p-4 sm:p-6 print:break-inside-avoid print:shadow-none">
                         <h2 className="text-base font-semibold">Probeg dinamikasi</h2>
                         <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Har bir tasdiqlangan tashrifdagi odometr ko‘rsatkichi</p>
                         <OdometerChart points={chart} className="mt-4" />
@@ -142,6 +142,14 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
                         Hisobot vaqti: {formatDate(generated_at)}
                     </span>
                     <span className="print:hidden">Havola amal qiladi: {formatDate(share.expires_at)} gacha</span>
+                    <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-medium text-emerald-700 hover:underline focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none sm:hidden print:hidden dark:text-emerald-400"
+                    >
+                        <Printer className="size-3.5" aria-hidden />
+                        Chop etish / PDF
+                    </button>
                 </p>
             </div>
         </PublicShell>
@@ -162,7 +170,7 @@ const LEVEL_ICON = { high: ShieldCheck, medium: ShieldHalf, low: ShieldAlert } a
 const LEVEL_TEXT: Record<TrustLevel, string> = {
     high: 'Yozuvlarning aksariyati tasdiqlangan ustaxonalardan, dalillar bilan va egasi tomonidan tasdiqlangan.',
     medium: 'Yozuvlar bor, lekin ularning bir qismi to‘liq tasdiqlanmagan yoki dalilsiz. Tafsilotlarni ko‘rib chiqing.',
-    low: 'Diqqat: tarixda jiddiy ogohlantirishlar bor. Har bir belgilangan yozuvni alohida tekshiring.',
+    low: 'Tarixda jiddiy ogohlantirishlar bor yoki yozuvlar kam tasdiqlangan. Belgilangan har bir yozuvni alohida tekshiring.',
 };
 
 function SummaryCard({ summary }: { summary: ShareSummary }) {
@@ -191,9 +199,15 @@ function SummaryCard({ summary }: { summary: ShareSummary }) {
 
     const style = TRUST_LEVEL_STYLE[level];
     const Icon = LEVEL_ICON[level];
+    const average = summary.trust.average === null ? null : Math.round(summary.trust.average);
+    const redFlags = summary.anomalies + summary.open_disputes + summary.blocked_workshop_visits > 0;
+    // Ballning o'zi qaysi darajaga to'g'ri keladi (70+ yashil, 40–69 sariq, 40 dan past qizil).
+    const scoreLevel: TrustLevel = average === null ? level : average >= 70 ? 'high' : average >= 40 ? 'medium' : 'low';
+    const loweredByFlags = redFlags && level === 'low' && scoreLevel !== 'low';
+    const headline = redFlags ? 'Ogohlantirishlar bor' : (summary.trust.level_label ?? TRUST_LEVEL_LABEL[level]);
 
     return (
-        <Card className={cn('relative overflow-hidden p-5 sm:p-6 print:break-inside-avoid')}>
+        <Card className="relative overflow-hidden p-5 sm:p-6 print:break-inside-avoid print:shadow-none">
             <div aria-hidden className={cn('pointer-events-none absolute -top-16 -right-16 size-48 rounded-full opacity-60 blur-3xl', style.bg)} />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div className={cn('grid size-16 shrink-0 place-items-center rounded-2xl ring-1 ring-inset', style.bg, style.text, style.ring)}>
@@ -201,23 +215,42 @@ function SummaryCard({ summary }: { summary: ShareSummary }) {
                 </div>
                 <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Umumiy xulosa</p>
-                    <p className={cn('mt-0.5 text-xl font-semibold', style.text)}>
-                        {summary.trust.level_label ?? TRUST_LEVEL_LABEL[level]}
-                        {summary.trust.average !== null && (
-                            <span className="ml-2 text-base font-normal text-slate-500 tabular-nums dark:text-slate-400">
-                                o‘rtacha {summary.trust.average} ball
-                            </span>
-                        )}
-                    </p>
+                    <p className={cn('mt-0.5 text-xl font-semibold text-balance', style.text)}>{headline}</p>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{LEVEL_TEXT[level]}</p>
                 </div>
             </div>
 
-            <div className="relative mt-5 grid grid-cols-3 gap-2 text-center">
+            {average !== null && (
+                <div className="relative mt-5 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 ring-inset dark:bg-slate-800/50 dark:ring-slate-700/60">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <p className="text-sm text-slate-600 dark:text-slate-400">Yozuvlarning o‘rtacha ishonch bali</p>
+                        <p className="text-lg font-semibold text-slate-900 tabular-nums dark:text-slate-50">
+                            {average}
+                            <span className="text-sm font-normal text-slate-500 dark:text-slate-400"> / 100</span>
+                        </p>
+                    </div>
+                    <div
+                        className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                        role="img"
+                        aria-label={`O‘rtacha ishonch bali ${average} / 100`}
+                    >
+                        <div className={cn('h-full rounded-full', TRUST_LEVEL_STYLE[scoreLevel].dot)} style={{ width: `${Math.min(100, Math.max(0, average))}%` }} />
+                    </div>
+                    {loweredByFlags && (
+                        <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                            Ball bo‘yicha daraja — “{TRUST_LEVEL_LABEL[scoreLevel].toLowerCase()}”, lekin umumiy xulosa quyidagi jiddiy ogohlantirishlar
+                            (probeg anomaliyasi, ochiq nizo yoki bloklangan ustaxona) tufayli pasaytirilgan.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            <p className="relative mt-5 text-xs font-medium text-slate-500 dark:text-slate-400">Yozuvlar ishonch darajasi bo‘yicha</p>
+            <div className="relative mt-2 grid grid-cols-3 gap-2 text-center">
                 {(['high', 'medium', 'low'] as const).map((l) => (
                     <div key={l} className={cn('rounded-xl px-2 py-2.5 ring-1 ring-inset', TRUST_LEVEL_STYLE[l].bg, TRUST_LEVEL_STYLE[l].ring)}>
                         <p className={cn('text-lg font-semibold tabular-nums', TRUST_LEVEL_STYLE[l].text)}>{summary.trust.counts[l]}</p>
-                        <p className="text-xs text-slate-600 dark:text-slate-400">{l === 'high' ? 'yashil' : l === 'medium' ? 'sariq' : 'qizil'}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{l === 'high' ? 'yuqori' : l === 'medium' ? 'o‘rtacha' : 'past'}</p>
                     </div>
                 ))}
             </div>
@@ -233,13 +266,13 @@ function SummaryCard({ summary }: { summary: ShareSummary }) {
                         <li
                             key={i}
                             className={cn(
-                                'flex items-center gap-2 rounded-xl px-3 py-2 text-sm',
+                                'flex items-start gap-2 rounded-xl px-3 py-2 text-sm print:break-inside-avoid',
                                 w.tone === 'danger'
                                     ? 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300'
                                     : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
                             )}
                         >
-                            <span className="shrink-0" aria-hidden>
+                            <span className="mt-0.5 shrink-0" aria-hidden>
                                 {w.icon}
                             </span>
                             {w.text}

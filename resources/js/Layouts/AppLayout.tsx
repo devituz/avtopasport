@@ -1,13 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Car, LayoutDashboard, LogOut, Moon, Plus, Sun, UserRound, Wrench } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { cn } from '@/Components/cn';
 import { Sheet } from '@/Components/ui';
 import { formatPhone } from '@/lib/phone';
 import { isCurrentRoute, route } from '@/lib/route';
-import { useTheme } from '@/lib/theme';
+import { useIsDark, useTheme } from '@/lib/theme';
 import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
@@ -26,15 +26,17 @@ export default function AppLayout({ title, children, header }: { title: string; 
     const { auth, pendingTransfers } = usePage().props;
     const user = auth.user;
     const [profileOpen, setProfileOpen] = useState(false);
+    const dark = useIsDark();
 
     const garageActive = isCurrentRoute('garage') || isCurrentRoute('vehicles.show');
     const createActive = isCurrentRoute('vehicles.create');
 
     return (
-        <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10">
+        <MotionConfig reducedMotion="user">
+        <div className="min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10 print:pb-0">
             <Head title={title} />
 
-            <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-950/70">
+            <header className="sticky top-0 z-40 border-b print:hidden border-slate-200/70 bg-white/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-950/70">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
                     <Brand href={route('garage')} />
 
@@ -79,7 +81,7 @@ export default function AppLayout({ title, children, header }: { title: string; 
             {/* Mobil pastki tab bar */}
             <nav
                 aria-label="Pastki menyu"
-                className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/70 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden dark:border-slate-800/70 dark:bg-slate-950/85"
+                className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/70 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden print:hidden dark:border-slate-800/70 dark:bg-slate-950/85"
             >
                 <div className="mx-auto grid h-16 max-w-md grid-cols-3">
                     <TabLink href={route('garage')} active={garageActive} label="Garaj" icon={<Car className="size-5" />} badge={pendingTransfers} />
@@ -97,8 +99,9 @@ export default function AppLayout({ title, children, header }: { title: string; 
             </nav>
 
             <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
-            <Toaster position="top-center" richColors closeButton theme="system" />
+            <Toaster position="top-center" richColors closeButton theme={dark ? 'dark' : 'light'} />
         </div>
+        </MotionConfig>
     );
 }
 

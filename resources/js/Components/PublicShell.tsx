@@ -17,7 +17,7 @@ export function PublicShell({ children, actions, className, wide = false }: { ch
 
     return (
         <MotionConfig reducedMotion="user">
-            <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+            <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 antialiased print:min-h-0 print:bg-white dark:bg-slate-950 dark:text-slate-100">
                 <a
                     href="#main"
                     className="sr-only z-50 rounded-xl bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 dark:bg-slate-900"
@@ -41,10 +41,10 @@ export function PublicShell({ children, actions, className, wide = false }: { ch
                         </div>
                     </div>
                 </header>
-                <main id="main" className={cn('mx-auto w-full flex-1 px-4 py-6 sm:px-6 sm:py-10', width, className)}>
+                <main id="main" className={cn('mx-auto w-full flex-1 px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0', width, className)}>
                     {children}
                 </main>
-                <footer className="border-t border-slate-200/70 pb-[env(safe-area-inset-bottom)] dark:border-slate-800/70">
+                <footer className="border-t border-slate-200/70 pb-[env(safe-area-inset-bottom)] print:mt-6 print:break-inside-avoid dark:border-slate-800/70">
                     <div className={cn('mx-auto flex flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-slate-400', width)}>
                         <Logo className="text-sm [&_svg]:size-6" />
                         <p>Avtomobil xizmat tarixining raqamli pasporti · © {new Date().getFullYear()}</p>

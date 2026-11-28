@@ -7,10 +7,10 @@ namespace App\Filament\Workshop\Resources\Vehicles\Pages;
 use App\Filament\Workshop\Pages\RedeemGrant;
 use App\Filament\Workshop\Resources\ServiceVisits\ServiceVisitResource;
 use App\Filament\Workshop\Resources\Vehicles\VehicleResource;
+use App\Filament\Workshop\Support\VehicleHistory;
 use App\Models\Vehicle;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
-use Illuminate\Support\Facades\Gate;
 
 final class ViewVehicle extends ViewRecord
 {
@@ -36,7 +36,7 @@ final class ViewVehicle extends ViewRecord
                 ->label('Ruxsat kodini kiritish')
                 ->icon('heroicon-o-key')
                 ->color('gray')
-                ->visible(fn (): bool => Gate::denies('viewHistory', $this->getRecord()))
+                ->visible(fn (): bool => $this->getRecord() instanceof Vehicle && ! VehicleHistory::allowed($this->getRecord()))
                 ->url(fn (): string => RedeemGrant::getUrl(['vin' => $this->getRecord()->getAttribute('vin')])),
         ];
     }

@@ -27,10 +27,17 @@ final class TransferController extends Controller
         $user = $request->user();
         $transfer = $initiate->handle($user, $vehicle, (string) $request->validated('phone'));
 
-        return back()->with('success', sprintf(
-            'Topshirish taklifi %s raqamiga yuborildi. U 72 soat ichida qabul qilishi kerak.',
-            $transfer->to_phone,
-        ));
+        $linked = $transfer->getAttribute('to_user_id') !== null;
+
+        if ($transfer->wasRecentlyCreated) {
+            return back()->with('success', $linked
+                ? sprintf('Topshirish taklifi %s raqamiga yuborildi. U 72 soat ichida garajida qabul qilishi kerak.', $transfer->to_phone)
+                : sprintf("Taklif yaratildi, lekin %s raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, shu sahifada \"Taklifni yangilash\" tugmasini bosing — shundan keyin u taklifni qabul qila oladi.", $transfer->to_phone));
+        }
+
+        return back()->with('success', $linked
+            ? sprintf("Taklif yangilandi: %s raqami egasi endi uni garajida ko'radi va 72 soat ichida qabul qila oladi.", $transfer->to_phone)
+            : sprintf("Taklif muddati uzaytirildi, lekin %s raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, taklifni yana bir marta yangilang.", $transfer->to_phone));
     }
 
     public function accept(Request $request, OwnershipTransfer $transfer, AcceptTransfer $accept): RedirectResponse

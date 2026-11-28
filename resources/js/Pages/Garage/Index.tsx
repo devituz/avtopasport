@@ -212,7 +212,7 @@ function Onboarding() {
                                 <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                                     {s.icon}
                                 </span>
-                                <span className="text-xs font-semibold text-slate-400 tabular-nums">0{i + 1}</span>
+                                <span className="text-xs font-semibold text-slate-500 tabular-nums dark:text-slate-400">0{i + 1}</span>
                             </div>
                             <h3 className="mt-3 font-semibold text-slate-900 dark:text-white">{s.title}</h3>
                             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.text}</p>

@@ -75,7 +75,7 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
                                                     <div className="font-semibold text-slate-900 dark:text-white">
                                                         {conflict.vehicle.brand} {conflict.vehicle.model} · {conflict.vehicle.year}
                                                     </div>
-                                                    <div className="font-mono text-xs tracking-wider text-slate-500">{conflict.vehicle.vin}</div>
+                                                    <div className="font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">{conflict.vehicle.vin}</div>
                                                 </div>
                                             </div>
                                             <Button onClick={() => claim(conflict.vehicle!.public_id)} disabled={claiming} icon={<Link2 className="size-4" />}>
@@ -138,7 +138,7 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
                                             {vinComplete && vinValid && !checkOk && 'Nazorat belgisi mos emas — VIN’ni qayta tekshiring (saqlash mumkin)'}
                                             {vinComplete && !vinValid && 'VIN’da ruxsat etilmagan belgi bor'}
                                         </span>
-                                        <span className="font-mono text-slate-400 tabular-nums">{vin.length}/17</span>
+                                        <span className="font-mono text-slate-500 tabular-nums dark:text-slate-400">{vin.length}/17</span>
                                     </div>
                                 )}
                             </div>

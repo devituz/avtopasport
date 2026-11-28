@@ -6,11 +6,18 @@ import {
     Car,
     Copy,
     Eye,
+    FileCheck2,
+    FileText,
+    FileUp,
     Gauge,
     History,
     KeyRound,
     Link2,
     Pencil,
+    Camera,
+    Images,
+    Printer,
+    ShieldX,
     QrCode as QrIcon,
     RefreshCw,
     Share2,
@@ -19,21 +26,34 @@ import {
     Wrench,
     X,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { cn } from '@/Components/cn';
 import { formatDate, formatKm, formatNumber } from '@/Components/format';
 import { OdometerChart } from '@/Components/OdometerChart';
 import { QrCode } from '@/Components/QrCode';
 import { Timeline } from '@/Components/Timeline';
-import { Button, Card, Dialog, EmptyState, Input, Sheet, Skeleton, Stat } from '@/Components/ui';
+import { Button, Card, Dialog, EmptyState, Input, PhoneInput, Sheet, Skeleton, Stat } from '@/Components/ui';
 import AppLayout from '@/Layouts/AppLayout';
 import { canWebShare, copyText, webShare } from '@/lib/clipboard';
-import { formatPhone, formatPhoneInput, formatPlate } from '@/lib/phone';
-import { route } from '@/lib/route';
+import { formatPhone, formatPlate } from '@/lib/phone';
+import { hasRoute, route } from '@/lib/route';
+import { printSolo } from '@/lib/theme';
 import { VehicleStatusBadge } from '@/lib/VehicleStatusBadge';
-import type { FlashGrant, FlashShare, OdometerPoint, OutgoingTransfer, ShareLinkItem, VehicleDetail, VehicleStats, Visit } from '@/types';
+import type {
+    FlashGrant,
+    FlashShare,
+    OdometerPoint,
+    OutgoingTransfer,
+    ShareLinkItem,
+    VehicleDetail,
+    VehicleOwnership,
+    VehicleStats,
+    Visit,
+} from '@/types';
 
-type SheetKind = 'grant' | 'share' | 'transfer' | 'plate' | 'qr' | null;
+type SheetKind = 'grant' | 'share' | 'transfer' | 'plate' | 'qr' | 'document' | null;
+
+const OWNERSHIP_DOCUMENT_ROUTE = 'vehicles.ownership-document';
 
 interface Props {
     vehicle: VehicleDetail;
@@ -49,6 +69,14 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
     const [sheet, setSheet] = useState<SheetKind>(null);
     const [disputeId, setDisputeId] = useState<string | null>(null);
     const close = () => setSheet(null);
+
+    // Backend `ownership` obyektini bermagan bo'lsa — eski `ownership_status` maydonidan tiklaymiz.
+    const ownership: VehicleOwnership | null =
+        vehicle.ownership ??
+        (vehicle.ownership_status
+            ? { status: vehicle.ownership_status, status_label: vehicle.ownership_status_label ?? '', has_document: false, rejection_reason: null }
+            : null);
+    const canUpload = can.manage && hasRoute(OWNERSHIP_DOCUMENT_ROUTE);
 
     const acknowledge = (id: string) => {
         router.post(route('visits.acknowledge', id), {}, { preserveScroll: true, preserveState: true });
@@ -77,27 +105,30 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                                 <Car className="size-7" />
                             </span>
                             <div className="min-w-0">
-                                <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                                <h1
+                                    className="line-clamp-2 text-2xl font-semibold tracking-tight break-words text-slate-900 sm:text-3xl dark:text-white"
+                                    title={`${vehicle.brand} ${vehicle.model}`}
+                                >
                                     {vehicle.brand} {vehicle.model}
                                 </h1>
-                                <p className="text-sm text-slate-600 dark:text-slate-400">
+                                <p className="text-sm break-words text-slate-600 dark:text-slate-400">
                                     {vehicle.year} · {vehicle.color}
                                     {vehicle.engine ? ` · ${vehicle.engine}` : ''}
                                 </p>
                             </div>
                         </div>
-                        <VehicleStatusBadge status={vehicle.status} label={vehicle.status_label} ownership={vehicle.ownership_status} />
+                        <VehicleStatusBadge status={vehicle.status} label={vehicle.status_label} ownership={ownership?.status ?? null} />
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={() => copyText(vehicle.vin, 'VIN nusxalandi')}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 font-mono text-sm tracking-wider text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-slate-100 px-3 font-mono text-sm tracking-wider text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                             aria-label={`VIN ${vehicle.vin} — nusxalash`}
                         >
-                            {vehicle.vin}
-                            <Copy className="size-3.5 text-slate-500" />
+                            <span className="min-w-0 truncate">{vehicle.vin}</span>
+                            <Copy className="size-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                         </button>
                         {can.manage ? (
                             <button
@@ -107,7 +138,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                                 aria-label="Davlat raqamini o‘zgartirish"
                             >
                                 {vehicle.plate ? formatPlate(vehicle.plate) : 'Raqam qo‘shish'}
-                                <Pencil className="size-3.5 text-slate-500" />
+                                <Pencil className="size-3.5 text-slate-500 dark:text-slate-400" />
                             </button>
                         ) : (
                             vehicle.plate && (
@@ -117,13 +148,6 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                             )
                         )}
                     </div>
-
-                    {vehicle.ownership_status === 'pending_verification' && (
-                        <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-                            <CalendarClock className="mt-0.5 size-4 shrink-0" />
-                            Egalik moderator tomonidan tekshirilmoqda. Tarix va barcha amallar hozirdan ishlaydi.
-                        </p>
-                    )}
 
                     {can.manage && (
                         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -135,6 +159,8 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                     )}
                 </div>
             </Card>
+
+            {ownership && <OwnershipBanner ownership={ownership} canUpload={canUpload} onUpload={() => setSheet('document')} />}
 
             {/* Statistika */}
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -197,6 +223,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                     <ShareSheet open={sheet === 'share'} onClose={close} vehicle={vehicle} />
                     <TransferSheet open={sheet === 'transfer'} onClose={close} vehicle={vehicle} pending={outgoingTransfer} />
                     <PlateSheet open={sheet === 'plate'} onClose={close} vehicle={vehicle} />
+                    {canUpload && <OwnershipDocumentSheet open={sheet === 'document'} onClose={close} vehicle={vehicle} />}
                 </>
             )}
             <VehicleQrSheet open={sheet === 'qr'} onClose={close} vehicle={vehicle} />
@@ -222,17 +249,251 @@ function QuickAction({ icon, label, onClick, primary = false }: { icon: ReactNod
             type="button"
             onClick={onClick}
             className={cn(
-                'flex min-h-20 flex-col items-start justify-between gap-2 rounded-2xl p-3 text-left text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-900',
+                'flex min-h-20 min-w-0 flex-col items-start justify-between gap-2 rounded-2xl p-3 text-left text-sm leading-tight font-medium break-words transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-900',
                 primary
                     ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400'
                     : 'bg-slate-50 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-100 dark:ring-slate-700 dark:hover:bg-slate-800',
             )}
         >
             {icon}
-            {label}
+            <span className="max-w-full">{label}</span>
         </button>
     );
 }
+
+/* ---------------------------------------------------------------- Egalik hujjati */
+
+function OwnershipBanner({ ownership, canUpload, onUpload }: { ownership: VehicleOwnership; canUpload: boolean; onUpload: () => void }) {
+    if (ownership.status === 'rejected') {
+        return (
+            <Card role="status" className="mt-4 flex flex-col gap-3 p-4 ring-rose-300 sm:flex-row sm:items-center sm:justify-between dark:ring-rose-500/40">
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                        <ShieldX className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 text-sm">
+                        <div className="font-semibold text-slate-900 dark:text-white">Egalik tasdiqlanmadi</div>
+                        <p className="mt-0.5 break-words text-slate-600 dark:text-slate-400">
+                            {ownership.rejection_reason ? (
+                                <>
+                                    <span className="font-medium text-slate-800 dark:text-slate-200">Sabab: </span>
+                                    {ownership.rejection_reason}
+                                </>
+                            ) : (
+                                'Moderator yuborilgan hujjatni qabul qilmadi.'
+                            )}
+                        </p>
+                    </div>
+                </div>
+                {canUpload && (
+                    <Button onClick={onUpload} icon={<FileUp className="size-4" />} className="shrink-0">
+                        Hujjatni qayta yuklash
+                    </Button>
+                )}
+            </Card>
+        );
+    }
+
+    if (ownership.status !== 'pending_verification') return null;
+
+    if (ownership.has_document) {
+        return (
+            <Card role="status" className="mt-4 flex items-start gap-3 p-4 ring-sky-300/70 dark:ring-sky-500/30">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+                    <FileCheck2 className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 text-sm">
+                    <div className="font-semibold text-slate-900 dark:text-white">Hujjat yuborilgan, moderator tekshirmoqda</div>
+                    <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+                        Tasdiqlangach mashina “Tasdiqlangan” belgisini oladi. Tarix va barcha amallar hozirdan ishlaydi.
+                    </p>
+                </div>
+            </Card>
+        );
+    }
+
+    return (
+        <Card role="status" className="mt-4 flex flex-col gap-3 p-4 ring-amber-300/80 sm:flex-row sm:items-center sm:justify-between dark:ring-amber-500/30">
+            <div className="flex min-w-0 items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                    <FileUp className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 text-sm">
+                    <div className="font-semibold text-slate-900 dark:text-white">Egalik tasdiqlanmagan — texpasport suratini yuklang</div>
+                    <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+                        {canUpload
+                            ? 'Moderator hujjatni tekshirgach, mashina “Tasdiqlangan” belgisini oladi. Tarix va barcha amallar hozirdan ishlaydi.'
+                            : 'Egalik moderator tomonidan tekshirilmoqda. Tarix va barcha amallar hozirdan ishlaydi.'}
+                    </p>
+                </div>
+            </div>
+            {canUpload && (
+                <Button onClick={onUpload} icon={<FileUp className="size-4" />} className="shrink-0">
+                    Texpasportni yuklash
+                </Button>
+            )}
+        </Card>
+    );
+}
+
+const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+const DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+
+function formatFileSize(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function OwnershipDocumentSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [progress, setProgress] = useState<number | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const cameraRef = useRef<HTMLInputElement>(null);
+    const galleryRef = useRef<HTMLInputElement>(null);
+    const busy = progress !== null;
+
+    // Surat uchun preview (object URL) — fayl almashganda/yopilganda bo'shatiladi.
+    useEffect(() => {
+        if (!file || !file.type.startsWith('image/')) {
+            setPreview(null);
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
+
+    const reset = () => {
+        setFile(null);
+        setError(null);
+        setProgress(null);
+    };
+
+    const pick = (e: ChangeEvent<HTMLInputElement>) => {
+        const chosen = e.target.files?.[0] ?? null;
+        e.target.value = ''; // o'sha faylni qayta tanlash mumkin bo'lsin
+        if (!chosen) return;
+        if (chosen.type && !DOCUMENT_TYPES.includes(chosen.type) && !chosen.type.startsWith('image/')) {
+            setError('Faqat surat (JPG, PNG, WEBP, HEIC) yoki PDF yuklash mumkin.');
+            return;
+        }
+        if (chosen.size > DOCUMENT_MAX_BYTES) {
+            setError(`Fayl juda katta (${formatFileSize(chosen.size)}). Eng ko‘pi 10 MB.`);
+            return;
+        }
+        setError(null);
+        setFile(chosen);
+    };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!file || busy) return;
+        router.post(
+            route(OWNERSHIP_DOCUMENT_ROUTE, vehicle.public_id),
+            { document: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => {
+                    setError(null);
+                    setProgress(0);
+                },
+                onProgress: (p) => setProgress(Math.round(p?.percentage ?? 0)),
+                onError: (errors) => setError(errors.document ?? Object.values(errors)[0] ?? 'Hujjatni yuklab bo‘lmadi. Qayta urinib ko‘ring.'),
+                onSuccess: () => {
+                    reset();
+                    onClose();
+                },
+                onFinish: () => setProgress(null),
+            },
+        );
+    };
+
+    const handleClose = () => {
+        if (busy) return;
+        reset();
+        onClose();
+    };
+
+    return (
+        <Sheet
+            open={open}
+            onClose={handleClose}
+            title="Texpasportni yuklash"
+            description="Texnik pasportning old tomoni: VIN va egasining ismi aniq o‘qilsin. Hujjatni faqat moderator ko‘radi — ustaxona va xaridorga ko‘rinmaydi."
+        >
+            <form onSubmit={submit} className="space-y-4" noValidate>
+                <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+                <input ref={galleryRef} type="file" accept="image/*,application/pdf" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+
+                {file ? (
+                    <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-slate-700">
+                        {preview ? (
+                            <img src={preview} alt="Tanlangan hujjat" className="max-h-72 w-full bg-slate-100 object-contain dark:bg-slate-800" />
+                        ) : (
+                            <div className="grid h-32 place-items-center bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                <FileText className="size-10" aria-hidden />
+                            </div>
+                        )}
+                        <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                            <div className="min-w-0 flex-1">
+                                <div className="truncate font-medium text-slate-900 dark:text-slate-100">{file.name}</div>
+                                <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">{formatFileSize(file.size)}</div>
+                            </div>
+                            <Button variant="ghost" size="sm" onClick={reset} disabled={busy} className="min-h-11" icon={<X className="size-4" />}>
+                                Olib tashlash
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => cameraRef.current?.click()} className={pickTileClass}>
+                            <Camera className="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                            Suratga olish
+                        </button>
+                        <button type="button" onClick={() => galleryRef.current?.click()} className={pickTileClass}>
+                            <Images className="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                            Fayl tanlash
+                        </button>
+                    </div>
+                )}
+
+                {busy && (
+                    <div aria-live="polite">
+                        <div
+                            role="progressbar"
+                            aria-label="Yuklanish"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={progress ?? 0}
+                            className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                        >
+                            <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-200" style={{ width: `${progress ?? 0}%` }} />
+                        </div>
+                        <p className="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">Yuklanmoqda… {progress ?? 0}%</p>
+                    </div>
+                )}
+
+                {error && (
+                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
+                        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                        {error}
+                    </p>
+                )}
+
+                <p className="text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WEBP, HEIC yoki PDF · 10 MB gacha.</p>
+
+                <Button type="submit" size="lg" className="w-full" disabled={!file || busy} icon={<FileUp className="size-4" />}>
+                    {busy ? 'Yuborilmoqda…' : 'Moderatorga yuborish'}
+                </Button>
+            </form>
+        </Sheet>
+    );
+}
+
+const pickTileClass =
+    'flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 px-3 text-center text-sm font-medium text-slate-800 transition hover:border-emerald-400 hover:bg-emerald-50/50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:border-slate-700 dark:text-slate-100 dark:hover:border-emerald-500/60 dark:hover:bg-emerald-500/5';
 
 function TimelineSkeleton() {
     return (
@@ -344,7 +605,7 @@ function SharesPanel({ vehicle, shares, onCreate }: { vehicle: VehicleDetail; sh
                                     <button
                                         type="button"
                                         onClick={() => setRevoking(s)}
-                                        className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                                        className="grid size-11 place-items-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                                         aria-label={`"${s.label || 'Yorliqsiz havola'}" havolasini bekor qilish`}
                                     >
                                         <X className="size-4" />
@@ -387,7 +648,7 @@ function PlatesPanel({ plates }: { plates: VehicleDetail['plates'] }) {
             <Card className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
                 {plates.map((p, i) => (
                     <div key={`${p.plate}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <span className={cn('font-mono font-semibold tracking-wider', p.valid_to && 'text-slate-500 line-through decoration-slate-300 dark:decoration-slate-600')}>
+                        <span className={cn('font-mono font-semibold tracking-wider', p.valid_to && 'text-slate-500 dark:text-slate-400 line-through decoration-slate-300 dark:decoration-slate-600')}>
                             {formatPlate(p.plate)}
                         </span>
                         <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
@@ -459,7 +720,7 @@ function GrantSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => 
                             <div className="font-mono text-xl font-semibold text-slate-900 tabular-nums dark:text-white" aria-live="off">
                                 {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
                             </div>
-                            <div className="text-[11px] text-slate-500">qoldi</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">qoldi</div>
                         </div>
                     </div>
                     <div className="grid w-full grid-cols-2 gap-2">
@@ -636,7 +897,7 @@ function TransferSheet({
     vehicle: VehicleDetail;
     pending: OutgoingTransfer | null;
 }) {
-    const form = useForm({ phone: '+998 ' });
+    const form = useForm({ phone: '' });
     const [confirming, setConfirming] = useState(false);
 
     const submit = (e: FormEvent) => {
@@ -672,24 +933,23 @@ function TransferSheet({
                 </p>
             ) : (
                 <form onSubmit={submit} className="space-y-4" noValidate>
-                    <Input
+                    <PhoneInput
                         label="Yangi egasining telefoni"
-                        type="tel"
-                        inputMode="tel"
                         autoComplete="off"
                         value={form.data.phone}
-                        onChange={(e) => {
+                        onChange={(phone) => {
                             setConfirming(false);
-                            form.setData('phone', formatPhoneInput(e.target.value));
+                            form.setData('phone', phone);
                         }}
                         error={form.errors.phone}
-                        className="font-mono tracking-wide tabular-nums"
-                        placeholder="+998 90 123 45 67"
                     />
                     {confirming && (
                         <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
                             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                            Raqamni tekshiring: {form.data.phone}. Davom etish uchun yana bir marta bosing.
+                            <span>
+                                Raqamni tekshiring: <span className="font-mono font-semibold whitespace-nowrap tabular-nums">{formatPhone(form.data.phone)}</span>.
+                                Davom etish uchun yana bir marta bosing.
+                            </span>
                         </p>
                     )}
                     <Button
@@ -697,7 +957,7 @@ function TransferSheet({
                         size="lg"
                         variant={confirming ? 'danger' : 'primary'}
                         className="w-full"
-                        disabled={form.processing}
+                        disabled={form.processing || form.data.phone.length !== 13}
                         icon={<ArrowRightLeft className="size-4" />}
                     >
                         {form.processing ? 'Yuborilmoqda…' : confirming ? 'Ha, taklif yuborish' : 'Davom etish'}
@@ -763,18 +1023,20 @@ function VehicleQrSheet({ open, onClose, vehicle }: { open: boolean; onClose: ()
             description="Bu QR faqat mashinani aniqlaydi — tarixni ochmaydi. Uni stiker qilib yopishtirishingiz mumkin: usta skanerlab mashinani tez topadi."
         >
             <div className="flex flex-col items-center gap-4">
-                <QrCode value={vehicle.qr_url} size={200} title={`${vehicle.brand} ${vehicle.model} QR kodi`} />
-                <div className="text-center">
-                    <div className="font-semibold text-slate-900 dark:text-white">
-                        {vehicle.brand} {vehicle.model} · {vehicle.year}
+                <div data-print-solo className="flex flex-col items-center gap-4">
+                    <QrCode value={vehicle.qr_url} size={200} title={`${vehicle.brand} ${vehicle.model} QR kodi`} />
+                    <div className="text-center">
+                        <div className="font-semibold text-slate-900 dark:text-white print:text-black">
+                            {vehicle.brand} {vehicle.model} · {vehicle.year}
+                        </div>
+                        <div className="font-mono text-xs tracking-wider break-all text-slate-500 dark:text-slate-400 print:text-black">{vehicle.vin}</div>
                     </div>
-                    <div className="font-mono text-xs tracking-wider text-slate-500">{vehicle.vin}</div>
                 </div>
                 <div className="grid w-full grid-cols-2 gap-2">
                     <Button variant="secondary" onClick={() => copyText(vehicle.qr_url, 'Havola nusxalandi')} icon={<Copy className="size-4" />}>
                         Nusxalash
                     </Button>
-                    <Button variant="secondary" onClick={() => window.print()} icon={<QrIcon className="size-4" />}>
+                    <Button variant="secondary" onClick={printSolo} icon={<Printer className="size-4" />}>
                         Chop etish
                     </Button>
                 </div>
@@ -829,7 +1091,7 @@ function DisputeDialog({ visitId, onClose }: { visitId: string | null; onClose: 
                     />
                     <div className="flex justify-between text-xs">
                         <span className="text-rose-600 dark:text-rose-400">{form.errors.reason}</span>
-                        <span className={cn('tabular-nums', length < 10 ? 'text-slate-400' : 'text-emerald-600')}>{length < 10 ? `kamida 10 belgi (${length})` : length}</span>
+                        <span className={cn('tabular-nums', length < 10 ? 'text-slate-500 dark:text-slate-400' : 'text-emerald-700 dark:text-emerald-400')}>{length < 10 ? `kamida 10 belgi (${length})` : length}</span>
                     </div>
                 </div>
                 <Button type="submit" size="lg" className="w-full" disabled={form.processing || length < 10}>

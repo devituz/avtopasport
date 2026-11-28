@@ -31,11 +31,10 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 /**
- * Faqat o'qish: ustaxonaga ruxsat etilgan mashinalar (AllowedVehicles). Tarix — VehiclePolicy::viewHistory bilan.
+ * Faqat o'qish: ustaxonaga ruxsat etilgan mashinalar (AllowedVehicles). Tarix — joriy tenant uchun VehiclePolicy::viewHistoryIn bilan.
  */
 final class VehicleResource extends Resource
 {
@@ -85,7 +84,10 @@ final class VehicleResource extends Resource
         return AllowedVehicles::query($workshop)
             ->with(['plates' => static fn ($q) => $q->whereNull('valid_to')])
             ->withCount(['visits as workshop_visits_count' => static fn ($q) => $q->where('workshop_id', $workshop->getKey())])
-            ->withMax(['visits as last_km' => static fn ($q) => $q->whereIn('status', [VisitStatus::Confirmed->value, VisitStatus::Disputed->value])], 'odometer_km');
+            // Ro'yxatda faqat shu ustaxonadagi probeg: boshqa ustaxonalar tarixi grant'siz sizib chiqmasin.
+            ->withMax(['visits as last_km' => static fn ($q) => $q
+                ->where('workshop_id', $workshop->getKey())
+                ->whereIn('status', [VisitStatus::Confirmed->value, VisitStatus::Disputed->value])], 'odometer_km');
     }
 
     /**
@@ -133,7 +135,10 @@ final class VehicleResource extends Resource
                         ->placeholder('—'),
                     TextEntry::make('last_km_entry')
                         ->label('Oxirgi tasdiqlangan probeg')
-                        ->state(static fn (Vehicle $record): ?int => VehicleHistory::lastConfirmedKm($record))
+                        ->state(static fn (Vehicle $record): ?int => VehicleHistory::allowed($record)
+                            ? VehicleHistory::lastConfirmedKm($record)
+                            : VehicleHistory::lastConfirmedKm($record, self::tenant()))
+                        ->helperText(static fn (Vehicle $record): ?string => VehicleHistory::allowed($record) ? null : 'Faqat sizning ustaxonangizdagi yozuvlar bo\'yicha')
                         ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
                         ->suffix(' km')
                         ->placeholder('—'),
@@ -141,11 +146,12 @@ final class VehicleResource extends Resource
             Section::make('Xizmat tarixi')
                 ->icon('heroicon-o-clock')
                 ->columnSpanFull()
-                ->visible(static fn (Vehicle $record): bool => Gate::allows('viewHistory', $record))
+                ->visible(static fn (Vehicle $record): bool => VehicleHistory::allowed($record))
                 ->schema([
                     RepeatableEntry::make('history')
+                        ->label('Xizmat tarixi')
                         ->hiddenLabel()
-                        ->state(static fn (Vehicle $record): array => VehicleHistory::visits($record, Filament::getTenant() instanceof Workshop ? Filament::getTenant() : null)->all())
+                        ->state(static fn (Vehicle $record): array => VehicleHistory::visits($record, self::tenant())->all())
                         ->placeholder("Tasdiqlangan tashriflar yo'q")
                         ->columns(['default' => 1, 'sm' => 2, 'lg' => 5])
                         ->schema(self::historyEntrySchema()),
@@ -153,7 +159,7 @@ final class VehicleResource extends Resource
             Section::make('Tarix yopiq')
                 ->icon('heroicon-o-lock-closed')
                 ->columnSpanFull()
-                ->visible(static fn (Vehicle $record): bool => Gate::denies('viewHistory', $record))
+                ->visible(static fn (Vehicle $record): bool => ! VehicleHistory::allowed($record))
                 ->description("Bu mashina tarixini ko'rish uchun egasidan 6 xonali ruxsat kodini oling va \"Ruxsat kodi\" sahifasida kiriting. Kod 24 soatlik ruxsat beradi.")
                 ->schema([]),
         ]);
@@ -239,7 +245,7 @@ final class VehicleResource extends Resource
                     ->label('Bizdagi tashriflar')
                     ->alignEnd(),
                 TextColumn::make('last_km')
-                    ->label('Oxirgi probeg')
+                    ->label('Bizdagi oxirgi probeg')
                     ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
                     ->suffix(' km')
                     ->placeholder('—')
@@ -265,6 +271,13 @@ final class VehicleResource extends Resource
             'index' => ListVehicles::route('/'),
             'view' => ViewVehicle::route('/{record}'),
         ];
+    }
+
+    private static function tenant(): ?Workshop
+    {
+        $tenant = Filament::getTenant();
+
+        return $tenant instanceof Workshop ? $tenant : null;
     }
 
     public static function plateOf(Vehicle $vehicle): ?string

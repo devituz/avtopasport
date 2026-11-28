@@ -150,6 +150,7 @@ final class ServiceVisitResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('items')
+                        ->label('Bajarilgan ishlar')
                         ->hiddenLabel()
                         ->schema([
                             TextEntry::make('category')->label('Kategoriya')
@@ -175,6 +176,7 @@ final class ServiceVisitResource extends Resource
                 ->collapsible()
                 ->schema([
                     RepeatableEntry::make('evidence')
+                        ->label('Dalillar')
                         ->hiddenLabel()
                         ->schema([
                             TextEntry::make('type')->label('Turi')->badge()

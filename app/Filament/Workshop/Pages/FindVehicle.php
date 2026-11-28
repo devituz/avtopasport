@@ -32,7 +32,7 @@ use UnitEnum;
 
 /**
  * Usta telefonda: VIN / davlat raqami / QR (html5-qrcode) bo'yicha mashinani topish.
- * Natija: qisqa ma'lumot (FR-6.1); tarix faqat VehiclePolicy::viewHistory bo'lsa.
+ * Natija: qisqa ma'lumot (FR-6.1); tarix faqat joriy ustaxona uchun VehiclePolicy::viewHistoryIn bo'lsa.
  *
  * @property-read Vehicle|null $vehicle
  * @property-read bool $canViewHistory
@@ -157,7 +157,7 @@ final class FindVehicle extends Page
     {
         $vehicle = $this->vehicle;
 
-        return $vehicle !== null && Gate::allows('viewHistory', $vehicle);
+        return $vehicle !== null && VehicleHistory::allowed($vehicle, $this->workshop());
     }
 
     /**

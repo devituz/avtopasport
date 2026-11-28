@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Workshop\Resources\Members;
 
 use App\Actions\Workshops\InviteMember;
+use App\Actions\Workshops\SetMemberActive;
 use App\Enums\WorkshopRole;
 use App\Filament\Workshop\Resources\Members\Pages\ListMembers;
 use App\Filament\Workshop\Support\DomainGuard;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopMember;
-use App\Support\AuditLogger;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -27,7 +27,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
@@ -196,13 +195,8 @@ final class MemberResource extends Resource
             ->modalDescription('Xodim panelga kira olmaydi. Uning yozuvlari saqlanib qoladi. Keyin qayta faollashtirish mumkin.')
             ->action(static function (WorkshopMember $record): void {
                 Gate::authorize('update', $record);
-                $actor = self::user();
 
-                // Eslatma: hujjatda alohida Action yo'q (needs: Workshops\SetMemberActive).
-                DB::transaction(static function () use ($record, $actor): void {
-                    $record->update(['active' => false]);
-                    AuditLogger::log('workshop.member_deactivated', $record, ['active' => true], ['active' => false], $actor);
-                });
+                DomainGuard::run(static fn (): WorkshopMember => app(SetMemberActive::class)->handle(self::user(), $record, false));
 
                 Notification::make()->success()->title('Xodim faolsizlantirildi')->send();
             });
@@ -219,16 +213,8 @@ final class MemberResource extends Resource
             ->requiresConfirmation()
             ->action(static function (WorkshopMember $record): void {
                 Gate::authorize('update', $record);
-                $workshop = self::tenant();
-                Gate::authorize('manageMembers', $workshop);
 
-                // InviteMember faolsiz a'zoni qayta faollashtiradi (audit: workshop.member_reactivated).
-                DomainGuard::run(static fn (): WorkshopMember => app(InviteMember::class)->handle(
-                    self::user(),
-                    $workshop,
-                    self::phoneOf($record),
-                    $record->role,
-                ));
+                DomainGuard::run(static fn (): WorkshopMember => app(SetMemberActive::class)->handle(self::user(), $record, true));
 
                 Notification::make()->success()->title('Xodim qayta faollashtirildi')->send();
             });

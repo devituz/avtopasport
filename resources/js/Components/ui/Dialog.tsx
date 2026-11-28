@@ -89,7 +89,7 @@ export function Dialog({
                                 type="button"
                                 onClick={onClose}
                                 aria-label="Yopish"
-                                className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:bg-slate-800"
+                                className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:bg-slate-800"
                             >
                                 <X className="size-5" />
                             </button>

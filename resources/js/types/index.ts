@@ -179,6 +179,14 @@ export interface SharedProps {
 export type VehicleStatus = 'unclaimed' | 'claimed' | 'verified';
 export type OwnershipStatus = 'pending_verification' | 'active' | 'rejected' | 'ended';
 
+/** Joriy foydalanuvchining shu mashinaga egaligi (VehicleController@show). */
+export interface VehicleOwnership {
+    status: OwnershipStatus;
+    status_label: string;
+    has_document: boolean;
+    rejection_reason: string | null;
+}
+
 export interface GarageVehicle {
     public_id: string;
     vin: string;
@@ -219,6 +227,7 @@ export interface VehicleDetail {
     owners_count: number;
     ownership_status: OwnershipStatus | null;
     ownership_status_label: string | null;
+    ownership?: VehicleOwnership | null;
     qr_url: string;
 }
 

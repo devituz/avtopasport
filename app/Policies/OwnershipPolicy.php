@@ -28,6 +28,14 @@ final class OwnershipPolicy
     }
 
     /**
+     * Texpasport hujjatini ochish — faqat moderator (shaxsiy ma'lumot).
+     */
+    public function viewDocument(User $user, Ownership $ownership): bool
+    {
+        return $user->isModerator();
+    }
+
+    /**
      * Egalik faqat Action'lar orqali yaratiladi va o'zgaradi.
      */
     public function create(User $user): bool

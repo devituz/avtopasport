@@ -1,12 +1,64 @@
-/** "+998 90 123 45 67" ko'rinishida maska (kiritish paytida). */
+export const PHONE_PREFIX = '+998';
+export const PHONE_LOCAL_LENGTH = 9;
+
+/**
+ * Istalgan kiritishdan (yozish, paste, autofill) 9 ta mahalliy raqamni ajratadi.
+ * Mamlakat kodi olib tashlanadi: raqamlar 9 tadan ko'p va "998" bilan boshlansa
+ * ("+998 90 000 00 30", "998900000030", "+998" dan keyin yana to'liq raqam).
+ */
+export function phoneLocalDigits(raw: string): string {
+    return splitPhoneDigits(raw).local;
+}
+
+function splitPhoneDigits(raw: string): { local: string; stripped: number } {
+    let digits = raw.replace(/\D/g, '');
+    let stripped = 0;
+    // "+998" ikki marta kelgan bo'lsa ham (prefiks + to'liq raqam) hammasini olib tashlaymiz.
+    while (digits.length > PHONE_LOCAL_LENGTH && digits.startsWith('998')) {
+        digits = digits.slice(3);
+        stripped += 3;
+    }
+    return { local: digits.slice(0, PHONE_LOCAL_LENGTH), stripped };
+}
+
+/** 9 ta mahalliy raqam -> "90 123 45 67" (to'liq bo'lmasa — borini). */
+export function formatPhoneLocal(digits: string): string {
+    const d = digits.replace(/\D/g, '').slice(0, PHONE_LOCAL_LENGTH);
+    return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
+}
+
+/** Serverga yuboriladigan qiymat: "+998901234567" (bo'sh bo'lsa — ''). */
+export function phoneToE164(localDigits: string): string {
+    const d = phoneLocalDigits(localDigits);
+    return d ? PHONE_PREFIX + d : '';
+}
+
+/** Formatlangan mahalliy satrda `count` ta raqamdan keyingi kursor o'rni. */
+export function caretAfterDigits(formatted: string, count: number): number {
+    if (count <= 0) return 0;
+    let seen = 0;
+    for (let i = 0; i < formatted.length; i++) {
+        if (/\d/.test(formatted[i]) && ++seen === count) return i + 1;
+    }
+    return formatted.length;
+}
+
+/**
+ * Maydondagi xom qiymat + kursor o'rnidan yangi holatni hisoblaydi (sof funksiya).
+ * Kursor "o'zidan oldingi raqamlar soni" bo'yicha saqlanadi — formatlashda sakramaydi.
+ */
+export function applyPhoneInput(raw: string, caret: number | null = null): { digits: string; formatted: string; caret: number } {
+    const { local, stripped } = splitPhoneDigits(raw);
+    const formatted = formatPhoneLocal(local);
+    const before = caret === null ? Number.POSITIVE_INFINITY : raw.slice(0, caret).replace(/\D/g, '').length - stripped;
+    const count = Math.max(0, Math.min(local.length, before));
+    return { digits: local, formatted, caret: caretAfterDigits(formatted, count) };
+}
+
+/** "+998 90 123 45 67" ko'rinishida maska (to'liq satr kerak bo'lgan joylar uchun). */
 export function formatPhoneInput(raw: string): string {
-    // Foydalanuvchi tayyor "+998 " prefiksidan keyin yana "+998..." deb yozsa — oxirgi "+" dan keyingisini olamiz.
-    const lastPlus = raw.lastIndexOf('+');
-    let digits = (lastPlus > 0 ? raw.slice(lastPlus) : raw).replace(/\D/g, '');
-    if (digits.startsWith('998')) digits = digits.slice(3);
-    digits = digits.slice(0, 9);
-    const parts = [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 7), digits.slice(7, 9)].filter(Boolean);
-    return '+998' + (parts.length ? ' ' + parts.join(' ') : ' ');
+    const local = formatPhoneLocal(phoneLocalDigits(raw));
+    return local ? `${PHONE_PREFIX} ${local}` : `${PHONE_PREFIX} `;
 }
 
 export function formatPhone(phone: string | null | undefined): string {

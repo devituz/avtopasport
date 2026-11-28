@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Enums\VehicleStatus;
+use App\Enums\WorkshopStatus;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Workshop;
 use App\Policies\Concerns\ResolvesAccess;
 
 final class VehiclePolicy
@@ -58,6 +60,42 @@ final class VehiclePolicy
 
         return $vehicle->status === VehicleStatus::Unclaimed
             && $this->isVerifiedWorkshopMember($user);
+    }
+
+    /**
+     * To'liq tarix — aniq bitta ustaxona nomidan (Filament Workshop paneli, joriy tenant).
+     *
+     * `viewHistory` foydalanuvchining ISTALGAN ustaxonasiga berilgan grant'ni hisoblaydi; ikki ustaxonada
+     * ishlaydigan usta A'ga berilgan grant bilan B panelida tarix ko'rmasligi uchun panel shu metodni ishlatadi:
+     * foydalanuvchi aynan shu ustaxonaning aktiv a'zosi, ustaxona ishlayapti (pending|verified) va
+     * grant aynan shu ustaxonaga berilgan — yoki mashina egasiz va shu ustaxona verified.
+     * Moderator va joriy egasi — `viewHistory` dagi kabi har doim ko'radi.
+     *
+     * Chaqirish: Gate::allows('viewHistoryIn', [$vehicle, $workshop]).
+     */
+    public function viewHistoryIn(User $user, Vehicle $vehicle, Workshop $workshop): bool
+    {
+        if ($user->isModerator() || $this->isCurrentOwner($user, $vehicle)) {
+            return true;
+        }
+
+        $workshopId = (int) $workshop->getKey();
+
+        if (! $this->isActiveMemberOf($user, $workshopId)) {
+            return false;
+        }
+
+        $status = $this->workshopStatus($workshopId);
+
+        if (! in_array($status, [WorkshopStatus::Pending, WorkshopStatus::Verified], true)) {
+            return false;
+        }
+
+        if ($this->hasActiveGrantFor($vehicle, $workshopId)) {
+            return true;
+        }
+
+        return $vehicle->status === VehicleStatus::Unclaimed && $status === WorkshopStatus::Verified;
     }
 
     /**

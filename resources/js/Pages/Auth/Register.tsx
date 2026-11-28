@@ -1,14 +1,13 @@
 import { Link, useForm } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { Button, Input } from '@/Components/ui';
+import { Button, Input, PhoneInput } from '@/Components/ui';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { formatPhoneInput } from '@/lib/phone';
 import { route } from '@/lib/route';
 import { PasswordInput } from '@/lib/PasswordInput';
 
 export default function Register() {
-    const form = useForm({ name: '', phone: '+998 ', password: '', password_confirmation: '' });
+    const form = useForm({ name: '', phone: '', password: '', password_confirmation: '' });
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -42,17 +41,12 @@ export default function Register() {
                     error={form.errors.name}
                     placeholder="Aziz Karimov"
                 />
-                <Input
+                <PhoneInput
                     label="Telefon raqami"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
                     value={form.data.phone}
-                    onChange={(e) => form.setData('phone', formatPhoneInput(e.target.value))}
+                    onChange={(phone) => form.setData('phone', phone)}
                     error={form.errors.phone}
                     hint="Ustaxona sizni shu raqam orqali taklif qilgan bo‘lsa, avtomatik ulanasiz."
-                    className="font-mono tracking-wide tabular-nums"
-                    placeholder="+998 90 123 45 67"
                 />
                 <PasswordInput
                     label="Parol"

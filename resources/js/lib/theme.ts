@@ -23,19 +23,59 @@ export function applyTheme(choice: ThemeChoice): void {
     else root.dataset.theme = choice;
 }
 
-/** Yorug'/qorong'i rejim: tanlov localStorage'da (try/catch bilan), "system" — brauzer sozlamasi. */
-export function useTheme(): { theme: ThemeChoice; dark: boolean; toggle: () => void } {
-    const [theme, setTheme] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'system' : readStored()));
+/** <html> dagi `.dark` klassini kuzatadi — sahifadagi barcha almashtirgichlar va Toaster bir xil holatni ko'radi. */
+export function useIsDark(): boolean {
     const [dark, setDark] = useState<boolean>(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
 
     useEffect(() => {
+        const root = document.documentElement;
+        const sync = () => setDark(root.classList.contains('dark'));
+        sync();
+        const observer = new MutationObserver(sync);
+        observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, []);
+
+    return dark;
+}
+
+/**
+ * Chop etishda har doim yorug' rejim (oq fon, qora matn): chop oldidan `.dark` olib tashlanadi, keyin qaytariladi.
+ * Bir marta, ilova ishga tushganda chaqiriladi.
+ */
+export function installPrintTheme(): void {
+    if (typeof window === 'undefined') return;
+    let wasDark = false;
+    window.addEventListener('beforeprint', () => {
+        const root = document.documentElement;
+        wasDark = root.classList.contains('dark');
+        if (wasDark) root.classList.remove('dark');
+    });
+    window.addEventListener('afterprint', () => {
+        if (wasDark) document.documentElement.classList.add('dark');
+        wasDark = false;
+        document.documentElement.classList.remove('print-solo');
+    });
+}
+
+/** Faqat `[data-print-solo]` elementini chop etadi (masalan, QR kod). */
+export function printSolo(): void {
+    document.documentElement.classList.add('print-solo');
+    window.print();
+}
+
+/** Yorug'/qorong'i rejim: tanlov localStorage'da (try/catch bilan), "system" — brauzer sozlamasi. */
+export function useTheme(): { theme: ThemeChoice; dark: boolean; toggle: () => void } {
+    const [theme, setTheme] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'system' : readStored()));
+    const dark = useIsDark();
+
+    useEffect(() => {
         applyTheme(theme);
-        setDark(document.documentElement.classList.contains('dark'));
         if (theme !== 'system') return;
         const media = window.matchMedia('(prefers-color-scheme: dark)');
         const onChange = () => {
-            applyTheme('system');
-            setDark(media.matches);
+            // Boshqa almashtirgich qo'lda tanlov saqlagan bo'lsa — tizim o'zgarishi uni bosib ketmasin.
+            if (readStored() === 'system') applyTheme('system');
         };
         media.addEventListener('change', onChange);
         return () => media.removeEventListener('change', onChange);

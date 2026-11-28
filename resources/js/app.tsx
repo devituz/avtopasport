@@ -1,7 +1,10 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import { installPrintTheme } from './lib/theme';
 
 const appName = 'AvtoPasport';
+
+installPrintTheme();
 
 createInertiaApp({
     title: (title) => (title ? `${title} — ${appName}` : appName),

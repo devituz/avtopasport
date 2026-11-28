@@ -17,15 +17,17 @@ import {
     UserRound,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { Visit, VisitEvidence, VisitVariant } from '../types';
 import { cn } from './cn';
 import { daysBetween, formatDate, formatKm, formatSum } from './format';
+import { buildWorkChips, categoryMeta } from './serviceCategory';
 import { TrustBadge } from './TrustBadge';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 
 const DISPUTE_WINDOW_DAYS = 30;
+const CLOSED_CHIPS = 4;
 
 export interface VisitCardProps {
     visit: Visit;
@@ -43,6 +45,8 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
     const isOwner = variant === 'owner';
     const anomaly = visit.odometer_anomaly ?? visit.trust.flags.includes('odometer_anomaly');
     const openDispute = visit.trust.flags.includes('open_dispute');
+    const chips = useMemo(() => buildWorkChips(visit.items), [visit.items]);
+    const shownChips = open ? chips : chips.slice(0, CLOSED_CHIPS);
     const images = visit.evidence.filter((e) => e.is_image !== false && e.type === 'photo' && e.url);
 
     const canAcknowledge = isOwner && !!onAcknowledge && visit.status === 'confirmed' && !visit.owner_ack;
@@ -56,7 +60,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
     return (
         <article
             className={cn(
-                'overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition-shadow hover:shadow-md dark:bg-slate-900 dark:ring-slate-800',
+                'rounded-2xl bg-white ring-1 ring-slate-200/80 transition-shadow hover:shadow-md print:break-inside-avoid print:shadow-none dark:bg-slate-900 dark:ring-slate-800',
                 anomaly && 'ring-rose-300 dark:ring-rose-500/40',
                 className,
             )}
@@ -85,7 +89,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                         </span>
                     </div>
                     <h3 className="mt-1.5 flex flex-wrap items-center gap-1.5 text-base font-semibold text-slate-900 dark:text-slate-50">
-                        <span className="truncate">{visit.workshop.name ?? 'Ustaxona'}</span>
+                        <span className="min-w-0 break-words">{visit.workshop.name ?? 'Ustaxona'}</span>
                         {visit.workshop.verified && (
                             <BadgeCheck className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Tasdiqlangan ustaxona" />
                         )}
@@ -96,18 +100,35 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                             {visit.workshop.city}
                         </p>
                     )}
-                    {visit.items.length > 0 && (
+                    {chips.length > 0 && (
                         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Bajarilgan ishlar">
-                            {visit.items.slice(0, open ? visit.items.length : 4).map((item, i) => (
-                                <li
-                                    key={i}
-                                    className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                >
-                                    {item.category_label} · {item.action_label.toLowerCase()}
+                            {shownChips.map((chip) => {
+                                const meta = categoryMeta(chip.category);
+                                const Icon = meta.icon;
+                                return (
+                                    <li
+                                        key={chip.key}
+                                        title={`${chip.category_label}: ${chip.title} · ${chip.action}`}
+                                        className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                    >
+                                        <Icon className={cn('size-3.5 shrink-0', meta.color)} aria-hidden />
+                                        <span className="sr-only">{chip.category_label}: </span>
+                                        <span className="min-w-0 truncate">
+                                            {chip.title}
+                                            {chip.action && <span className="font-normal text-slate-500 dark:text-slate-400"> · {chip.action}</span>}
+                                        </span>
+                                        {chip.count > 1 && (
+                                            <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400" aria-label={`${chip.count} marta`}>
+                                                ×{chip.count}
+                                            </span>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                            {!open && chips.length > CLOSED_CHIPS && (
+                                <li className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                                    +{chips.length - CLOSED_CHIPS}
                                 </li>
-                            ))}
-                            {!open && visit.items.length > 4 && (
-                                <li className="rounded-lg px-2 py-1 text-xs text-slate-500">+{visit.items.length - 4}</li>
                             )}
                         </ul>
                     )}
@@ -118,7 +139,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                         type="button"
                         onClick={() => setOpen((v) => !v)}
                         aria-label={open ? 'Yopish' : 'Batafsil'}
-                        className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:bg-slate-800"
+                        className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none print:hidden dark:text-slate-400 dark:hover:bg-slate-800"
                     >
                         <ChevronDown className={cn('size-5 transition-transform duration-200', open && 'rotate-180')} aria-hidden />
                     </button>
@@ -143,14 +164,15 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                 <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
                                     {visit.items.map((item, i) => (
                                         <li key={i} className="flex items-start justify-between gap-3 py-2.5">
-                                            <div className="min-w-0">
+                                            <ItemIcon category={item.category} />
+                                            <div className="min-w-0 flex-1">
                                                 <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                                                     {item.category_label}
-                                                    <span className="font-normal text-slate-500"> · {item.action_label}</span>
+                                                    <span className="font-normal text-slate-500 dark:text-slate-400"> · {item.action_label}</span>
                                                 </p>
-                                                <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{item.description}</p>
+                                                <p className="mt-0.5 text-sm break-words text-slate-600 dark:text-slate-400">{item.description}</p>
                                                 {item.part_name && (
-                                                    <p className="mt-0.5 text-xs text-slate-500">
+                                                    <p className="mt-0.5 text-xs break-words text-slate-500 dark:text-slate-400">
                                                         Qism: {item.part_name}
                                                         {isOwner && item.part_number ? (
                                                             <span className="font-mono tracking-wider"> · {item.part_number}</span>
@@ -197,13 +219,13 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                 <section className="space-y-2 text-sm">
                                     {visit.workshop_note && (
                                         <p className="rounded-xl bg-slate-50 p-3 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                                            <span className="block text-xs font-medium text-slate-500">Ustaxona izohi</span>
+                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">Ustaxona izohi</span>
                                             {visit.workshop_note}
                                         </p>
                                     )}
                                     {visit.owner_note && (
                                         <p className="rounded-xl bg-slate-50 p-3 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                                            <span className="block text-xs font-medium text-slate-500">Mening izohim</span>
+                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">Mening izohim</span>
                                             {visit.owner_note}
                                         </p>
                                     )}
@@ -261,6 +283,21 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                 )}
             </AnimatePresence>
 
+            {/* Chop etishda yopiq karta ham ishlar tafsiloti bilan chiqadi. */}
+            {!open && visit.items.length > 0 && (
+                <ul className="hidden space-y-1 border-t border-slate-200 px-4 py-3 text-xs text-slate-700 print:block">
+                    {visit.items.map((item, i) => (
+                        <li key={i}>
+                            <span className="font-medium">
+                                {item.category_label} · {item.action_label}
+                            </span>
+                            {item.description ? ` — ${item.description}` : ''}
+                            {item.part_name ? ` (${item.part_name})` : ''}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
             <Lightbox images={images} index={lightbox} onChange={setLightbox} />
         </article>
     );
@@ -293,14 +330,24 @@ function StatusStrip({ visit, anomaly, openDispute }: { visit: Visit; anomaly: b
     );
 }
 
+function ItemIcon({ category }: { category: string }) {
+    const meta = categoryMeta(category);
+    const Icon = meta.icon;
+    return (
+        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-slate-100 dark:bg-slate-800" aria-hidden>
+            <Icon className={cn('size-4', meta.color)} />
+        </span>
+    );
+}
+
 function Provenance({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
     return (
-        <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-            <span className="text-slate-400" aria-hidden>
+        <div className="flex min-w-0 items-start gap-2 text-slate-600 dark:text-slate-400">
+            <span className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden>
                 {icon}
             </span>
-            <dt>{label}:</dt>
-            <dd className="font-medium text-slate-900 dark:text-slate-100">{value}</dd>
+            <dt className="shrink-0">{label}:</dt>
+            <dd className="min-w-0 font-medium break-words text-slate-900 dark:text-slate-100">{value}</dd>
         </div>
     );
 }
