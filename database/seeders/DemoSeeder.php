@@ -227,10 +227,8 @@ final class DemoSeeder extends Seeder
         Ownership::create([
             'vehicle_id' => $byd->id,
             'user_id' => $buyer->id,
-            'status' => OwnershipStatus::Active,
+            'status' => OwnershipStatus::PendingVerification,
             'started_at' => Carbon::parse('2024-07-01 12:00'),
-            'verified_by' => $moderator->id,
-            'verified_at' => Carbon::parse('2024-07-03 09:15'),
         ]);
 
         // Egasi Turbo Servis'ga 24 soatlik ko'rish ruxsatini bergan (kod ishlatilgan).

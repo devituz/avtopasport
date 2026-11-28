@@ -347,7 +347,10 @@ function OwnershipBanner({ ownership, canUpload, onUpload }: { ownership: Vehicl
 }
 
 const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+// Backend (SafeUpload) bilan bir xil ro'yxat. HEIC yo'q: `accept` aniq turlar bilan berilganda iOS suratni o'zi JPEG'ga aylantiradi.
+const DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const DOCUMENT_IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
+const DOCUMENT_ACCEPT = `${DOCUMENT_IMAGE_ACCEPT},application/pdf`;
 
 function formatFileSize(bytes: number): string {
     return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -383,8 +386,8 @@ function OwnershipDocumentSheet({ open, onClose, vehicle }: { open: boolean; onC
         const chosen = e.target.files?.[0] ?? null;
         e.target.value = ''; // o'sha faylni qayta tanlash mumkin bo'lsin
         if (!chosen) return;
-        if (chosen.type && !DOCUMENT_TYPES.includes(chosen.type) && !chosen.type.startsWith('image/')) {
-            setError('Faqat surat (JPG, PNG, WEBP, HEIC) yoki PDF yuklash mumkin.');
+        if (chosen.type && !DOCUMENT_TYPES.includes(chosen.type)) {
+            setError('Faqat surat (JPG, PNG, WEBP) yoki PDF yuklash mumkin.');
             return;
         }
         if (chosen.size > DOCUMENT_MAX_BYTES) {
@@ -434,8 +437,8 @@ function OwnershipDocumentSheet({ open, onClose, vehicle }: { open: boolean; onC
             description="Texnik pasportning old tomoni: VIN va egasining ismi aniq o‘qilsin. Hujjatni faqat moderator ko‘radi — ustaxona va xaridorga ko‘rinmaydi."
         >
             <form onSubmit={submit} className="space-y-4" noValidate>
-                <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
-                <input ref={galleryRef} type="file" accept="image/*,application/pdf" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+                <input ref={cameraRef} type="file" accept={DOCUMENT_IMAGE_ACCEPT} capture="environment" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+                <input ref={galleryRef} type="file" accept={DOCUMENT_ACCEPT} onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
 
                 {file ? (
                     <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-slate-700">
@@ -492,7 +495,7 @@ function OwnershipDocumentSheet({ open, onClose, vehicle }: { open: boolean; onC
                     </p>
                 )}
 
-                <p className="text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WEBP, HEIC yoki PDF · 10 MB gacha.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WEBP yoki PDF · 10 MB gacha.</p>
 
                 <Button type="submit" size="lg" className="w-full" disabled={!file || busy} icon={<FileUp className="size-4" />}>
                     {busy ? 'Yuborilmoqda…' : 'Moderatorga yuborish'}
@@ -947,8 +950,12 @@ function TransferSheet({
     const form = useForm({ phone: '' });
     const [confirming, setConfirming] = useState(false);
 
+    const phoneReady = form.data.phone.length === 13;
+
+    // Tugma ham, maydondagi Enter ham shu yerga keladi: birinchi marta — "tekshirish" bosqichi, ikkinchisida yuboriladi.
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        if (form.processing || !phoneReady) return;
         if (!confirming) {
             setConfirming(true);
             return;
@@ -989,9 +996,10 @@ function TransferSheet({
                             form.setData('phone', phone);
                         }}
                         error={form.errors.phone}
+                        enterKeyHint={confirming ? 'send' : 'next'}
                     />
                     {confirming && (
-                        <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                        <p role="status" className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
                             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                             <span>
                                 Raqamni tekshiring: <span className="font-mono font-semibold whitespace-nowrap tabular-nums">{formatPhone(form.data.phone)}</span>.
@@ -1004,7 +1012,7 @@ function TransferSheet({
                         size="lg"
                         variant={confirming ? 'danger' : 'primary'}
                         className="w-full"
-                        disabled={form.processing || form.data.phone.length !== 13}
+                        disabled={form.processing || !phoneReady}
                         icon={<ArrowRightLeft className="size-4" />}
                     >
                         {form.processing ? 'Yuborilmoqda…' : confirming ? 'Ha, taklif yuborish' : 'Davom etish'}

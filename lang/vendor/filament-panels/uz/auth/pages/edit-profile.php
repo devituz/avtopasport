@@ -46,7 +46,7 @@ return [
     ],
     'actions' => [
         'cancel' => [
-            'label' => 'Qaytish',
+            'label' => 'Bekor qilish',
         ],
     ],
 ];

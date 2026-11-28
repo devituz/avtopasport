@@ -10,21 +10,13 @@ use App\Exceptions\DomainException;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
-    // Storage::fake() bind-mount (macOS virtiofs) ustida bir xil nomli katalogni qayta yaratishda beqaror —
-    // har test uchun konteyner /tmp ichida alohida ildiz.
-    $this->diskRoot = sys_get_temp_dir().'/ap-ownership-'.bin2hex(random_bytes(6));
-    Storage::set(UploadOwnershipDocument::DISK, Storage::build(['driver' => 'local', 'root' => $this->diskRoot, 'throw' => false]));
+    // `evidence` diski tests/Pest.php da har test uchun /tmp ostidagi alohida ildizga yo'naltirilgan.
     ['vehicle' => $this->vehicle, 'owner' => $this->owner, 'ownership' => $this->ownership]
         = makeOwnedVehicle(status: OwnershipStatus::PendingVerification);
-});
-
-afterEach(function (): void {
-    File::deleteDirectory($this->diskRoot);
 });
 
 it('egasi texpasport suratini yuklaydi: fayl private diskda, yo\'l saqlanadi, audit yoziladi', function (): void {

@@ -9,6 +9,8 @@ make fresh          # yoki: php artisan migrate:fresh --seed
 ```
 
 - Konsolda chiqqan **xaridor havolasini** (`Share link (Cobalt, 7 kun): .../s/...`) nusxalab qo'ying — zaxira sifatida.
+- Manzillar standart port bilan yozilgan: `http://localhost:8000`. Port band bo'lsa `.env` da `APP_PORT` va `APP_URL` ni
+  birga o'zgartiring (masalan `8770` → `http://localhost:8770`) va quyidagi yo'llarni shu portda oching.
 - Hammaning paroli: `password`. Akkauntlar jadvali — [README](../README.md#demo-akkauntlar).
 - Bir vaqtda bir nechta rol kerak bo'ladi, shuning uchun **3 ta alohida brauzer oynasi** oching (sessiyalar aralashmasin):
 
@@ -119,7 +121,9 @@ Demo uchun yangi VIN (check digit to'g'ri): **`XWBJF69V6PA700001`**. Probeg va s
 **Terminalda (isbot):**
 
 ```sh
-php artisan test --filter=VisitImmutabilityTest     # docker'da: make sh, keyin shu buyruq
+php artisan test --filter=VisitImmutabilityTest     # lokal PHP
+# docker'da (APP_ENV=testing shart — usiz CSRF 419; baza SQLite :memory:, dev bazaga tegmaydi):
+docker compose exec -e APP_ENV=testing app php artisan test --filter=VisitImmutabilityTest
 ```
 
 Test super admin nomidan ham tahrir urinishini qiladi va rad etilishini tekshiradi. Postgres'da qo'shimcha himoya —
@@ -141,11 +145,15 @@ grant, havola, bekor qilish) audit jurnaliga yozilgan. `/admin` → **Audit jurn
 | Nima | Kim | Qayerda |
 |---|---|---|
 | Nizo | Cobalt egasi `+998900000030` → 05.10.2026 shinalar tashrifi ochiq nizo bilan; moderator `+998900000002` → `/admin` → Nizolar → hal qilish | `/garage`, `/admin` |
+| Egalikni tasdiqlash (texpasport) | Seed'dagi **BYD Song Plus** — "egalik tasdiqlanmagan" namunasi (`pending_verification`). Malika `+998900000031` → `/garage` → BYD → sariq banner **"Egalik tasdiqlanmagan — texpasport suratini yuklang"** → surat (JPG/PNG/WEBP) yoki PDF, ≤ 10 MB → **Moderatorga yuborish** → banner "Hujjat yuborilgan, moderator tekshirmoqda". Moderator `+998900000002` → `/admin` → **Egaliklar** → BYD yozuvi → **Hujjatni ochish** → tasdiqlash. Malika sahifani yangilaydi: mashina "Tasdiqlangan". Hujjatni faqat moderator ko'radi | `/garage`, `/admin` |
 | Egalikni topshirish | Malika `+998900000031` `/garage` da Cobalt uchun kutilayotgan taklifni **qabul qiladi** → eski egasining havola va grant'lari bekor bo'ladi | `/garage` |
 | QR landing | Mashina sahifasi → mashina QR kodi → `/v/{id}`: faqat marka/model va "egasidan havola so'rang" | mehmon |
 | Admin dashboard | Super admin → statistikalar, ochiq nizolar widget'i | `/admin` |
 
 ## Ehtiyot choralari
+
+- BYD Song Plus seed'da ataylab **tasdiqlanmagan egalik** bilan turadi (texpasport yuklanmagan) — bu xato emas, yuqoridagi
+  "Egalikni tasdiqlash" qadamining boshlang'ich holati. Tarix va barcha amallar tasdiqsiz ham ishlaydi.
 
 - Grant kodi 10 daqiqa amal qiladi — 3-qadamni kod olingandan keyin darhol bajaring; muddati o'tsa, ega yangi kod oladi.
 - Kirish 5 ta xato urinishdan keyin 1 daqiqaga bloklanadi; ro'yxatdan o'tish IP uchun 10/soat. Mashq paytida shuni hisobga oling.

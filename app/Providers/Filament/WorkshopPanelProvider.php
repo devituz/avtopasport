@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\InitialsAvatarProvider;
 use App\Filament\Workshop\Pages\Auth\Login;
 use App\Filament\Workshop\Pages\Dashboard;
 use App\Filament\Workshop\Tenancy\EditWorkshopProfile;
@@ -42,6 +43,7 @@ final class WorkshopPanelProvider extends PanelProvider
                 'info' => Color::Sky,
                 'success' => Color::Emerald,
             ])
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->font('Inter')
             ->spa()
             ->darkMode()

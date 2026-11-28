@@ -39,6 +39,10 @@ Boshqa buyruqlar: `make help`, `make down`, `make sh`, `make migrate`, `make tes
 | http://localhost:8025 | Mailpit (SMTP `1025`) |
 | `localhost:5432` | PostgreSQL (`avtopasport` / `secret`) |
 
+> **Port.** Standart web porti — **8000**. U band bo'lsa, `.env` da `APP_PORT` **va** `APP_URL` ni birga o'zgartiring
+> (masalan `APP_PORT=8770`, `APP_URL=http://localhost:8770`), keyin `make up`. Faqat bittasi o'zgarsa, havolalar
+> (xaridor havolasi, QR, signed URL) noto'g'ri portga qaraydi. Ushbu hujjatdagi `localhost:8000` o'rniga o'z portingizni qo'ying.
+
 MinIO dev muhitda **yo'q**: dalil fayllari lokal private diskda saqlanadi (`EVIDENCE_DISK=local`). S3 keyingi bosqich
 (`EVIDENCE_DISK=s3`, `AWS_*` o'zgaruvchilari `.env.docker.example` da izohda turibdi).
 
@@ -68,7 +72,7 @@ Hammasining paroli `password`. `DemoSeeder` faqat `APP_ENV` = `local`, `testing`
 | `+998900000020` | Otabek Yusupov | "Avto Usta Pro" admini | `/workshop/avto-usta-pro` |
 | `+998900000021` | Rustam Qodirov | "Avto Usta Pro" ustasi | `/workshop/avto-usta-pro` |
 | `+998900000030` | Aziz Nematov | Chevrolet Cobalt egasi | `/garage` |
-| `+998900000031` | Malika Saidova | BYD Song Plus egasi, Cobalt uchun topshirish taklifini oluvchi | `/garage` |
+| `+998900000031` | Malika Saidova | BYD Song Plus egasi (egalik hali tasdiqlanmagan), Cobalt uchun topshirish taklifini oluvchi | `/garage` |
 
 Demo mashinalar:
 
@@ -76,7 +80,7 @@ Demo mashinalar:
 |---|---|---|
 | Chevrolet Cobalt 2019, `01A123BC` | `XWBJA69V9KA123456` | `verified`, egasi Aziz. 6 ta tashrif: bittasi probeg anomaliyasi bilan, bittasi kech kiritilgan, bittasi ochiq nizo bilan (`disputed`). Aktiv xaridor havolasi (7 kun) va Malikaga topshirish taklifi bor |
 | Chevrolet Gentra 2021, `10B456CA` | `XWBJF69V0MA654321` | `unclaimed` (egasiz), "Avto Usta Pro"da 2 ta tasdiqlangan tashrif |
-| BYD Song Plus 2024, `01Z777ZZ` | `LGXCE4CB3R0123457` | `claimed`, egasi Malika. "Turbo Servis"da 1 ta `draft` tashrif, Turbo Servis'ga ishlatilgan grant |
+| BYD Song Plus 2024, `01Z777ZZ` | `LGXCE4CB3R0123457` | `claimed`, egasi Malika — **egalik tasdiqlanmagan** (`pending_verification`): texpasport yuklash → moderator tasdiqlaydi namunasi. "Turbo Servis"da 1 ta `draft` tashrif, Turbo Servis'ga ishlatilgan grant |
 
 ## Loyiha tuzilmasi
 
@@ -104,7 +108,8 @@ Batafsil: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Testlar
 
 ```sh
-make test                         # docker ichida
+make test                         # docker ichida, SQLite :memory:
+make test-pg                      # docker ichida, PostgreSQL (CI bilan bir xil; alohida avtopasport_test bazasi)
 php artisan test                  # lokal (SQLite in-memory)
 php artisan test --filter=VisitImmutabilityTest
 vendor/bin/phpstan analyse        # larastan level 5
@@ -112,6 +117,19 @@ vendor/bin/pint --test
 npx tsc --noEmit && npm run build
 php artisan audit:verify          # audit jurnali hash zanjiri
 ```
+
+> **Diqqat — konteynerda testni qo'lda ishga tushirsangiz `-e APP_ENV=testing` shart.** Konteynerda `APP_ENV=local` real
+> muhit o'zgaruvchisi bo'lib, `phpunit.xml` uni bosib o'tmaydi (CSRF 419 xatolari). PostgreSQL'da esa `DB_DATABASE=avtopasport_test`
+> ham bering — aks holda testlar (`RefreshDatabase`) **dev bazani tozalaydi**:
+>
+> ```sh
+> docker compose exec -e APP_ENV=testing app ./vendor/bin/pest
+> docker compose exec -e APP_ENV=testing -e DB_CONNECTION=pgsql -e DB_DATABASE=avtopasport_test app ./vendor/bin/pest
+> ```
+>
+> `make test` / `make test-pg` buni o'zi qiladi. Testlar dalil fayllarini loyihaning `storage/app/private/evidence` katalogiga
+> yozmaydi — `evidence` diski har test uchun `/tmp` ostidagi vaqtinchalik ildizga yo'naltiriladi (`tests/Pest.php`).
+
 
 Majburiy to'plam (ARCHITECTURE §12): VinValidator, PlateMasker, OdometerGuard, TrustScore, VisitStateMachine, VisitImmutability,
 OwnershipUnique, TransferFlow, GrantAccess, ShareLink, AuditChain, PolicyMatrix, hamda SecurityHardening va sahifa smoke testlari.

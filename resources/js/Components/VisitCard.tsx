@@ -113,10 +113,13 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                     >
                                         <Icon className={cn('size-3.5 shrink-0', meta.color)} aria-hidden />
                                         <span className="sr-only">{chip.category_label}: </span>
-                                        <span className="min-w-0 truncate">
-                                            {chip.title}
-                                            {chip.action && <span className="font-normal text-slate-500 dark:text-slate-400"> · {chip.action}</span>}
-                                        </span>
+                                        {/* Qirqilish ustuvorligi qism nomida: nom to'liq sig'masa harakat matni yashirinadi (tor ekranda). */}
+                                        <span className="min-w-0 truncate">{chip.title}</span>
+                                        {chip.action && (
+                                            <span className="hidden shrink-0 font-normal whitespace-nowrap text-slate-500 sm:inline dark:text-slate-400">
+                                                · {chip.action}
+                                            </span>
+                                        )}
                                         {chip.count > 1 && (
                                             <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400" aria-label={`${chip.count} marta`}>
                                                 ×{chip.count}

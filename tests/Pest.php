@@ -17,6 +17,8 @@ use App\Models\Workshop;
 use App\Models\WorkshopMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /*
@@ -32,7 +34,60 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function (): void {
+        isolateEvidenceDisk();
+    })
+    ->afterEach(function (): void {
+        cleanupEvidenceDisk();
+    })
     ->in('Feature', 'Unit/Db');
+
+/*
+|--------------------------------------------------------------------------
+| Dalillar diskini izolyatsiya qilish
+|--------------------------------------------------------------------------
+|
+| `evidence` diski (tashrif dalillari + texpasport hujjatlari) har test uchun konteynerning /tmp ostidagi
+| alohida ildizga yo'naltiriladi — testlar loyihaning storage/app/private/evidence katalogiga hech narsa
+| yozmaydi. Storage::fake() ishlatilmaydi: u storage/framework/testing ostiga (bind-mount, macOS virtiofs)
+| yozadi va bir xil nomli katalogni qayta yaratishda beqaror.
+|
+*/
+
+function isolateEvidenceDisk(): string
+{
+    $root = sys_get_temp_dir().'/ap-evidence-'.bin2hex(random_bytes(8));
+
+    Storage::set('evidence', Storage::build([
+        'driver' => 'local',
+        'root' => $root,
+        'visibility' => 'private',
+        'serve' => false,
+        'throw' => true,
+        'report' => false,
+    ]));
+
+    $GLOBALS['__ap_evidence_root'] = $root;
+
+    return $root;
+}
+
+function cleanupEvidenceDisk(): void
+{
+    $root = $GLOBALS['__ap_evidence_root'] ?? null;
+    unset($GLOBALS['__ap_evidence_root']);
+
+    if (is_string($root) && str_starts_with($root, sys_get_temp_dir().'/ap-evidence-')) {
+        File::deleteDirectory($root);
+    }
+
+    // Livewire fayl yuklash testlari vaqtinchalik fayllarni shu soxta diskka yozadi (validatsiyadan o'tmaganlari qoladi).
+    $livewireTmp = storage_path('framework/testing/disks/tmp-for-tests');
+
+    if (is_dir($livewireTmp)) {
+        File::deleteDirectory($livewireTmp);
+    }
+}
 
 /*
 |--------------------------------------------------------------------------

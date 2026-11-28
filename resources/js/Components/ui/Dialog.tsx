@@ -27,12 +27,19 @@ export function Dialog({
 }) {
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
+    // onClose ko'pincha inline funksiya (har renderda yangi). Effekt unga bog'lansa, oyna ichidagi har bir
+    // holat o'zgarishida (masalan har bosilgan klavishda) fokus maydondan panelga qaytib ketadi — natijada
+    // yozish uziladi va Enter formani yubormaydi. Shuning uchun oxirgi onClose ref'da saqlanadi.
+    const onCloseRef = useRef(onClose);
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    });
 
     useEffect(() => {
         if (!open) return;
         const previous = document.activeElement as HTMLElement | null;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape') onCloseRef.current();
         };
         document.addEventListener('keydown', onKey);
         const overflow = document.body.style.overflow;
@@ -43,7 +50,7 @@ export function Dialog({
             document.body.style.overflow = overflow;
             previous?.focus?.();
         };
-    }, [open, onClose]);
+    }, [open]);
 
     const sheet = variant === 'sheet';
 

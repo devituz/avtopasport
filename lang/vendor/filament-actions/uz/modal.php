@@ -4,7 +4,7 @@ return [
     'confirmation' => 'Ushbu amalni bajarishga ishonchingiz komilmi?',
     'actions' => [
         'cancel' => [
-            'label' => 'Qaytarish',
+            'label' => 'Bekor qilish',
         ],
         'confirm' => [
             'label' => 'Tasdiqlash',
