@@ -251,6 +251,10 @@ export interface OutgoingTransfer {
     public_id: string;
     to_phone: string;
     expires_at: string | null;
+    /** false — taklif paytida qabul qiluvchi ro'yxatdan o'tmagan edi (taklif unga bog'lanmagan). */
+    recipient_linked: boolean;
+    /** Shu telefon bilan foydalanuvchi hozir mavjudmi. */
+    recipient_registered: boolean;
 }
 
 export interface VinConflict {

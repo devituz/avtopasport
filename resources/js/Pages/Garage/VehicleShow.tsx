@@ -176,7 +176,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                 />
             </div>
 
-            {outgoingTransfer && <OutgoingTransferCard transfer={outgoingTransfer} />}
+            {outgoingTransfer && <OutgoingTransferCard transfer={outgoingTransfer} vehicle={vehicle} />}
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
                 <div className="min-w-0 space-y-6">
@@ -307,6 +307,16 @@ function OwnershipBanner({ ownership, canUpload, onUpload }: { ownership: Vehicl
                     <p className="mt-0.5 text-slate-600 dark:text-slate-400">
                         Tasdiqlangach mashina “Tasdiqlangan” belgisini oladi. Tarix va barcha amallar hozirdan ishlaydi.
                     </p>
+                    {canUpload && (
+                        <button
+                            type="button"
+                            onClick={onUpload}
+                            className="mt-1.5 inline-flex items-center gap-1.5 rounded font-medium text-sky-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 dark:text-sky-300"
+                        >
+                            <FileUp className="size-4" aria-hidden />
+                            Boshqa surat yuklash
+                        </button>
+                    )}
                 </div>
             </Card>
         );
@@ -514,33 +524,70 @@ function TimelineSkeleton() {
     );
 }
 
-function OutgoingTransferCard({ transfer }: { transfer: OutgoingTransfer }) {
-    const [busy, setBusy] = useState(false);
+function OutgoingTransferCard({ transfer, vehicle }: { transfer: OutgoingTransfer; vehicle: VehicleDetail }) {
+    const [busy, setBusy] = useState<'cancel' | 'refresh' | null>(null);
+
+    // Qabul qiluvchi taklifga bog'lanmagan: u ro'yxatdan o'tgach egasi shu telefon bilan taklifni yangilaydi.
+    const unlinked = !transfer.recipient_linked;
+    const ready = unlinked && transfer.recipient_registered;
+
+    const refresh = () =>
+        router.post(
+            route('transfers.store', vehicle.public_id),
+            { phone: transfer.to_phone },
+            { preserveScroll: true, onStart: () => setBusy('refresh'), onFinish: () => setBusy(null) },
+        );
+
+    const cancel = () =>
+        router.post(
+            route('transfers.cancel', transfer.public_id),
+            {},
+            { preserveScroll: true, preserveState: true, onStart: () => setBusy('cancel'), onFinish: () => setBusy(null) },
+        );
 
     return (
-        <Card className="mt-4 flex flex-col gap-3 p-4 ring-amber-300/70 sm:flex-row sm:items-center sm:justify-between dark:ring-amber-500/30">
-            <div className="flex items-center gap-3">
+        <Card
+            role="status"
+            className={cn(
+                'mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between',
+                ready ? 'bg-amber-50 ring-2 ring-amber-400 dark:bg-amber-500/10 dark:ring-amber-500/60' : 'ring-amber-300/70 dark:ring-amber-500/30',
+            )}
+        >
+            <div className="flex min-w-0 items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                    <ArrowRightLeft className="size-5" />
+                    <ArrowRightLeft className="size-5" aria-hidden />
                 </span>
-                <div className="text-sm">
+                <div className="min-w-0 text-sm">
                     <div className="font-semibold text-slate-900 dark:text-white">Topshirish taklifi kutilmoqda</div>
                     <div className="text-slate-600 dark:text-slate-400">
                         <span className="font-mono tabular-nums">{formatPhone(transfer.to_phone)}</span>
                         {transfer.expires_at && <> · {formatDate(transfer.expires_at)} gacha</>}
                     </div>
+                    {ready && (
+                        <p className="mt-1 font-medium text-amber-800 dark:text-amber-200">Qabul qiluvchi ro‘yxatdan o‘tdi — taklifni yangilang</p>
+                    )}
+                    {unlinked && !ready && (
+                        <p className="mt-1 text-slate-500 dark:text-slate-400">
+                            Bu raqam hali ro‘yxatdan o‘tmagan. U ro‘yxatdan o‘tgach, taklifni yangilang.
+                        </p>
+                    )}
                 </div>
             </div>
-            <Button
-                variant="secondary"
-                disabled={busy}
-                icon={<X className="size-4" />}
-                onClick={() =>
-                    router.post(route('transfers.cancel', transfer.public_id), {}, { preserveScroll: true, preserveState: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })
-                }
-            >
-                {busy ? 'Bekor qilinmoqda…' : 'Bekor qilish'}
-            </Button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+                {unlinked && (
+                    <Button
+                        variant={ready ? 'primary' : 'secondary'}
+                        disabled={busy !== null}
+                        icon={<RefreshCw className={cn('size-4', busy === 'refresh' && 'animate-spin')} />}
+                        onClick={refresh}
+                    >
+                        {busy === 'refresh' ? 'Yangilanmoqda…' : 'Taklifni yangilash'}
+                    </Button>
+                )}
+                <Button variant="secondary" disabled={busy !== null} icon={<X className="size-4" />} onClick={cancel}>
+                    {busy === 'cancel' ? 'Bekor qilinmoqda…' : 'Bekor qilish'}
+                </Button>
+            </div>
         </Card>
     );
 }
