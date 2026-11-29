@@ -9,7 +9,8 @@ const TRANSLIT: Record<string, number> = {
 const WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
 
 export function normalizeVin(value: string): string {
-    return value.toUpperCase().replace(/\s+/g, '').slice(0, 17);
+    // VIN'da I, O, Q bo'lmaydi (ISO 3779) — odatda 1/0 ni adashib yozish; avtomatik tuzatamiz (server ham shunday).
+    return value.toUpperCase().replace(/[\s-]+/g, '').replace(/I/g, '1').replace(/[OQ]/g, '0').slice(0, 17);
 }
 
 export function isValidVin(vin: string): boolean {

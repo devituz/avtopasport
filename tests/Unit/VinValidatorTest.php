@@ -24,6 +24,10 @@ describe('isValid', function (): void {
         '11111111111111111',
         'kichik harf bilan' => '1m8gdm9axkp042788',
         'bo\'shliq bilan' => ' 1M8 GDM9AXKP042788 ',
+        // I, O, Q VIN'da bo'lmaydi — normalize ularni 1/0 ga aylantiradi, shuning uchun bular ham qabul qilinadi.
+        'I harfi (→1)' => '1M8GDM9AIKP042788',
+        'O harfi (→0)' => '1M8GDM9AOKP042788',
+        'Q harfi (→0)' => '1M8GDM9AQKP042788',
     ]);
 
     it('noto\'g\'ri VIN ni rad etadi', function (string $vin): void {
@@ -32,9 +36,7 @@ describe('isValid', function (): void {
         'bo\'sh' => '',
         '16 belgi' => '1M8GDM9AXKP04278',
         '18 belgi' => '1M8GDM9AXKP0427888',
-        'I harfi' => '1M8GDM9AIKP042788',
-        'O harfi' => '1M8GDM9AOKP042788',
-        'Q harfi' => '1M8GDM9AQKP042788',
+        'Y harfli 16 belgi' => '1M8GDM9AYKP04278',
         'maxsus belgi' => '1M8GDM9A#KP042788',
         'kirill' => '1M8GDM9AХKP04278',
     ]);
@@ -83,4 +85,11 @@ it('demo VIN (XWB…) uchun ogohlantirish chiqmaydi, NA VIN\'da nazorat belgisi 
     expect(VinValidator::checkDigitWarning('XWBJA69V9KA123456'))->toBeFalse()
         ->and(VinValidator::checkDigitWarning('1M8GDM9AXKP042788'))->toBeFalse()
         ->and(VinValidator::checkDigitWarning('1M8GDM9A0KP042788'))->toBeTrue();
+});
+
+it('I, O, Q harflarini 1/0 ga aylantiradi (adashib yozilgan raqamlar)', function (): void {
+    expect(VinValidator::normalize('xwbja69v9ka12345o'))->toBe('XWBJA69V9KA123450')
+        ->and(VinValidator::normalize('XWBJA69V9KA1234Q6'))->toBe('XWBJA69V9KA123406')
+        ->and(VinValidator::normalize('XWBJA69V9KA12345I'))->toBe('XWBJA69V9KA123451')
+        ->and(VinValidator::isValid(VinValidator::normalize('xwbja69v9ka12345o')))->toBeTrue();
 });

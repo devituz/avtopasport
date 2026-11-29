@@ -133,7 +133,7 @@ export default function VehicleCreate({ maxYear, conflict }: { maxYear: number; 
                                             {!vinComplete && <Info className="size-3.5" />}
                                             {vinComplete && checkOk && <CircleCheck className="size-3.5" />}
                                             {vinComplete && !checkOk && <CircleAlert className="size-3.5" />}
-                                            {!vinComplete && 'Lotin harflari va raqamlar (I, O, Q ishlatilmaydi)'}
+                                            {!vinComplete && 'Lotin harflari va raqamlar (I, O, Q avtomatik 1 va 0 ga almashtiriladi)'}
                                             {vinComplete && checkOk && 'VIN formati to‘g‘ri'}
                                             {vinComplete && vinValid && !checkOk && 'Nazorat belgisi mos emas — VIN’ni qayta tekshiring (saqlash mumkin)'}
                                             {vinComplete && !vinValid && 'VIN’da ruxsat etilmagan belgi bor'}

@@ -32,7 +32,7 @@ final class RegisterVehicle
         $vin = VinValidator::normalize((string) ($data['vin'] ?? ''));
 
         if (! VinValidator::isValid($vin)) {
-            throw new DomainException("VIN noto'g'ri: 17 ta belgi, faqat lotin harflari (I, O, Q dan tashqari) va raqamlar bo'lishi kerak.");
+            throw new DomainException("VIN noto'g'ri: 17 ta belgi, faqat lotin harflari va raqamlar bo'lishi kerak.");
         }
 
         $year = (int) ($data['year'] ?? 0);

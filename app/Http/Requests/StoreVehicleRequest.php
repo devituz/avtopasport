@@ -65,7 +65,7 @@ final class StoreVehicleRequest extends FormRequest
     {
         return [
             'vin.size' => "VIN aynan 17 ta belgidan iborat bo'lishi kerak.",
-            'vin.regex' => "VIN faqat lotin harflari (I, O, Q dan tashqari) va raqamlardan iborat bo'ladi.",
+            'vin.regex' => 'VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.',
             'plate.max' => PlateNormalizer::FORMAT_MESSAGE,
         ];
     }

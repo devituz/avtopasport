@@ -339,11 +339,11 @@ if (want('find')) {
         if (!(await modalOpen()) || !e) throw new Error('rad etilmadi');
         return e.slice(0, 160);
     });
-    await b.step('yangi pasport: VIN ichida I/O/Q rad etiladi', async () => {
-        await b.fill(id('mountedActionSchema0.vin'), 'XWBJA69V9KO12345I');
+    await b.step('yangi pasport: VIN ichida ruxsat etilmagan belgi rad etiladi', async () => {
+        await b.fill(id('mountedActionSchema0.vin'), 'XWBJA69V9K#12345Y');
         await clickModal('Yaratish'); await sleep(1800);
         const e = await fieldErrors();
-        if (!(await modalOpen()) || !/I, O, Q/.test(e)) throw new Error('kutilgan xabar yo\'q: ' + e);
+        if (!(await modalOpen()) || !/lotin harflari/.test(e)) throw new Error('kutilgan xabar yo\'q: ' + e);
         return e.slice(0, 160);
     });
     await b.step('yangi pasport: yil 1979 va joriy+2 rad etiladi', async () => {

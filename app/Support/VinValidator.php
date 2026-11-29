@@ -22,7 +22,8 @@ final class VinValidator
      */
     public static function normalize(string $vin): string
     {
-        return strtoupper((string) preg_replace('/[\s\-]+/u', '', trim($vin)));
+        // VIN'da I, O, Q harflari bo'lmaydi (ISO 3779): ular deyarli doim 1/0 ni adashib yozish — tuzatamiz.
+        return strtr(strtoupper((string) preg_replace('/[\s\-]+/u', '', trim($vin))), ['I' => '1', 'O' => '0', 'Q' => '0']);
     }
 
     /**

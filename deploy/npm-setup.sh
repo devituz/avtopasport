@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Nginx Proxy Manager: autopassport.uz (+ www) → avtopasport_web:80, Let's Encrypt SSL, Force SSL, HTTP/2, HSTS.
+# Nginx Proxy Manager: autopassport.uz (+ www) → avtopasport_web:80, Let's Encrypt SSL, Force SSL, HTTP/2.
+# HSTS NPM da O'CHIQ: uni ilovaning SecurityHeaders middleware'i beradi (aks holda header ikki marta ketadi).
 # Serverda ishga tushiriladi: bash /opt/avtopasport/deploy/npm-setup.sh
 # Idempotent: domen uchun host bor bo'lsa qayta yaratmaydi, faqat SSL holatini tekshiradi. Boshqa host'larga tegmaydi.
 # Parol ishlatilmaydi: NPM'ning o'z kaliti bilan 20 daqiqalik admin token chiqariladi (0600 faylda, oxirida o'chiriladi).
@@ -76,7 +77,7 @@ fi
 
 # 3) Host'ga sertifikat + Force SSL + HTTP/2 + HSTS
 req PUT "/nginx/proxy-hosts/$ID" "$(cat <<JSON
-{"certificate_id":$CERT,"ssl_forced":true,"http2_support":true,"hsts_enabled":true,"hsts_subdomains":false}
+{"certificate_id":$CERT,"ssl_forced":true,"http2_support":true,"hsts_enabled":false,"hsts_subdomains":false}
 JSON
 )" >/dev/null
 echo "==> tayyor: https://$DOMAIN (host id=$ID, cert id=$CERT)"

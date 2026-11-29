@@ -24,6 +24,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -261,9 +262,14 @@ final class FindVehicle extends Page
                     TextInput::make('vin')
                         ->label('VIN')
                         ->required()
-                        ->length(17)
-                        ->regex('/^[A-HJ-NPR-Z0-9]{17}$/i')
-                        ->validationMessages(['regex' => 'VIN: 17 belgi, I, O, Q harflarisiz.'])
+                        // I/O/Q → 1/0, bo'shliq va tire olib tashlanadi (garaj formasi bilan bir xil qoida).
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(static fn (?string $state, Set $set) => $set('vin', VinValidator::normalize((string) $state)))
+                        ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                            if (! VinValidator::isValid((string) $value)) {
+                                $fail('VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.');
+                            }
+                        })
                         // Band VIN — umumiy "Amal bajarilmadi" emas, maydon ostida aniq xabar (FR-2.2, ARCHITECTURE §14.4).
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             $vin = VinValidator::normalize((string) $value);

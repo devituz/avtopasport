@@ -327,12 +327,12 @@ if (on(3)) {
         return e;
     });
     await b.step('3.3 VIN ichida I harfi → jonli ogohlantirish + server xatosi', async () => {
-        await addVehicleForm({ vin: 'JTDBR32E7I0123456' });
+        await addVehicleForm({ vin: 'JTDBR32E7#0123456' });
         const live = await b.text();
         if (!live.includes('VIN’da ruxsat etilmagan belgi bor')) throw new Error('jonli ogohlantirish yo\'q');
         await submit();
         const e = await errL('VIN kodi');
-        if (!/I, O, Q/.test(e)) throw new Error(e);
+        if (!/lotin harflari/.test(e)) throw new Error(e);
         return e;
     });
     await b.step('3.4 band VIN (Cobalt) → "band" xabari, claim tugmasi YO\'Q', async () => {

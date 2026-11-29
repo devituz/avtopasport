@@ -91,3 +91,13 @@ html.dark {
         background: #fff;
     }
 }
+
+/* Landing: to'liq ekran kengligidagi foto bloklar (PublicShell'ning max-w konteyneridan chiqadi).
+   100vw klassik scrollbar bilan bir necha px kengroq — body'da gorizontal toshishni kesamiz (clip sticky header'ni buzmaydi). */
+.bleed {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+}
+body:has(.bleed) {
+    overflow-x: clip;
+}

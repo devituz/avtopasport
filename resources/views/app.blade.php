@@ -11,6 +11,12 @@
         <link rel="icon" type="image/svg+xml" href="/icon.svg">
         <link rel="apple-touch-icon" href="/icon.svg">
 
+        @if (($page['component'] ?? null) === 'Home')
+            {{-- Landing LCP rasmi (hero) — JS yuklanishini kutmasdan. Variantlar Components/landing/Photo.tsx bilan bir xil. --}}
+            <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesizes="100vw"
+                imagesrcset="/images/landing/hero-workshop-640.avif 640w, /images/landing/hero-workshop-1280.avif 1280w, /images/landing/hero-workshop-1920.avif 1920w, /images/landing/hero-workshop-2560.avif 2560w">
+        @endif
+
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
 
