@@ -20,8 +20,11 @@ set +a
 export TAG
 
 echo "==> image: $IMAGE"
-docker pull "$IMAGE" >/dev/null
-docker pull "${WEB_IMAGE_REPO:-ghcr.io/devituz/avtopasport-web}:${TAG}" >/dev/null
+# SKIP_PULL=1 — image'lar serverning o'zida qurilgan (scripts/build-on-server.sh), registry'dan tortilmaydi.
+if [ "${SKIP_PULL:-0}" != "1" ]; then
+  docker pull "$IMAGE" >/dev/null
+  docker pull "${WEB_IMAGE_REPO:-ghcr.io/devituz/avtopasport-web}:${TAG}" >/dev/null
+fi
 
 stack_deploy() {
   docker stack deploy -c stack.yml --with-registry-auth --prune "$STACK"
