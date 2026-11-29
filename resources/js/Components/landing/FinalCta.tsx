@@ -6,7 +6,7 @@ import { Photo } from './Photo';
 import { PHOTOS } from './photos';
 import { reveal } from './sample';
 
-/** Yakuniy chaqiriq (Toshkent ko'chasi fonda) + halollik ogohlantirishi + suratlar mualliflari. */
+/** Yakuniy chaqiriq (Toshkent ko'chasi fonda) + halollik ogohlantirishi. Suratlar mualliflari: public/images/landing/CREDITS.md. */
 export function FinalCta({ garage, workshop }: { garage: string; workshop: string }) {
     return (
         <>
@@ -41,20 +41,6 @@ export function FinalCta({ garage, workshop }: { garage: string; workshop: strin
 
             <div className="pt-10 pb-0">
                 <Disclaimer />
-                <details className="group mt-6 text-sm text-slate-500 dark:text-slate-400">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-1 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:text-slate-200">
-                        Suratlar: Unsplash · mualliflar
-                    </summary>
-                    <ul className="mt-2 grid gap-x-6 gap-y-1 px-1 sm:grid-cols-2 lg:grid-cols-4">
-                        {Object.values(PHOTOS).map((p) => (
-                            <li key={p.name}>
-                                <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                                    {p.author}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </details>
             </div>
         </>
     );
