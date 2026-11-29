@@ -7,6 +7,7 @@ namespace App\Filament\Workshop\Tenancy;
 use App\Actions\Workshops\CreateWorkshop;
 use App\Filament\Workshop\Support\DomainGuard;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Tenancy\RegisterTenant;
 use Filament\Schemas\Schema;
@@ -26,6 +27,24 @@ final class RegisterWorkshop extends RegisterTenant
     public function form(Schema $schema): Schema
     {
         return $schema->components(WorkshopForm::components());
+    }
+
+    /**
+     * Ro'yxatdan o'tish sahifasidan chiqish yo'li ham bo'lsin (telefonda brauzer "orqaga"si har doim ko'rinmaydi).
+     *
+     * @return array<Action>
+     */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getRegisterFormAction(),
+            Action::make('back')
+                ->label(__('Garajga qaytish'))
+                ->icon('heroicon-o-arrow-left')
+                ->color('gray')
+                ->outlined()
+                ->url(route('garage')),
+        ];
     }
 
     /**

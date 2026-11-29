@@ -11,6 +11,7 @@ use App\Filament\Workshop\Tenancy\EditWorkshopProfile;
 use App\Filament\Workshop\Tenancy\RegisterWorkshop;
 use App\Http\Middleware\SetLocale;
 use App\Models\Workshop;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -52,6 +53,8 @@ final class WorkshopPanelProvider extends PanelProvider
             ->spa()
             ->darkMode()
             ->sidebarCollapsibleOnDesktop()
+            // Guruh sarlavhasi va strelka bir xil ishlasin: guruhlar doim ochiq (bo'limlar kam).
+            ->collapsibleNavigationGroups(false)
             ->maxContentWidth(Width::SevenExtraLarge)
             ->globalSearch()
             ->databaseNotifications()
@@ -59,6 +62,8 @@ final class WorkshopPanelProvider extends PanelProvider
             ->unsavedChangesAlerts()
             ->tenant(Workshop::class, slugAttribute: 'slug')
             ->tenantRegistration(RegisterWorkshop::class)
+            // Ustaxona ichida turganda bu tugma "yana bitta ustaxona" degani — nomi shuni aniq aytsin.
+            ->tenantMenuItems(['register' => static fn (Action $action): Action => $action->label(__('Yangi ustaxona qo‘shish'))])
             ->tenantProfile(EditWorkshopProfile::class)
             ->searchableTenantMenu()
             // FR-4.2/4.3: ustaxona holati (pending/suspended/blocked) har sahifada ko'rinsin.

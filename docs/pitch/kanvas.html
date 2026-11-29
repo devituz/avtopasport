@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>AvtoPasport — Biznes-model kanvasi</title>
+<style>
+@font-face { font-family: Inter; src: url(../../resources/og/Inter-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Inter; src: url(../../resources/og/Inter-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Inter; src: url(../../resources/og/Inter-Bold.ttf); font-weight: 700; }
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --g: #059669; --gl: #ecfdf5; --ink: #0f172a; --mut: #475569; --line: #e2e8f0; --amber: #b45309; }
+body { font-family: Inter, sans-serif; color: var(--ink); font-size: 8.6pt; line-height: 1.38; }
+.page { width: 297mm; height: 210mm; padding: 9mm 10mm 8mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 5mm; }
+header svg { width: 30px; height: 30px; }
+header h1 { font-size: 15pt; font-weight: 700; letter-spacing: -.2px; }
+header .sub { color: var(--mut); font-size: 9pt; }
+header .right { margin-left: auto; text-align: right; color: var(--mut); font-size: 8pt; }
+header .right b { color: var(--g); font-size: 9pt; }
+h2 { font-size: 8.4pt; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--g); margin-bottom: 4px; display: flex; gap: 6px; align-items: baseline; }
+h2 .n { color: #94a3b8; font-weight: 600; }
+h3 { font-size: 11pt; font-weight: 700; margin-bottom: 6px; }
+ul { list-style: none; }
+li { padding-left: 10px; position: relative; margin-bottom: 3px; }
+li::before { content: ""; position: absolute; left: 0; top: .55em; width: 4px; height: 4px; border-radius: 50%; background: var(--g); }
+b { font-weight: 600; }
+.mut { color: var(--mut); }
+.tag { display: inline-block; font-size: 6.8pt; font-weight: 600; padding: 0 4px; border-radius: 3px; vertical-align: 1px; }
+.ok { background: var(--gl); color: #047857; }
+.plan { background: #fef3c7; color: var(--amber); }
+.box { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+/* 9 blokli kanvas */
+.bmc { flex: 1; display: grid; gap: 5px; grid-template-columns: repeat(10, 1fr); grid-template-rows: 1fr 1fr .78fr; }
+.kp { grid-column: 1 / 3; grid-row: 1 / 3; }
+.ka { grid-column: 3 / 5; grid-row: 1; }
+.kr { grid-column: 3 / 5; grid-row: 2; }
+.vp { grid-column: 5 / 7; grid-row: 1 / 3; background: var(--gl); border-color: #a7f3d0; }
+.cr { grid-column: 7 / 9; grid-row: 1; }
+.ch { grid-column: 7 / 9; grid-row: 2; }
+.cs { grid-column: 9 / 11; grid-row: 1 / 3; }
+.cost { grid-column: 1 / 6; grid-row: 3; }
+.rev { grid-column: 6 / 11; grid-row: 3; border: 2px solid var(--g); }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 5px; }
+.stat { background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 9px; }
+.stat .v { font-size: 13pt; font-weight: 700; color: #6ee7b7; }
+.stat .l { font-size: 7.4pt; color: #cbd5e1; }
+.stat sup { font-size: 6pt; color: #94a3b8; }
+footer { margin-top: 4mm; display: flex; justify-content: space-between; color: #94a3b8; font-size: 7pt; }
+/* 2- va 3-sahifa */
+.cols { display: grid; gap: 6mm; flex: 1; }
+.c2 { grid-template-columns: 1.05fr 1fr; }
+.c3 { grid-template-columns: 1fr 1fr 1fr; }
+table { width: 100%; border-collapse: collapse; font-size: 8.3pt; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 7.2pt; text-transform: uppercase; letter-spacing: .4px; color: var(--mut); font-weight: 600; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.tot td { font-weight: 700; border-bottom: 2px solid var(--ink); }
+.price { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
+.tier { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+.tier.hi { border: 2px solid var(--g); }
+.tier .who { font-size: 7.2pt; color: var(--mut); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
+.tier .p { font-size: 14pt; font-weight: 700; margin: 1px 0 3px; }
+.tier .p small { font-size: 8pt; color: var(--mut); font-weight: 400; }
+.note { font-size: 7.4pt; color: var(--mut); margin-top: 4px; }
+.sec { margin-bottom: 6px; }
+.src li { font-size: 7pt; color: var(--mut); margin-bottom: 1.5px; word-break: break-all; }
+.src li::before { background: #cbd5e1; }
+.flow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 2px 0 4px; }
+.flow span { background: var(--gl); color: #065f46; border-radius: 5px; padding: 2px 6px; font-weight: 600; font-size: 7.8pt; }
+.flow i { color: #94a3b8; font-style: normal; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 1-SAHIFA: KANVAS ======================= -->
+<section class="page">
+  <header>
+    <svg viewBox="0 0 512 512"><path d="M256 34c58 34 122 52 178 58 13 1 22 12 22 25v128c0 118-80 200-188 240a36 36 0 0 1-24 0C136 445 56 363 56 245V117c0-13 9-24 22-25 56-6 120-24 178-58z" fill="#fff" stroke="#059669" stroke-width="30" stroke-linejoin="round"/><path d="M124.8 269.4A138 138 0 0 1 387.2 269.4" fill="none" stroke="#059669" stroke-width="30" stroke-linecap="round"/><path d="M190 318l52 50 104-122" fill="none" stroke="#0f172a" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <h1>AvtoPasport — biznes-model kanvasi</h1>
+      <div class="sub">Mashinaning raqamli xizmat pasporti: ustaxona yozadi, VIN'ga bog'lanadi, o'zgartirib bo'lmaydi, egasi xaridorga ulashadi.</div>
+    </div>
+    <div class="right"><b>autopassport.uz</b><br>MVP ishlab turibdi · o'zbek / rus tilida</div>
+  </header>
+
+  <div class="strip">
+    <div class="stat"><div class="v">4,73 mln</div><div class="l">jismoniy shaxslardagi avtotransport, 92,9% — yengil avtomobil (01.10.2025)<sup>[1]</sup></div></div>
+    <div class="stat"><div class="v">~240 ming</div><div class="l">ikkilamchi bozorda 2025-yil 1-yarmida sotilgan mashinalar (yiliga ~500 ming)<sup>[2]</sup></div></div>
+    <div class="stat"><div class="v">~61%</div><div class="l">bozordagi savdoning ikkilamchi segment ulushi (2025-yil iyun)<sup>[3]</sup></div></div>
+    <div class="stat"><div class="v">7,5%</div><div class="l">5 000 €dan arzon mashinalarda probegi buzilganlar (Yevropa; Ukrainada 15,9%)<sup>[4]</sup></div></div>
+  </div>
+
+  <div class="bmc">
+    <div class="box kp"><h2><span class="n">8</span>Asosiy hamkorlar</h2><ul>
+      <li><b>Avtoustaxonalar</b> — ma'lumotning asosiy manbai (yozuv xizmat paytida, ustaxona tomonidan)</li>
+      <li><b>E'lon platformalari</b> (OLX.uz, avtoelon.uz) — e'longa hisobot havolasi</li>
+      <li><b>To'lov tizimlari</b> — Click, Payme</li>
+      <li><b>SMS provayder</b> — kirish va eslatmalar</li>
+      <li class="mut">Keyin: sug'urta, lizing, banklar (avtokredit garovi), ehtiyot qism do'konlari</li>
+    </ul></div>
+    <div class="box ka"><h2><span class="n">7</span>Asosiy faoliyat</h2><ul>
+      <li>Ustaxonalarni ulash va o'qitish (dala sotuvi, 15 daqiqalik onboarding)</li>
+      <li>Moderatsiya: ustaxona, egalik, nizolar</li>
+      <li>Ishonch bali va probeg nazoratini rivojlantirish</li>
+    </ul></div>
+    <div class="box kr"><h2><span class="n">6</span>Asosiy resurslar</h2><ul>
+      <li>Tayyor platforma: admin, ustaxona, garaj, xaridor hisoboti <span class="tag ok">tayyor</span></li>
+      <li>O'zgarmas yozuv + audit xesh-zanjiri, probeg anomaliyasi algoritmi</li>
+      <li>Tasdiqlangan ustaxonalar tarmog'i va VIN bo'yicha tarix bazasi — vaqt o'tgan sari qiymati oshadi</li>
+    </ul></div>
+    <div class="box vp"><h2><span class="n">2</span>Qiymat taklifi</h2>
+      <p style="margin-bottom:5px"><b>Xaridorga:</b> "sotuvchining so'zi" o'rniga hujjat — probeg grafigi, har bir tashrif usta, sana, qism va dalil surati bilan. Probeg orqaga ketgan bo'lsa — avtomatik ogohlantirish.</p>
+      <p style="margin-bottom:5px"><b>Egasiga:</b> mashinani tezroq va yaxshi narxda sotish — bitta havola yoki QR orqali tasdiqlangan tarix. Moy almashtirish vaqtini eslab turadi.</p>
+      <p style="margin-bottom:5px"><b>Ustaxonaga:</b> qog'oz daftar o'rniga raqamli jurnal, "tasdiqlangan ustaxona" belgisi, mijozni qayta olib keladigan eslatmalar.</p>
+      <p class="mut">Farqi: yozuvni egasi emas, <b>ustaxona</b> kiritadi va u tasdiqlangach <b>o'zgarmaydi</b> — tarixni "chiroyli qilib" bo'lmaydi. Egasining ismi va raqami xaridorga ko'rinmaydi.</p>
+    </div>
+    <div class="box cr"><h2><span class="n">4</span>Mijoz bilan munosabat</h2><ul>
+      <li>Self-service: egasi telefon orqali o'zi boshqaradi</li>
+      <li>Ustaxonaga shaxsiy onboarding va Telegram-qo'llab-quvvatlash</li>
+      <li>Nizo tartibi: egasi e'tiroz bildiradi, moderator hal qiladi</li>
+    </ul></div>
+    <div class="box ch"><h2><span class="n">3</span>Kanallar</h2><ul>
+      <li>Ustaxona → mijoz: har tashrifda pasport o'zi yaratiladi (asosiy o'sish dvigateli)</li>
+      <li>E'londagi hisobot havolasi → har xaridor yangi foydalanuvchi</li>
+      <li>Mashinadagi QR stiker, Telegram kanallar</li>
+    </ul></div>
+    <div class="box cs"><h2><span class="n">1</span>Mijozlar segmentlari</h2><ul>
+      <li><b>Mashinani sotayotgan egalar</b> — to'lovchi (B2C). Ikkilamchi bozor: yiliga ~500 ming bitim</li>
+      <li><b>Xaridorlar</b> — hisobotni o'qiydi, keyin o'zi ega bo'lib qoladi</li>
+      <li><b>Avtoustaxonalar</b> — to'lovchi (B2B). Boshlanish: Toshkent, keyin viloyat markazlari</li>
+      <li class="mut">Keyin (B2B): sug'urta, lizing, avtosalonlar, taksi parklari</li>
+    </ul></div>
+    <div class="box cost"><h2><span class="n">9</span>Xarajatlar tuzilishi (1-yil, taxminiy)</h2><ul>
+      <li>Server va infratuzilma — ~18 mln so'm/yil (VPS, zaxira, SMS)</li>
+      <li>Ustaxonalarni jalb qilish — ~45 mln (150 ta ustaxonaga tashrif × ~300 ming)</li>
+      <li>Moderatsiya va qo'llab-quvvatlash (yarim stavka) — ~36 mln; egalarga reklama — ~30 mln</li>
+      <li class="mut">Jamoa ish haqisiz jami ~129 mln so'm. Hisobotning qo'shimcha xarajati deyarli nol (faqat to'lov komissiyasi ~2%)</li>
+    </ul></div>
+    <div class="box rev"><h2><span class="n">5</span>Daromad manbalari — kim, nima uchun, qancha to'laydi</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><ul>
+        <li><b>Ustaxona "Pro" obunasi — 199 000 so'm/oy.</b> Oyiga 30 tagacha tashrif — bepul, undan ko'pi, xodimlar, analitika, mijozga eslatmalar va xaritada ko'rinish — Pro.</li>
+        <li><b>"Sotuvga tayyor" hisobot — 19 900 so'm</b> (egasi to'laydi): 30 kunlik havola, QR bilan tekshiriladigan PDF sertifikat, e'londa belgi.</li>
+      </ul><ul>
+        <li><b>B2B API</b> (2-yildan): sug'urta/lizing/bank — VIN bo'yicha so'rov uchun haq.</li>
+        <li><b>1-yil prognozi: ~191 mln so'm</b> → 2-yil ~886 mln → 3-yil ~2,35 mlrd so'm (hisob-kitob 2-sahifada).</li>
+      </ul></div>
+    </div>
+  </div>
+  <footer><span>AvtoPasport · biznes-model kanvasi · 1/3</span><span>Manbalar [1]–[4] 3-sahifada. Barcha prognozlar — taxminiy, farazlar ochiq ko'rsatilgan.</span></footer>
+</section>
+
+<!-- ======================= 2-SAHIFA: RAQAMLAR ======================= -->
+<section class="page">
+  <header><h1>Daromad modeli: kim to'laydi va nega</h1><div class="right">Narxlar — boshlang'ich, pilotda sinaladi</div></header>
+  <div class="cols c2">
+    <div>
+      <div class="sec">
+        <h2>Pul oqimi</h2>
+        <div class="flow"><span>Ustaxona yozadi</span><i>→</i><span>VIN pasporti to'ladi</span><i>→</i><span>Egasi sotmoqchi</span><i>→</i><span>19 900 so'mlik hisobot</span><i>→</i><span>Xaridor ishonadi</span></div>
+        <p class="mut">Pasport har tashrifda bepul o'sib boradi; pul <b>sotuv paytida</b> — mashina egasi eng ko'p manfaatdor bo'lgan lahzada olinadi. Ustaxona esa tizim unga mijoz olib kela boshlagach to'laydi.</p>
+      </div>
+      <div class="price">
+        <div class="tier"><div class="who">Mashina egasi</div><div class="p">0 so'm</div><ul>
+          <li>Xizmat tarixi, probeg grafigi, ishonch bali</li><li>Ustaga 6 xonali ruxsat kodi, QR</li><li>Oddiy havola — 3 kungacha</li></ul></div>
+        <div class="tier hi"><div class="who">Egasi · sotish paytida</div><div class="p">19 900 <small>so'm / hisobot</small></div><ul>
+          <li>30 kunlik havola + ko'rishlar statistikasi</li><li>PDF sertifikat, QR orqali haqiqiyligi tekshiriladi</li><li>E'londa "AvtoPasport tekshirgan" belgisi</li></ul></div>
+        <div class="tier"><div class="who">Ustaxona · Start</div><div class="p">0 so'm</div><ul>
+          <li>Oyiga 30 tagacha tashrif</li><li>Dalil suratlari, mashina qidirish</li></ul></div>
+        <div class="tier hi"><div class="who">Ustaxona · Pro</div><div class="p">199 000 <small>so'm / oy</small></div><ul>
+          <li>Cheksiz tashrif, xodim akkauntlari, analitika</li><li>Mijozga "moy almashtirish vaqti" eslatmasi → qayta tashrif</li><li>Xaritada va hisobotlarda "tasdiqlangan ustaxona" sifatida ko'rinish</li></ul></div>
+      </div>
+      <p class="note">Narx asosi: 19 900 so'm — 100 mln so'mlik mashina narxining 0,02%i. Ustaxona uchun: Pro oyiga 1–2 ta qaytgan mijoz bilan o'zini oqlaydi.</p>
+    </div>
+
+    <div>
+      <div class="sec">
+        <h2>3 yillik prognoz (taxminiy, konservativ)</h2>
+        <table>
+          <tr><th></th><th class="r">1-yil</th><th class="r">2-yil</th><th class="r">3-yil</th></tr>
+          <tr><td>Pro ustaxonalar (yil bo'yi o'rtacha)</td><td class="r">30</td><td class="r">200</td><td class="r">600</td></tr>
+          <tr><td>Obunadan daromad (× 199 000 × 12)</td><td class="r">71,6 mln</td><td class="r">477,6 mln</td><td class="r">1 432,8 mln</td></tr>
+          <tr><td>Sotilgan hisobotlar</td><td class="r">6 000</td><td class="r">18 000</td><td class="r">36 000</td></tr>
+          <tr><td class="mut">… ikkilamchi bozor bitimlaridan ulushi (~500 ming)</td><td class="r mut">1,2%</td><td class="r mut">3,6%</td><td class="r mut">7,2%</td></tr>
+          <tr><td>Hisobotdan daromad (× 19 900)</td><td class="r">119,4 mln</td><td class="r">358,2 mln</td><td class="r">716,4 mln</td></tr>
+          <tr><td>B2B API (sug'urta, lizing)</td><td class="r">—</td><td class="r">50 mln</td><td class="r">200 mln</td></tr>
+          <tr class="tot"><td>Jami, so'm</td><td class="r">~191 mln</td><td class="r">~886 mln</td><td class="r">~2,35 mlrd</td></tr>
+        </table>
+        <p class="note">Hisobotdan 1-yil daromadi ham obunadan katta — ustaxonalar sekin qo'shilsa ham pul oqimi boshlanadi (ikki manbali risk balansi).</p>
+      </div>
+      <div class="sec">
+        <h2>Unit-iqtisodiyot</h2>
+        <table>
+          <tr><td>Ustaxonani jalb qilish (CAC)</td><td class="r">~300 000 so'm</td></tr>
+          <tr><td>Ustaxonadan oylik daromad (ARPU)</td><td class="r">199 000 so'm</td></tr>
+          <tr><td>Xarajatni qoplash muddati</td><td class="r">~1,5 oy</td></tr>
+          <tr><td>LTV (oylik ketish 5% faraz bilan)</td><td class="r">~4,0 mln so'm</td></tr>
+          <tr class="tot"><td>LTV / CAC</td><td class="r">~13×</td></tr>
+        </table>
+      </div>
+      <div class="sec">
+        <h2>Bozor hajmi</h2>
+        <table>
+          <tr><td><b>TAM</b> — hisobotlar: ~500 ming bitim × 19 900</td><td class="r">~10 mlrd so'm/yil</td></tr>
+          <tr><td><b>Ustaxonalar</b>: 4,73 mln mashina × yiliga 2 tashrif ÷ ustaxona sig'imi ~1 800 tashrif/yil</td><td class="r">~5 000 ta (faraz)</td></tr>
+          <tr><td><b>SOM, 3-yil</b>: 600 Pro (~12%) + 36 000 hisobot (~7%)</td><td class="r">~2,35 mlrd so'm</td></tr>
+        </table>
+        <p class="note">Ustaxonalarning rasmiy umumiy soni ochiq statistikada yo'q — shuning uchun hisob-kitob bilan baholandi va pilotda 2GIS/xarita ma'lumoti bilan aniqlashtiriladi.</p>
+      </div>
+    </div>
+  </div>
+  <footer><span>AvtoPasport · biznes-model kanvasi · 2/3</span><span>Prognoz jamoa ish haqisiz xarajatlardan (~129 mln) 1-yildayoq yuqori.</span></footer>
+</section>
+
+<!-- ======================= 3-SAHIFA: RAQOBAT, XAVF, REJA ======================= -->
+<section class="page">
+  <header><h1>Nega aynan hozir, nega biz va qanday sinaymiz</h1></header>
+  <div class="cols c3">
+    <div>
+      <div class="sec"><h2>Muammo</h2><ul>
+        <li>Ikkilamchi bozor — bozorning katta qismi (~61%), lekin mashina tarixini tekshiradigan mahalliy vosita yo'q.</li>
+        <li>Ko'p bitimlar hamon "bosh ishonchnoma" orqali rasmiylashtiriladi<sup>[5]</sup> — haqiqiy egalar soni va tarix ko'rinmaydi.</li>
+        <li>Xizmat tarixi — qog'oz daftar yoki sotuvchining so'zi. Probegni orqaga qaytarish xaridorga katta zarar: Yevropada xaridorlar o'rtacha 26% ortiqcha to'laydi<sup>[4]</sup>.</li>
+      </ul></div>
+      <div class="sec"><h2>Raqobat</h2>
+        <table>
+          <tr><th>Muqobil</th><th>Kamchiligi</th></tr>
+          <tr><td>Sotuvchining so'zi, daftar</td><td>Tekshirib bo'lmaydi</td></tr>
+          <tr><td>Carfax, carVertical, Autoteka</td><td>O'zbekistondagi xizmat tarixi yo'q</td></tr>
+          <tr><td>Rasmiy dilerlar</td><td>Faqat o'z servisi, kafolatdan keyin uziladi</td></tr>
+          <tr><td>Ustaxona Excel / 1C</td><td>Ma'lumot ustaxonadan chiqmaydi</td></tr>
+        </table>
+        <p class="note"><b>Bizning ustunlik:</b> yozuv xizmat paytida, ustaxona tomonidan; tasdiqlangach o'zgarmaydi; pasport VIN'ga bog'langan — mashina sotilsa ham tarix u bilan ketadi.</p>
+      </div>
+    </div>
+    <div>
+      <div class="sec"><h2>Mahsulot holati</h2><ul>
+        <li><span class="tag ok">tayyor</span> 3 panel: admin, ustaxona, garaj + xaridor hisoboti</li>
+        <li><span class="tag ok">tayyor</span> Ruxsat kodi (10 daqiqa, 24 soat kirish), egalikni topshirish, QR</li>
+        <li><span class="tag ok">tayyor</span> Probeg anomaliyasi, ishonch bali, nizolar, audit zanjiri</li>
+        <li><span class="tag ok">tayyor</span> O'zbek va rus tili, telefon uchun moslashgan</li>
+        <li><span class="tag plan">reja</span> Click/Payme to'lov, PDF sertifikat, Pro tarif</li>
+        <li><span class="tag plan">reja</span> SMS eslatmalar, ustaxonalar xaritasi, B2B API</li>
+      </ul></div>
+      <div class="sec"><h2>Asosiy ko'rsatkichlar (KPI)</h2><ul>
+        <li>Faol ustaxonalar va oylik tasdiqlangan tashriflar</li>
+        <li>Yaratilgan pasportlar → havola ulashgan egalar ulushi</li>
+        <li>Havoladan pullik hisobotga o'tish (maqsad ≥ 5%)</li>
+        <li>Ustaxonalarning Start → Pro ga o'tishi, oylik ketish (&lt; 5%)</li>
+      </ul></div>
+      <div class="sec"><h2>Xavflar va javob</h2>
+        <table>
+          <tr><td>Ustaxonalar qo'shilmaydi</td><td>Start bepul; Pro faqat foyda ko'rgandan keyin</td></tr>
+          <tr><td>Soxta yozuv kiritiladi</td><td>Ustaxona moderatsiyasi, dalil surati, egasining tasdig'i va e'tirozi, ishonch bali</td></tr>
+          <tr><td>Egalar to'lamaydi</td><td>Oddiy havola bepul qoladi; pul faqat sotuvni tezlashtiradigan qo'shimchalar uchun</td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="sec"><h2>Keyingi 90 kun</h2><ul>
+        <li><b>1-oy:</b> Toshkentda 5 ta ustaxona bilan bepul pilot, haqiqiy tashriflar</li>
+        <li><b>2-oy:</b> Click/Payme, 19 900 so'mlik hisobot — talabni pul bilan sinash</li>
+        <li><b>3-oy:</b> 30 ta ustaxona, Pro tarif, OLX e'lonlarida havola sinovi</li>
+        <li>Muvaffaqiyat mezoni: 300+ tasdiqlangan tashrif, 50+ sotilgan hisobot</li>
+      </ul></div>
+      <div class="sec"><h2>Manbalar</h2><ul class="src">
+        <li>[1] uza.uz — jismoniy shaxslardagi avtotransport 4,7 mln dan oshdi (01.10.2025): uza.uz/de/posts/the-number-of-privately-owned-vehicles-in-uzbekistan-surpasses-47-million_792907</li>
+        <li>[2] kun.uz, IQTIM (CERR) tahlili — 2025-yil 1-yarmida ~240 ming ikkilamchi avtomobil sotilgan; oylik 52–61 ming (spot.uz, kursiv.media)</li>
+        <li>[3] spot.uz — 2025-yil iyun, ikkilamchi segment ulushi ~61%: spot.uz/oz/2025/07/15/car-market-half/</li>
+        <li>[4] carVertical — Europe odometer fraud tadqiqoti (sanoat ma'lumoti): carvertical.com/en/blog/odometer-fraud-across-different-price-brackets; carvertical.com/en/blog/cost-of-odometer-fraud-in-europe</li>
+        <li>[5] O'zbekiston avtomobil biznesi assotsiatsiyasi, 2026 1-chorak sharhi: abauzbekistan.uz/en/news/press-releases/uzbekistan-car-market-review-q1-2026-result.htm</li>
+        <li>Yangi avtomobil savdosi: 2024 — 402 391 dona (uzdaily.uz), 2025 — ~370 ming yengil (IQTIM) / 427 097 yengil tijorat bilan (spot.uz/oz/2026/01/17/cars-sales-25/)</li>
+      </ul></div>
+    </div>
+  </div>
+  <footer><span>AvtoPasport · biznes-model kanvasi · 3/3</span><span>autopassport.uz</span></footer>
+</section>
+</body>
+</html>

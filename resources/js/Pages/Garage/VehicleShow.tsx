@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     ArrowRightLeft,
     CalendarClock,
+    Check,
     Copy,
     Eye,
     FileCheck2,
@@ -74,6 +75,8 @@ interface Props {
 export default function VehicleShow({ vehicle, stats, can, visits, odometer, shares, outgoingTransfer }: Props) {
     const { t } = useT();
     const [sheet, setSheet] = useState<SheetKind>(null);
+    // Nusxalanganini tugmaning o'zi ham ko'rsatsin (toast pastda, barmoq ostida ko'rinmasligi mumkin).
+    const [vinCopied, setVinCopied] = useState(false);
     const [disputeId, setDisputeId] = useState<string | null>(null);
     const close = () => setSheet(null);
 
@@ -139,18 +142,26 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                     <div className="mt-5 flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={() => copyText(vehicle.vin, t('VIN nusxalandi'))}
-                            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-slate-100 px-3 font-mono text-sm tracking-wider text-slate-800 transition hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            onClick={() => {
+                                copyText(vehicle.vin, t('VIN nusxalandi'));
+                                setVinCopied(true);
+                                window.setTimeout(() => setVinCopied(false), 1500);
+                            }}
+                            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-slate-100 px-3 font-mono text-sm tracking-wider text-slate-800 transition hover:bg-slate-200 active:scale-[0.97] active:bg-slate-200 dark:active:bg-slate-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                             aria-label={t('VIN :vin — nusxalash', { vin: vehicle.vin })}
                         >
                             <span className="min-w-0 truncate">{vehicle.vin}</span>
-                            <Copy className="size-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+                            {vinCopied ? (
+                                <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                            ) : (
+                                <Copy className="size-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden />
+                            )}
                         </button>
                         {can.manage ? (
                             <button
                                 type="button"
                                 onClick={() => setSheet('plate')}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-mono text-sm font-semibold tracking-wider text-slate-900 ring-1 ring-slate-300 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-white dark:ring-slate-700 dark:hover:bg-slate-800"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-mono text-sm font-semibold tracking-wider text-slate-900 ring-1 ring-slate-300 transition hover:bg-slate-50 active:scale-[0.97] active:bg-slate-100 dark:active:bg-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-white dark:ring-slate-700 dark:hover:bg-slate-800"
                                 aria-label={t('Davlat raqamini o‘zgartirish')}
                             >
                                 {vehicle.plate ? formatPlate(vehicle.plate) : t('Raqam qo‘shish')}

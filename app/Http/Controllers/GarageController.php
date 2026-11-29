@@ -9,6 +9,7 @@ use App\Enums\TransferStatus;
 use App\Enums\VisitStatus;
 use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
+use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
@@ -52,9 +53,11 @@ final class GarageController extends Controller
                     $query->where('status', VisitStatus::Disputed->value);
                 },
             ])
-            ->withMax(['visits as last_km' => static function (Builder $query) use ($recorded): void {
-                $query->whereIn('status', $recorded);
-            }], 'odometer_km')
+            // Oxirgi probeg = eng so'nggi tashrifdagi ko'rsatkich (maksimum emas — orqaga ketish yashirinmasin).
+            ->addSelect(['last_km' => ServiceVisit::query()->select('odometer_km')
+                ->whereColumn('service_visits.vehicle_id', 'vehicles.id')
+                ->whereIn('status', $recorded)
+                ->orderByDesc('visit_date')->orderByDesc('id')->limit(1)])
             ->withMax(['visits as last_visit_date' => static function (Builder $query) use ($recorded): void {
                 $query->whereIn('status', $recorded);
             }], 'visit_date')

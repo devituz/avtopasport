@@ -645,5 +645,10 @@
     "ustaxona": "автосервис",
     "xodim": "сотрудник",
     "yan": "янв",
-    "«:query» bo'yicha pasport yo'q. VIN to'g'riligini tekshiring yoki yangi pasport yarating.": "По запросу «:query» паспорт не найден. Проверьте VIN или создайте новый паспорт."
+    "«:query» bo'yicha pasport yo'q. VIN to'g'riligini tekshiring yoki yangi pasport yarating.": "По запросу «:query» паспорт не найден. Проверьте VIN или создайте новый паспорт.",
+    "Garajga qaytish": "Вернуться в гараж",
+    "Texpasportni ochish": "Открыть техпаспорт",
+    "Qaror bergan": "Принял решение",
+    "Qaror sanasi": "Дата решения",
+    "Yangi ustaxona qo‘shish": "Добавить автосервис"
 }

@@ -154,7 +154,7 @@ final class DisputeResource extends Resource
                     ->searchable()
                     ->description(fn (Dispute $record): string => self::visitSummary($record)),
                 TextColumn::make('visit.workshop.name')->label(__('Ustaxona'))->toggleable(),
-                TextColumn::make('reason')->label(__('E‘tiroz'))->limit(60)->wrap()
+                TextColumn::make('reason')->label(__('E‘tiroz'))->wrap()->lineClamp(3)
                     ->tooltip(fn (Dispute $record): string => (string) $record->reason),
                 TextColumn::make('status')
                     ->label(__('Holat'))

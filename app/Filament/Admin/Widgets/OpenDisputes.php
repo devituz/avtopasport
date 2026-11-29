@@ -40,7 +40,7 @@ final class OpenDisputes extends TableWidget
                     ->fontFamily('mono')
                     ->description(fn (Dispute $record): string => DisputeResource::visitSummary($record)),
                 TextColumn::make('visit.workshop.name')->label(__('Ustaxona')),
-                TextColumn::make('reason')->label(__('E‘tiroz'))->limit(50)->wrap()
+                TextColumn::make('reason')->label(__('E‘tiroz'))->wrap()->lineClamp(3)
                     ->tooltip(fn (Dispute $record): string => (string) $record->reason),
                 TextColumn::make('status')
                     ->label(__('Holat'))

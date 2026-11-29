@@ -47,6 +47,8 @@ final class AdminPanelProvider extends PanelProvider
             ->darkMode()
             ->spa()
             ->sidebarCollapsibleOnDesktop()
+            // Guruh sarlavhasi va strelka bir xil ishlasin: guruhlar doim ochiq (bo'limlar kam).
+            ->collapsibleNavigationGroups(false)
             ->maxContentWidth(Width::SevenExtraLarge)
             ->globalSearch()
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])

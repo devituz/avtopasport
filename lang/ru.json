@@ -560,5 +560,6 @@
     "yo‘q": "нет",
     "yuqori": "высокий",
     "“:label” havolasini bekor qilish": "Отменить ссылку «:label»",
-    "“Urilmagan, moyi vaqtida almashgan” — buni na isbotlab, na rad etib bo‘ladi.": "«Не битая, масло меняли вовремя» — это нельзя ни доказать, ни опровергнуть."
+    "“Urilmagan, moyi vaqtida almashgan” — buni na isbotlab, na rad etib bo‘ladi.": "«Не битая, масло меняли вовремя» — это нельзя ни доказать, ни опровергнуть.",
+    "Bu VIN band.": "Этот VIN уже занят."
 }

@@ -52,6 +52,9 @@ export function OdometerChart({ points, className, height = 240 }: { points: Odo
     }
 
     const anomalies = points.filter((p) => p.anomaly).length;
+    // O'q yorlig'i "oy.yil": bir oyda bir nechta tashrif bo'lsa yorliq takrorlanmasin — har oyga bitta belgi.
+    const monthLabel = (date: string) => formatDate(date).slice(3);
+    const monthTicks = points.filter((p, i) => i === 0 || monthLabel(p.date) !== monthLabel(points[i - 1].date)).map((p) => p.date);
 
     return (
         <div className={cn('w-full', className)}>
@@ -75,7 +78,8 @@ export function OdometerChart({ points, className, height = 240 }: { points: Odo
                         <CartesianGrid stroke="currentColor" strokeDasharray="3 3" vertical={false} />
                         <XAxis
                             dataKey="date"
-                            tickFormatter={(v: string) => formatDate(v).slice(3)}
+                            ticks={monthTicks}
+                            tickFormatter={monthLabel}
                             tick={{ fontSize: 11, fill: '#94a3b8' }}
                             tickLine={false}
                             axisLine={false}

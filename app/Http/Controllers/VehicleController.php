@@ -83,7 +83,8 @@ final class VehicleController extends Controller
                 ->with('vin_conflict', $conflict)
                 ->with('error', $existing->isUnclaimed()
                     ? __("Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?")
-                    : SupportContact::vinTakenMessage());
+                    // Batafsil yo'l-yo'riq kartada — toast faqat qisqa sarlavha (bir matn ikki marta chiqmasin).
+                    : __('Bu VIN band.'));
         }
 
         // Band raqam — xato toast'da emas, maydon ostida (RegisterVehicle baribir tranzaksiya ichida qayta tekshiradi).
@@ -149,9 +150,15 @@ final class VehicleController extends Controller
         $recorded = [VisitStatus::Confirmed->value, VisitStatus::Disputed->value];
         $stats = $vehicle->visits()
             ->whereIn('status', $recorded)
-            ->selectRaw('count(*) as visits_count, max(odometer_km) as last_km, sum(case when odometer_anomaly then 1 else 0 end) as anomalies')
+            ->selectRaw('count(*) as visits_count, sum(case when odometer_anomaly then 1 else 0 end) as anomalies')
             ->toBase()
             ->first();
+        // "Oxirgi probeg" — eng so'nggi tashrifdagi ko'rsatkich (xaridor hisoboti bilan bir xil), maksimum emas:
+        // probeg orqaga ketgan bo'lsa egasi buni darhol ko'rishi kerak.
+        if ($stats !== null) {
+            $stats->last_km = $vehicle->visits()->whereIn('status', $recorded)
+                ->orderByDesc('visit_date')->orderByDesc('id')->value('odometer_km');
+        }
 
         $startedAt = $isOwner ? $ownership->getAttribute('started_at') : null;
         $ownerNotesSince = $startedAt instanceof CarbonInterface ? $startedAt : null;

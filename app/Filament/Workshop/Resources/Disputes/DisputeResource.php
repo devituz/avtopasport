@@ -172,8 +172,8 @@ final class DisputeResource extends Resource
                     ->date('d.m.Y'),
                 TextColumn::make('reason')
                     ->label(__("E'tiroz"))
-                    ->limit(60)
                     ->wrap()
+                    ->lineClamp(3)
                     ->tooltip(static fn (Dispute $record): string => (string) $record->reason),
                 TextColumn::make('status')
                     ->label(__('Holat'))

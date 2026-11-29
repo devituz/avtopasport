@@ -34,7 +34,8 @@ function checkDigit(vin) {
 }
 /** Tasodifiy VIN. valid=true bo'lsa nazorat belgisi to'g'ri, aks holda ataylab noto'g'ri. */
 function randomVin(valid = true) {
-    let v = 'JT';
+    // Nazorat belgisi faqat Shimoliy Amerika VIN'lariga (1–5) qo'llanadi — noto'g'ri holat uchun '1G' (GM, AQSh).
+    let v = valid ? 'JT' : '1G';
     while (v.length < 17) v += VIN_CHARS[rnd(VIN_CHARS.length)];
     const cd = checkDigit(v);
     const ch = valid ? cd : (cd === '5' ? '6' : '5');
@@ -436,7 +437,7 @@ if (on(3)) {
 
 /** Sahifadan XSRF bilan JSON so'rov (UI chetlab o'tib server himoyasini tekshirish uchun). */
 async function api(method, urlPath, body = {}) {
-    return b.eval(`(async()=>{const x=decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/)||[])[1]||'');const r=await fetch(${J(urlPath)},{method:${J(method)},headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':x},body:${J(method)}==='GET'?undefined:JSON.stringify(${J(body)})});let t=await r.text();return {status:r.status,body:t.slice(0,600)}})()`);
+    return b.eval(`(async()=>{const x=decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/)||[])[1]||'');const r=await fetch(${J(urlPath)},{method:${J(method)},headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':x},body:${J(method)}==='GET'?undefined:JSON.stringify(${J(body)})});let t=await r.text();return {status:r.status,body:t.slice(0,50000)}})()`);
 }
 async function openVehicle(pathname) {
     await b.goto(pathname);
@@ -529,7 +530,7 @@ if (on(4)) {
             const jamiM = body.match(/Jami\s+([\d\s]+)so‘m/);
             if (!jamiM) continue;
             const before = body.slice(0, body.indexOf('Jami'));
-            const prices = before.split('\n').map((l) => l.trim()).filter((l) => /^[\d ]+so‘m$/.test(l)).map((l) => Number(l.replace(/\D/g, '')));
+            const prices = before.split('\n').map((l) => l.trim()).filter((l) => /^(=\s*)?[\d ]+so‘m$/.test(l)).map((l) => Number(l.replace(/\D/g, '')));
             const sum = prices.reduce((a, c) => a + c, 0), jami = Number(jamiM[1].replace(/\s/g, ''));
             if (sum !== jami) bad.push(`karta ${i}: satrlar ${prices.join('+')}=${sum}, Jami=${jami}`);
         }
@@ -549,7 +550,7 @@ if (on(4)) {
     });
     await b.step('4.7 dalil: chek havolasi egasiga ochiladi (200, rasm), mehmonga yopiq', async () => {
         for (let i = 0; i < 6; i++) await expandVisit(i);
-        const info = await b.eval(`(()=>{const bs=[...document.querySelectorAll('article button[aria-label$="ni kattalashtirish"]')];return {photos:bs.length,missing:document.querySelectorAll('article [aria-label$="(mavjud emas)"]').length,docs:[...document.querySelectorAll('article a[href*="/evidence/"]')].map(a=>new URL(a.href).pathname+new URL(a.href).search)}})()`);
+        const info = await b.eval(`(()=>{const bs=[...document.querySelectorAll('article button:has(img[loading="lazy"])')];return {photos:bs.length,missing:document.querySelectorAll('article [aria-label$="(mavjud emas)"]').length,docs:[...document.querySelectorAll('article a[href*="/evidence/"]')].map(a=>new URL(a.href).pathname+new URL(a.href).search)}})()`);
         if (!info.docs.length && !info.photos) throw new Error('hech qanday dalil yo\'q');
         state.evidenceUrl = info.docs[0] || null; save();
         if (info.docs[0]) {
@@ -560,9 +561,9 @@ if (on(4)) {
         return `surat=${info.photos}`;
     });
     await b.step('4.7b dalil SURATI lightbox (demo ma\'lumotda type=photo dalil bo\'lsa)', async () => {
-        const n = await b.eval(`document.querySelectorAll('article button[aria-label$="ni kattalashtirish"]').length`);
+        const n = await b.eval(`document.querySelectorAll('article button:has(img[loading="lazy"])').length`);
         if (!n) return 'O\'TKAZIB YUBORILDI: demo seed\'da surat (photo) turidagi dalil yo\'q — lightbox sinalmadi';
-        await b.eval(`(()=>{const x=document.querySelector('article button[aria-label$="ni kattalashtirish"]');x.scrollIntoView({block:'center'});x.click()})()`);
+        await b.eval(`(()=>{const x=document.querySelector('article button:has(img[loading="lazy"])');x.scrollIntoView({block:'center'});x.click()})()`);
         await sleep(900);
         const lb = await b.eval(`(()=>{const d=document.querySelector('[aria-label="Dalil surati"]');if(!d)return null;const i=d.querySelector('img');return {ok:i&&i.complete&&i.naturalWidth>0,w:i?.naturalWidth}})()`);
         await shot('04-lightbox');
@@ -760,14 +761,14 @@ if (on(5)) {
     const score = () => b.eval(`Number((document.querySelectorAll('article')[0].querySelector('button[aria-label*="Tafsilotlar"]').getAttribute('aria-label').match(/(\\d+) ball/)||[])[1])`);
     await b.step('5.1 yangi yozuv egasiga to\'liq ko\'rinadi: narx × soni, qism raqami, surat', async () => {
         for (const k of ['QA: motor moyi almashtirildi', 'QA-PN-777', ...(state.ack2Done ? [] : ['Hammasi to‘g‘ri']), ...(state.disputeDone ? [] : ['E‘tiroz bildirish'])]) if (!card.includes(k)) throw new Error('yo\'q: ' + k);
-        const rows = card.split('\n').map((l) => l.trim()).filter((l) => /^[\d ]+so‘m$/.test(l));
+        const rows = card.split('\n').map((l) => l.trim()).filter((l) => /^(=\s*)?[\d ]+so‘m$/.test(l));
         return `narx satrlari: ${rows.join(' | ')} (soni=2, birlik narxi=150 000)`;
     });
     await b.step('5.2 dalil SURATI: thumbnail yuklangan, lightbox ochiladi, Escape yopadi', async () => {
-        const info = await b.eval(`(()=>{const bs=[...document.querySelectorAll('article button[aria-label$="ni kattalashtirish"]')];const imgs=bs.map(x=>x.querySelector('img')).filter(Boolean);return {n:bs.length,broken:imgs.filter(i=>!(i.complete&&i.naturalWidth>0)).length}})()`);
+        const info = await b.eval(`(()=>{const bs=[...document.querySelectorAll('article button:has(img[loading="lazy"])')];const imgs=bs.map(x=>x.querySelector('img')).filter(Boolean);return {n:bs.length,broken:imgs.filter(i=>!(i.complete&&i.naturalWidth>0)).length}})()`);
         if (!info.n) throw new Error('surat tugmasi yo\'q');
         if (info.broken) throw new Error('thumbnail yuklanmagan');
-        await b.eval(`(()=>{const x=document.querySelector('article button[aria-label$="ni kattalashtirish"]');x.scrollIntoView({block:'center'});x.click()})()`);
+        await b.eval(`(()=>{const x=document.querySelector('article button:has(img[loading="lazy"])');x.scrollIntoView({block:'center'});x.click()})()`);
         await sleep(1000);
         const lb = await b.eval(`(()=>{const d=document.querySelector('[aria-label="Dalil surati"]');if(!d)return null;const i=d.querySelector('img');return {ok:!!i&&i.complete&&i.naturalWidth>0,w:i?.naturalWidth}})()`);
         await shot('05-lightbox');
@@ -785,7 +786,7 @@ if (on(5)) {
         await shot('05-dispute-short');
         if (!d.disabled) throw new Error('5 belgi bilan tugma faol');
         if (!d.t.includes('kamida 10 belgi (5)')) throw new Error('hisoblagich yo\'q');
-        const ids = await b.eval(`(async()=>{const r=await fetch(location.pathname,{headers:{'X-Inertia':'true','X-Inertia-Version':JSON.parse(document.querySelector('[data-page]')?.dataset.page||'{}').version||'','X-Inertia-Partial-Component':'Garage/VehicleShow','X-Inertia-Partial-Data':'visits','X-Requested-With':'XMLHttpRequest'}});const j=await r.json().catch(()=>null);return j?.props?.visits?.map(v=>v.public_id)||[]})()`);
+        const ids = await b.eval(`(async()=>{const r=await fetch(location.pathname,{headers:{'X-Inertia':'true','X-Inertia-Version':(()=>{const e=document.querySelector('[data-page]');try{return (e?.tagName==='SCRIPT'?JSON.parse(e.textContent):JSON.parse(e?.dataset.page||'{}')).version||''}catch{return ''}})(),'X-Inertia-Partial-Component':'Garage/VehicleShow','X-Inertia-Partial-Data':'visits','X-Requested-With':'XMLHttpRequest'}});const j=await r.json().catch(()=>null);return j?.props?.visits?.map(v=>v.public_id)||[]})()`);
         state.D.visitId = ids[0]; save();
         if (!ids[0]) return 'UI tekshirildi; tashrif id olinmadi — server tekshiruvi o\'tkazib yuborildi';
         const r = await api('POST', `/garage/visits/${ids[0]}/dispute`, { reason: 'qisqa' });
@@ -827,7 +828,7 @@ if (on(5)) {
         if (!t.includes('QA sinovi')) throw new Error('o\'z nizo matni ko\'rinmadi');
         if (!/Past ishonch/.test(t)) throw new Error('ochiq nizoda ishonch "past" bo\'lmadi');
         await b.goto('/garage');
-        if (!(await b.text()).includes('e\'tirozdagi yozuv')) throw new Error('garaj kartasida ogohlantirish yo\'q');
+        if (!/e[‘'ʻ]tirozdagi yozuv/.test(await b.text())) throw new Error('garaj kartasida ogohlantirish yo\'q');
     });
     await b.step('5.6 ikkinchi e\'tiroz (server) → rad etiladi', async () => {
         if (!state.D.visitId) return 'id yo\'q';
@@ -851,7 +852,7 @@ if (on(5)) {
     await b.step('5.8 boshqa odamning yozuvini tasdiqlash/e\'tiroz (server) → 403', async () => {
         await loginAs(USERS.owner);
         await b.goto(state.cobaltPath || await vehicleHref(COBALT_VIN)); await sleep(2000);
-        const ids = await b.eval(`(async()=>{const r=await fetch(location.pathname,{headers:{'X-Inertia':'true','X-Inertia-Version':JSON.parse(document.querySelector('[data-page]')?.dataset.page||'{}').version||'','X-Inertia-Partial-Component':'Garage/VehicleShow','X-Inertia-Partial-Data':'visits','X-Requested-With':'XMLHttpRequest'}});const j=await r.json().catch(()=>null);return j?.props?.visits?.map(v=>v.public_id)||[]})()`);
+        const ids = await b.eval(`(async()=>{const r=await fetch(location.pathname,{headers:{'X-Inertia':'true','X-Inertia-Version':(()=>{const e=document.querySelector('[data-page]');try{return (e?.tagName==='SCRIPT'?JSON.parse(e.textContent):JSON.parse(e?.dataset.page||'{}')).version||''}catch{return ''}})(),'X-Inertia-Partial-Component':'Garage/VehicleShow','X-Inertia-Partial-Data':'visits','X-Requested-With':'XMLHttpRequest'}});const j=await r.json().catch(()=>null);return j?.props?.visits?.map(v=>v.public_id)||[]})()`);
         if (!ids.length) throw new Error('tashrif id\'larini olib bo\'lmadi');
         await loginAs(state.A.phone, NEW_PASSWORD);
         const r1 = await api('POST', `/garage/visits/${ids[3]}/acknowledge`);

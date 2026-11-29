@@ -167,11 +167,13 @@ final class OwnershipResource extends Resource
                     ->falseIcon(Heroicon::OutlinedDocumentMinus)
                     ->trueColor('success')
                     ->falseColor('gray')
-                    ->tooltip(fn (Ownership $record): string => self::hasDocument($record) ? __('Texpasport yuklangan') : __('Texpasport yuklanmagan'))
+                    ->tooltip(fn (Ownership $record): string => self::hasDocument($record) ? __('Texpasportni ochish') : __('Texpasport yuklanmagan'))
+                    // Hujjat bo'lsa belgi bosiladi va texpasport yangi oynada ochiladi; bo'lmasa faqat holat belgisi.
+                    ->url(fn (Ownership $record): ?string => self::documentUrl($record), shouldOpenInNewTab: true)
                     ->alignCenter(),
                 TextColumn::make('started_at')->label(__('Boshlangan'))->dateTime('d.m.Y')->sortable(),
-                TextColumn::make('verifier.name')->label(__('Ko‘rib chiqqan'))->placeholder('—')->toggleable(),
-                TextColumn::make('verified_at')->label(__('Ko‘rib chiqilgan'))->dateTime('d.m.Y')->placeholder('—')->toggleable(),
+                TextColumn::make('verifier.name')->label(__('Qaror bergan'))->placeholder('—')->toggleable(),
+                TextColumn::make('verified_at')->label(__('Qaror sanasi'))->dateTime('d.m.Y')->placeholder('—')->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status')

@@ -421,7 +421,7 @@ describe('4. xato sahifalari', function (): void {
 /* ------------------------------------------------------------------ 5. "Bu VIN band" matni */
 
 describe('5. VIN band holati', function (): void {
-    it('toast va karta matni bir xil va mavjud bo\'lmagan da\'vo funksiyasini va\'da qilmaydi', function (): void {
+    it('karta matni to\'liq, toast qisqa (takror yo\'q) va mavjud bo\'lmagan da\'vo funksiyasini va\'da qilmaydi', function (): void {
         ['vehicle' => $vehicle] = makeOwnedVehicle();
         $message = SupportContact::vinTakenMessage();
 
@@ -432,7 +432,7 @@ describe('5. VIN band holati', function (): void {
         $this->actingAs(User::factory()->create())->from(route('vehicles.create'))
             ->post(route('vehicles.store'), vehiclePayload($vehicle->vin))
             ->assertRedirect(route('vehicles.create'))
-            ->assertSessionHas('error', $message)
+            ->assertSessionHas('error', __('Bu VIN band.'))
             ->assertSessionHas('vin_conflict.type', 'taken')
             ->assertSessionHas('vin_conflict.message', $message);
     });

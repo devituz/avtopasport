@@ -40,7 +40,8 @@ it('shows visits, acknowledges, disputes and 410s', function () {
     expect($res->json('props.visits.0.items.0.price'))->toBe(250000);
 
     $full = $this->actingAs($owner)->get("/garage/vehicles/{$vehicle->public_id}", ['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->json('props');
-    expect($full['stats'])->toMatchArray(['visits_count' => 3, 'last_km' => 20000, 'anomalies' => 1]);
+    // Oxirgi probeg — eng so'nggi tashrifniki (orqaga ketgan 15 000), maksimum 20 000 emas.
+    expect($full['stats'])->toMatchArray(['visits_count' => 3, 'last_km' => 15000, 'anomalies' => 1]);
 
     $visit = ServiceVisit::query()->orderBy('id')->firstOrFail();
     $this->actingAs($owner)->post("/garage/visits/{$visit->public_id}/acknowledge")->assertSessionHas('success');
