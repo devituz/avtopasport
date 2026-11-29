@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../cn';
 import { Photo } from './Photo';
 import { PHOTOS, type LandingPhoto } from './photos';
-import { reveal } from './sample';
+import { reveal, sectionY } from './sample';
 
 const PHOTO_SIZES = '(min-width: 1152px) 600px, (min-width: 1024px) 52vw, 100vw';
 
@@ -13,9 +13,9 @@ const PHOTO_SIZES = '(min-width: 1152px) 600px, (min-width: 1024px) 52vw, 100vw'
  * "Qanday ishlaydi" va "kimlar uchun" bitta hikoyada: bitta tarix — uch tomon.
  * Har qadam — haqiqiy surat, shu rol nima qiladi, va shu rol uchun harakat.
  */
-export function HowItWorks({ garage, workshop }: { garage: string; workshop: string }) {
+export function HowItWorks({ garage, workshop, demo }: { garage: string; workshop: string; demo: string | null }) {
     return (
-        <section className="py-16 sm:py-24" aria-labelledby="how-title" id="qanday-ishlaydi">
+        <section className={cn(sectionY, 'scroll-mt-16')} aria-labelledby="how-title" id="qanday-ishlaydi">
             <motion.div {...reveal} className="max-w-2xl">
                 <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Qanday ishlaydi</p>
                 <h2 id="how-title" className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -26,9 +26,10 @@ export function HowItWorks({ garage, workshop }: { garage: string; workshop: str
                 </p>
             </motion.div>
 
-            <ol className="mt-12 space-y-16 sm:mt-16 sm:space-y-24">
+            <ol className="mt-10 space-y-14 sm:mt-12 sm:space-y-16 lg:space-y-20">
                 <Step
                     n={1}
+                    id="ustaxona"
                     role="Ustaxona"
                     title="Usta ishni yozadi, admin tasdiqlaydi"
                     photo={PHOTOS.workshopRecord}
@@ -46,6 +47,7 @@ export function HowItWorks({ garage, workshop }: { garage: string; workshop: str
 
                 <Step
                     n={2}
+                    id="ega"
                     role="Mashina egasi"
                     title="Ega tarixni ko‘radi va tasdiqlaydi"
                     photo={PHOTOS.ownerPhone}
@@ -63,12 +65,13 @@ export function HowItWorks({ garage, workshop }: { garage: string; workshop: str
 
                 <Step
                     n={3}
+                    id="xaridor"
                     role="Xaridor"
                     title="Xaridor havola orqali tekshiradi"
                     photo={PHOTOS.buyerInspect}
                     action={
-                        <a href="#namuna" className={actionClass}>
-                            Namuna hisobotni ko‘rish <ArrowRight className="size-4" aria-hidden />
+                        <a href={demo ?? '#namuna'} className={actionClass}>
+                            {demo ? 'Namuna hisobotni ochish' : 'Namuna hisobotni ko‘rish'} <ArrowRight className="size-4" aria-hidden />
                         </a>
                     }
                 >
@@ -86,6 +89,7 @@ const actionClass =
 
 function Step({
     n,
+    id,
     role,
     title,
     photo,
@@ -95,6 +99,7 @@ function Step({
     children,
 }: {
     n: number;
+    id: string;
     role: string;
     title: string;
     photo: LandingPhoto;
@@ -104,7 +109,7 @@ function Step({
     children: ReactNode;
 }) {
     return (
-        <li className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <li id={id} className="grid scroll-mt-20 items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
             <motion.div {...reveal} className={cn('relative', flip && 'lg:order-2')}>
                 <Photo
                     photo={photo}

@@ -71,3 +71,6 @@ export const reveal = {
     viewport: { once: true, margin: '-60px' },
     transition: { duration: 0.25, ease: 'easeOut' },
 } as const;
+
+/** Bo'limlarning vertikal ritmi: bo'limlar orasi mobilda ~72px, desktopda ~112px. */
+export const sectionY = 'py-9 sm:py-12 lg:py-14';

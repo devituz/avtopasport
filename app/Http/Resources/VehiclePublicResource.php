@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Vehicle;
 use App\Support\PlateMasker;
+use App\Support\VehiclePhoto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,8 @@ final class VehiclePublicResource extends JsonResource
             'status_label' => $vehicle->status->label(),
             'plate' => PlateMasker::mask($vehicle->currentPlate()?->plate),
             'owners_count' => $vehicle->ownersCount(),
+            // Egasi yuklagan rasm (imzolangan URL, egasi haqida ma'lumotsiz) yoki null.
+            'photo' => VehiclePhoto::urls($vehicle),
         ];
     }
 }

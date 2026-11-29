@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Auth;
 
+use App\Support\PasteTolerantPassword;
 use App\Support\PhoneNormalizer;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\TextInput;
@@ -43,6 +44,9 @@ final class Login extends BaseLogin
         return TextInput::make('phone')
             ->label('Telefon raqami')
             ->tel()
+            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
+            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
+            ->telRegex('/^[\s\S]*$/u')
             ->placeholder('+998 90 123 45 67')
             ->prefixIcon('heroicon-o-phone')
             ->required()
@@ -67,7 +71,8 @@ final class Login extends BaseLogin
 
         return [
             'phone' => $phone,
-            'password' => $data['password'] ?? '',
+            // Nusxalangan parol chetidagi probel/yangi qatorga chidamli (avval aynan o'zi tekshiriladi).
+            'password' => PasteTolerantPassword::resolve($phone, (string) ($data['password'] ?? '')),
         ];
     }
 

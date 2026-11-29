@@ -164,11 +164,19 @@ final class VisitResource extends JsonResource
             && $visit->created_at !== null
             && $visit->created_at->greaterThanOrEqualTo($this->ownerNotesSince);
 
+        // FR-3.6: nizo matnini (egasining erkin matni — owner_note kabi) oldingi egasi yozgan bo'lsa, yangi ega ko'rmaydi.
+        // Holat, ustaxona javobi va moderator qarori ko'rinadi; moderator esa hammasini ko'radi (TZ §4).
+        $viewer = $request->user();
+        $showDisputeReason = $latestDispute instanceof Dispute && $viewer instanceof User
+            && ((int) $latestDispute->opened_by_user_id === (int) $viewer->getKey() || $viewer->isModerator());
+
         return [
             ...$data,
             'workshop_note' => $visit->workshop_note,
             'owner_note' => $showOwnerNote ? $visit->owner_note : null,
             'owner_ack_at' => $visit->owner_ack_at?->toIso8601String(),
+            // Tugma faqat server ruxsat bersa (oldingi egasi davridagi yozuvni yangi ega tasdiqlay olmaydi).
+            'can_acknowledge' => $viewer instanceof User && $viewer->can('acknowledge', $visit),
             'self_confirmed' => (bool) $visit->self_confirmed,
             'total_price' => $items->contains(static fn (ServiceItem $i): bool => $i->price !== null)
                 ? (int) $items->sum(static fn (ServiceItem $i): int => self::lineTotal($i) ?? 0)
@@ -178,7 +186,8 @@ final class VisitResource extends JsonResource
                 'status' => $latestDispute->status->value,
                 'status_label' => $latestDispute->status->label(),
                 'is_open' => $latestDispute->isOpen(),
-                'reason' => $latestDispute->reason,
+                'reason' => $showDisputeReason ? $latestDispute->reason : null,
+                'opened_by_previous_owner' => ! $showDisputeReason,
                 'workshop_response' => $latestDispute->workshop_response,
                 'resolution_note' => $latestDispute->resolution_note,
                 'created_at' => $latestDispute->created_at?->toIso8601String(),

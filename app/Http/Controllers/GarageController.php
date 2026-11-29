@@ -12,6 +12,7 @@ use App\Models\OwnershipTransfer;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
+use App\Support\VehiclePhoto;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +83,7 @@ final class GarageController extends Controller
                     'disputed_count' => (int) $vehicle->getAttribute('disputed_count'),
                     'last_km' => $vehicle->getAttribute('last_km') !== null ? (int) $vehicle->getAttribute('last_km') : null,
                     'last_visit_date' => self::dateString($vehicle->getAttribute('last_visit_date')),
+                    'photo' => VehiclePhoto::urls($vehicle),
                 ];
             })
             ->values()

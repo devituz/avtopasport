@@ -17,9 +17,11 @@ use App\Models\ServiceVisit;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
 use App\Models\Workshop;
+use App\Support\VehiclePhoto;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -124,6 +126,20 @@ final class VehicleResource extends Resource
                 ->columns(['default' => 1, 'sm' => 2, 'lg' => 4])
                 ->columnSpanFull()
                 ->schema([
+                    // Mashina rasmi — faqat tarixga ruxsati bor ustaxonaga (grant / egasiz + verified), imzolangan URL.
+                    ImageEntry::make('photo_thumb')
+                        ->label('Rasm')
+                        ->visible(static fn (Vehicle $record): bool => filled($record->photo_path) && VehicleHistory::allowed($record))
+                        ->state(static fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['thumb'] ?? null)
+                        ->url(static fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['full'] ?? null)
+                        ->openUrlInNewTab()
+                        ->checkFileExistence(false)
+                        ->imageHeight(160)
+                        ->extraImgAttributes(static fn (Vehicle $record): array => [
+                            'alt' => $record->brand.' '.$record->model.' '.$record->year.' rasmi',
+                            'style' => 'border-radius: .75rem; object-fit: cover; aspect-ratio: 4 / 3;',
+                        ])
+                        ->columnSpanFull(),
                     TextEntry::make('brand')
                         ->label('Marka / model')
                         ->formatStateUsing(static fn (Vehicle $record): string => $record->brand.' '.$record->model),

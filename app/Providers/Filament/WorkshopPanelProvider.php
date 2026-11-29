@@ -36,6 +36,7 @@ final class WorkshopPanelProvider extends PanelProvider
             ->id('workshop')
             ->path('workshop')
             ->login(Login::class)
+            ->favicon(asset('icon.svg'))
             ->brandName('AvtoPasport · Ustaxona')
             ->colors([
                 'primary' => Color::Emerald,

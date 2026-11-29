@@ -16,6 +16,7 @@ use App\Exceptions\DomainException;
 use App\Models\AuditLog;
 use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
+use App\Models\ServiceVisit;
 use App\Models\ShareLink;
 use App\Models\User;
 use App\Models\VehicleAccessGrant;
@@ -298,4 +299,36 @@ it('ShareLink uchun yangi ega yangi havola yarata oladi, eskisi ishlamaydi', fun
     expect(app(ResolveShareLink::class)->handle($token))->toBeInstanceOf(ShareLink::class)
         ->and(fn () => app(CreateShareLink::class)->handle($this->owner, $this->vehicle->fresh(), 3, null))
         ->toThrow(DomainException::class);
+});
+
+it('yangi ega oldingi egasi davridagi yozuvni tasdiqlay olmaydi, lekin e\'tiroz bildira oladi', function (): void {
+    $old = ServiceVisit::factory()->confirmed()->create([
+        'vehicle_id' => $this->vehicle->id,
+        'visit_date' => now()->subDays(5)->toDateString(),
+        'confirmed_at' => now()->subDays(5),
+    ]);
+    $this->ownership->forceFill(['started_at' => now()->subYear()])->save();
+
+    app(AcceptTransfer::class)->handle($this->buyer, initiate($this));
+
+    expect(Gate::forUser($this->buyer)->allows('acknowledge', $old))->toBeFalse()
+        ->and(Gate::forUser($this->buyer)->allows('dispute', $old))->toBeTrue();
+
+    // Yangi ega davridagi yozuvni esa tasdiqlay oladi.
+    $new = ServiceVisit::factory()->confirmed()->create([
+        'vehicle_id' => $this->vehicle->id,
+        'visit_date' => now()->addDay()->toDateString(),
+        'confirmed_at' => now(),
+    ]);
+    expect(Gate::forUser($this->buyer)->allows('acknowledge', $new))->toBeTrue();
+});
+
+it('egasiz pasportni biriktirgan birinchi ega oldingi yozuvlarni tasdiqlay oladi', function (): void {
+    $visit = ServiceVisit::factory()->confirmed()->create([
+        'vehicle_id' => $this->vehicle->id,
+        'visit_date' => now()->subMonths(3)->toDateString(),
+    ]);
+    $this->ownership->forceFill(['started_at' => now()->subDay()])->save();
+
+    expect(Gate::forUser($this->owner)->allows('acknowledge', $visit))->toBeTrue();
 });

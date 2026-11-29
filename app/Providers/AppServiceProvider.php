@@ -21,6 +21,7 @@ use App\Models\WorkshopMember;
 use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
@@ -78,6 +79,16 @@ final class AppServiceProvider extends ServiceProvider
         // FilePond labelIdle'ni HTML sifatida chizadi, shuning uchun oddiy satr yetarli.
         FileUpload::configureUsing(static function (FileUpload $component): void {
             $component->placeholder(static fn (): string => (string) __('filepond.label_idle'));
+        });
+
+        // Filament validatsiya xabarida yorliqni `lcfirst` qiladi: "STIR" → "sTIR 9 ta belgidan…", "VIN" → "vIN maydoni…".
+        // Qisqartma bilan boshlanadigan yorliq (birinchi ikki harf katta) o'zgarishsiz qoldiriladi; qolganlari — Filament odati.
+        Field::configureUsing(static function (Field $field): void {
+            $field->validationAttribute(static function (Field $component): ?string {
+                $label = $component->getLabel();
+
+                return is_string($label) && preg_match('/^\p{Lu}{2}/u', $label) === 1 ? $label : null;
+            });
         });
 
         $this->configureDates();

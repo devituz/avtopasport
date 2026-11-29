@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/Components/cn';
+import { LogoMark } from '@/Components/Logo';
 import { route } from '@/lib/route';
 
 export function Brand({ className, href }: { className?: string; href?: string }) {
@@ -12,9 +12,7 @@ export function Brand({ className, href }: { className?: string; href?: string }
                 className,
             )}
         >
-            <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm shadow-emerald-600/30">
-                <ShieldCheck className="size-5" aria-hidden />
-            </span>
+            <LogoMark className="size-9" />
             <span className="text-lg">
                 Avto<span className="text-emerald-600 dark:text-emerald-400">Pasport</span>
             </span>

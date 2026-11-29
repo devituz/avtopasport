@@ -30,6 +30,24 @@ final class MonthlyVisitsChart extends ChartWidget
     }
 
     /**
+     * Tashriflar soni butun son: o'q "0.2, 0.4…" kabi kasr belgilar ko'rsatmasin (yangi, bo'sh ustaxonada ayniqsa).
+     *
+     * @return array<string, mixed>
+     */
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'y' => [
+                    'beginAtZero' => true,
+                    'suggestedMax' => 5,
+                    'ticks' => ['precision' => 0],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function getData(): array

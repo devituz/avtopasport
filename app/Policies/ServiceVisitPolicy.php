@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Enums\VisitStatus;
 use App\Enums\WorkshopRole;
+use App\Models\Ownership;
 use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -101,7 +102,37 @@ final class ServiceVisitPolicy
     public function acknowledge(User $user, ServiceVisit $visit): bool
     {
         return $visit->status === VisitStatus::Confirmed
-            && $this->isCurrentOwner($user, (int) $visit->vehicle_id);
+            && $visit->owner_ack_at === null
+            && $this->isCurrentOwner($user, (int) $visit->vehicle_id)
+            && ! $this->isFromPreviousOwnersPeriod($user, $visit);
+    }
+
+    /**
+     * Yangi ega oldingi egasi davridagi ishni "to'g'ri" deb tasdiqlay olmaydi: u buni ko'rmagan, tasdiq esa
+     * ishonch baliga +20 qo'shadi. E'tiroz bildirish esa mumkin (dispute qoidasi o'zgarmaydi).
+     * Egasiz (unclaimed) pasportni o'ziga biriktirgan birinchi ega bundan mustasno — oldingi yozuvlar odatda uniki.
+     */
+    private function isFromPreviousOwnersPeriod(User $user, ServiceVisit $visit): bool
+    {
+        $current = Ownership::query()
+            ->where('vehicle_id', $visit->vehicle_id)
+            ->where('user_id', $user->getKey())
+            ->whereNull('ended_at')
+            ->first();
+
+        if ($current === null || $visit->visit_date === null || $current->started_at === null) {
+            return false;
+        }
+
+        if ($visit->visit_date->toDateString() >= $current->started_at->toDateString()) {
+            return false;
+        }
+
+        return Ownership::query()
+            ->where('vehicle_id', $visit->vehicle_id)
+            ->where('user_id', '!=', $user->getKey())
+            ->whereNotNull('ended_at')
+            ->exists();
     }
 
     /**

@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 import { formatKm } from '../format';
 import { Photo } from './Photo';
 import { PHOTOS } from './photos';
-import { reveal } from './sample';
+import { reveal, sectionY } from './sample';
 
 /** Ishlatilgan mashina bozoridagi muammo: odometr surati + uchta aniq muammo + platformaning javobi. */
 export function ProblemSection() {
     return (
-        <section className="py-16 sm:py-24" aria-labelledby="problem-title">
+        <section className={sectionY} aria-labelledby="problem-title">
             <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
                 <motion.figure {...reveal} className="relative">
                     <Photo

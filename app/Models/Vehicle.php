@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $year
  * @property string $color
  * @property string|null $engine
+ * @property string|null $photo_path Egasi yuklagan rasm (`evidence` diski) — UpdateVehiclePhoto / RemoveVehiclePhoto orqali
  * @property VehicleStatus $status
  */
 final class Vehicle extends Model

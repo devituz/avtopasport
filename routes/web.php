@@ -12,6 +12,7 @@ use App\Http\Controllers\PublicShareController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehiclePhotoController;
 use App\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,13 @@ Route::middleware('auth')->prefix('garage')->group(function (): void {
     Route::post('/vehicles/{vehicle}/ownership-document', [VehicleController::class, 'ownershipDocument'])
         ->middleware('throttle:10,1')
         ->name('vehicles.ownership-document');
+    // Mashina rasmi (egasi): maydon nomi `photo` (jpg/png/webp, ≤ 10 MB → WebP).
+    Route::post('/vehicles/{vehicle}/photo', [VehicleController::class, 'photo'])
+        ->middleware('throttle:10,1')
+        ->name('vehicles.photo.store');
+    Route::delete('/vehicles/{vehicle}/photo', [VehicleController::class, 'removePhoto'])
+        ->middleware('throttle:10,1')
+        ->name('vehicles.photo.destroy');
 
     Route::post('/visits/{visit}/acknowledge', [VisitController::class, 'acknowledge'])->name('visits.acknowledge');
     Route::post('/visits/{visit}/dispute', [VisitController::class, 'dispute'])->name('visits.dispute');
@@ -72,6 +80,12 @@ Route::get('/v/{vehicle}', [PublicShareController::class, 'qr'])->name('vehicle.
 
 // Dalil fayli: ruxsat EvidenceController ichida (policy yoki imzolangan havola — xaridor sahifasi uchun).
 Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('evidence.show');
+
+// Mashina rasmi: faqat imzolangan vaqtinchalik URL (VehiclePhoto::urls) — garaj, panellar va xaridor havolasi uchun.
+Route::get('/vehicle-photos/{vehicle}/{variant}', [VehiclePhotoController::class, 'show'])
+    ->middleware('throttle:300,1')
+    ->where('variant', 'full|thumb')
+    ->name('vehicles.photo.show');
 
 // Texpasport hujjati: faqat moderator (OwnershipPolicy::viewDocument), admin paneldan ochiladi.
 Route::get('/admin-files/ownership/{ownership}', [OwnershipDocumentController::class, 'show'])

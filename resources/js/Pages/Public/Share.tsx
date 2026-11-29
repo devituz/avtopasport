@@ -14,13 +14,14 @@ import {
     Users,
     Wrench,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '../../Components/cn';
 import { Disclaimer } from '../../Components/Disclaimer';
 import { formatDate, formatKm, formatNumber } from '../../Components/format';
 import { OdometerChart } from '../../Components/OdometerChart';
 import { PublicShell } from '../../Components/PublicShell';
 import { Timeline } from '../../Components/Timeline';
+import { PhotoLightbox, VehicleThumb, vehiclePhotoAlt } from '../../Components/VehiclePhoto';
 import { TRUST_LEVEL_LABEL, TRUST_LEVEL_STYLE } from '../../Components/trust';
 import { Button } from '../../Components/ui/Button';
 import { Card } from '../../Components/ui/Card';
@@ -40,6 +41,8 @@ const fadeUp = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 } };
 
 export default function Share({ vehicle, visits, summary, chart, share, generated_at }: Props) {
     const title = `${vehicle.brand} ${vehicle.model} ${vehicle.year}`;
+    const [zoom, setZoom] = useState(false);
+    const photoAlt = vehiclePhotoAlt(vehicle);
 
     return (
         <PublicShell
@@ -71,10 +74,23 @@ export default function Share({ vehicle, visits, summary, chart, share, generate
                         <ShieldCheck className="size-3.5" aria-hidden />
                         Platformada qayd etilgan xizmat tarixi
                     </p>
-                    <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                        {vehicle.brand} {vehicle.model}
-                        <span className="ml-2 font-normal text-slate-500 tabular-nums dark:text-slate-400">{vehicle.year}</span>
-                    </h1>
+                    <div className="mt-3 flex items-center gap-4">
+                        {vehicle.photo && (
+                            <button
+                                type="button"
+                                onClick={() => setZoom(true)}
+                                aria-label={`${photoAlt} — kattalashtirish`}
+                                className="shrink-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-950"
+                            >
+                                <VehicleThumb photo={vehicle.photo} alt={photoAlt} className="size-24 rounded-2xl shadow-sm sm:size-28" />
+                            </button>
+                        )}
+                        <h1 className="min-w-0 text-3xl font-semibold tracking-tight text-balance break-words sm:text-4xl">
+                            {vehicle.brand} {vehicle.model}
+                            <span className="ml-2 font-normal text-slate-500 tabular-nums dark:text-slate-400">{vehicle.year}</span>
+                        </h1>
+                    </div>
+                    {vehicle.photo && <PhotoLightbox src={vehicle.photo.full} alt={photoAlt} open={zoom} onClose={() => setZoom(false)} />}
                     <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
                         <Meta label="VIN">
                             <span className="font-mono tracking-wider break-all">{vehicle.vin}</span>

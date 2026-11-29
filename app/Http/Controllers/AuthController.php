@@ -8,6 +8,7 @@ use App\Actions\Workshops\LinkPendingInvites;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use App\Support\PasteTolerantPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,8 @@ final class AuthController extends Controller
     {
         /** @var array{phone: string, password: string} $credentials */
         $credentials = $request->only(['phone', 'password']);
+        // Nusxalangan parol chetidagi probel/yangi qatorga chidamli (avval aynan o'zi tekshiriladi).
+        $credentials['password'] = PasteTolerantPassword::resolve((string) $credentials['phone'], (string) $credentials['password']);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
@@ -63,7 +66,16 @@ final class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('garage')->with('success', "Xush kelibsiz, {$user->name}! Hisobingiz yaratildi.");
+        $message = "Xush kelibsiz, {$user->name}! Hisobingiz yaratildi.";
+
+        // FR-4.4: taklif orqali ustaxonaga ulangan yangi usta buni darhol bilsin (aks holda panel faqat profil varag'ida).
+        $joined = $user->workshops()->wherePivot('active', true)->orderBy('workshops.name')->pluck('workshops.name');
+
+        if ($joined->isNotEmpty()) {
+            $message .= ' Siz «'.$joined->implode('», «').'» ustaxonasiga xodim sifatida qo‘shildingiz — ustaxona paneli: Profil → Panellar.';
+        }
+
+        return redirect()->route('garage')->with('success', $message);
     }
 
     public function logout(Request $request): RedirectResponse

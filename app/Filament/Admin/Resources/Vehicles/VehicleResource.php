@@ -11,8 +11,10 @@ use App\Filament\Admin\Resources\Vehicles\RelationManagers\VisitsRelationManager
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
+use App\Support\VehiclePhoto;
 use BackedEnum;
 use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -96,6 +98,19 @@ final class VehicleResource extends Resource
                 ->icon(Heroicon::OutlinedTruck)
                 ->columnSpanFull()
                 ->schema([
+                    // Egasi yuklagan rasm (imzolangan URL). Bosilsa — to'liq o'lcham yangi oynada.
+                    ImageEntry::make('photo_thumb')
+                        ->label('Rasm')
+                        ->visible(fn (Vehicle $record): bool => filled($record->photo_path))
+                        ->state(fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['thumb'] ?? null)
+                        ->url(fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['full'] ?? null)
+                        ->openUrlInNewTab()
+                        ->checkFileExistence(false)
+                        ->imageHeight(160)
+                        ->extraImgAttributes(fn (Vehicle $record): array => [
+                            'alt' => "{$record->brand} {$record->model} {$record->year} rasmi",
+                            'style' => 'border-radius: .75rem; object-fit: cover; aspect-ratio: 4 / 3;',
+                        ]),
                     Grid::make(['default' => 1, 'md' => 4])->schema([
                         TextEntry::make('vin')->label('VIN')->fontFamily('mono')->copyable()->weight('bold')->columnSpan(['md' => 2]),
                         TextEntry::make('status')

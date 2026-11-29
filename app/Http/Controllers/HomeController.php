@@ -19,6 +19,16 @@ final class HomeController extends Controller
                 'register' => Route::has('register') ? route('register', absolute: false) : '/register',
                 'workshop' => '/workshop',
             ],
+            // Ro'yxatdan o'tmasdan ko'rish mumkin bo'lgan demo xaridor hisoboti (env DEMO_REPORT_URL). null — tugma ko'rsatilmaydi.
+            'demoReportUrl' => self::demoReportUrl(),
+            'appUrl' => rtrim((string) config('app.url'), '/'),
         ]);
+    }
+
+    private static function demoReportUrl(): ?string
+    {
+        $url = config('app.demo_report_url');
+
+        return is_string($url) && filter_var($url, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', $url) === 1 ? $url : null;
     }
 }

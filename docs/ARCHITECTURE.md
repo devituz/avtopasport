@@ -90,7 +90,7 @@ Vaqt — `timestampsTz`.
 | `users` | id, public_id, name, phone (unique), phone_verified_at?, password, platform_role (default `user`), remember_token, timestamps | |
 | `workshops` | id, public_id, name, slug (unique), stir (char 9, unique), address, city, phone, lat?, lng?, status (default `pending`), verified_at?, verified_by?→users, timestamps | |
 | `workshop_members` | id, workshop_id, user_id?, invited_phone?, role, active (bool, default true), invited_by→users, joined_at?, timestamps | unique(workshop_id, user_id) |
-| `vehicles` | id, public_id, vin (char 17, unique), brand, model, year (smallint), color, engine?, status (default `unclaimed`), created_by_workshop_id?, created_by_user_id, timestamps | |
+| `vehicles` | id, public_id, vin (char 17, unique), brand, model, year (smallint), color, engine?, photo_path? (`evidence` diski, `vehicle-photos/{public_id}/{ulid}.webp`), status (default `unclaimed`), created_by_workshop_id?, created_by_user_id, timestamps | |
 | `vehicle_plates` | id, vehicle_id, plate, valid_from (date), valid_to? (date), timestamps | index(plate); partial unique(vehicle_id) WHERE valid_to IS NULL |
 | `ownerships` | id, vehicle_id, user_id, status, started_at, ended_at?, verification_doc_path?, verified_by?→users, verified_at?, rejection_reason?, timestamps | **partial unique(vehicle_id) WHERE ended_at IS NULL AND status IN ('pending_verification','active')** |
 | `ownership_transfers` | id, public_id, vehicle_id, from_user_id, to_phone, to_user_id?, status, expires_at, decided_at?, timestamps | index(to_phone, status) |
@@ -139,6 +139,8 @@ PlateMasker::mask(?string $plate): ?string                    // "01A123BC" -> "
 PhoneNormalizer::normalize(string $phone): string             // -> "+998XXXXXXXXX", noto'g'ri bo'lsa InvalidArgumentException
 SafeUpload::from(UploadedFile $file): SafeUpload              // jpg/png/webp/pdf ≤10MB, MIME kontent bo'yicha, rasm qayta kodlanadi (EXIF yo'q);
                                                               // readonly: bytes, mime, extension, sha256. StoreEvidence va UploadOwnershipDocument ishlatadi
+SafeUpload::webp(UploadedFile $file, int $maxSide, int $quality = 82): SafeUpload   // faqat jpg/png/webp (≤40 MP) → WebP, kichraytirish, EXIF yo'q
+SafeUpload::webpFromBytes(string $bytes, int $maxSide, int $quality = 82): SafeUpload // thumbnail
 ```
 
 ## 7. Actions (kontrakt)
@@ -153,6 +155,10 @@ Vehicles\ClaimVehicle::handle(User $owner, Vehicle $v): Ownership            // 
 Vehicles\FindVehicle::handle(string $query): ?Vehicle                        // VIN yoki joriy/eski plate
 Vehicles\ChangePlate::handle(User $actor, Vehicle $v, string $plate): VehiclePlate
 Ownership\VerifyOwnership::handle(User $moderator, Ownership $o, bool $approve, ?string $reason = null): Ownership
+Vehicles\UpdateVehiclePhoto::handle(User $owner, Vehicle $v, UploadedFile $file): Vehicle
+   // manage (joriy egasi); SafeUpload::webp: jpg/png/webp ≤10MB → EXIF/GPS yo'q, ≤1600px WebP q82 + `…-thumb.webp` 480px;
+   // eski fayllar o'chadi; audit `vehicle.photo_updated`. Rasm mashinaga tegishli — topshirilganda qoladi
+Vehicles\RemoveVehiclePhoto::handle(User $owner, Vehicle $v): Vehicle      // fayllar o'chadi; audit `vehicle.photo_removed`
 Ownership\UploadOwnershipDocument::handle(User $owner, Ownership $o, UploadedFile $file): Ownership
    // FR-3.3 texpasport: faqat pending_verification; `evidence` diski, `ownership/{id}-{ulid}.{ext}`; qayta yuklansa eskisi o'chadi
 Ownership\InitiateTransfer::handle(User $owner, Vehicle $v, string $toPhone): OwnershipTransfer
@@ -226,6 +232,8 @@ Resurslar: ServiceVisits (create wizard: mashina → ishlar repeater → dalil; 
 | POST | `/garage/vehicles/{vehicle}/claim` | `VehicleController@claim` | `vehicles.claim` |
 | GET | `/garage/vehicles/{vehicle}` | `VehicleController@show` | `vehicles.show` |
 | POST | `/garage/vehicles/{vehicle}/plate` | `VehicleController@plate` | `vehicles.plate` |
+| POST | `/garage/vehicles/{vehicle}/photo` | `VehicleController@photo` (maydon `photo`, throttle 10/daq, policy `manage`; xato maydon ostida) | `vehicles.photo.store` |
+| DELETE | `/garage/vehicles/{vehicle}/photo` | `VehicleController@removePhoto` (throttle 10/daq, policy `manage`) | `vehicles.photo.destroy` |
 | POST | `/garage/vehicles/{vehicle}/ownership-document` | `VehicleController@ownershipDocument` (maydon `document`, throttle 10/daq, policy `manage`) | `vehicles.ownership-document` |
 | POST | `/garage/visits/{visit}/acknowledge` | `VisitController@acknowledge` | `visits.acknowledge` |
 | POST | `/garage/visits/{visit}/dispute` | `VisitController@dispute` | `visits.dispute` |
@@ -235,6 +243,7 @@ Resurslar: ServiceVisits (create wizard: mashina → ishlar repeater → dalil; 
 | POST | `/garage/transfers/{transfer}/accept`·`decline`·`cancel` | `TransferController@...` | `transfers.*` |
 | GET | `/s/{token}` | `PublicShareController@show` (throttle 60,1) | `share.public` |
 | GET | `/v/{vehicle}` | `PublicShareController@qr` (QR landing — faqat marka/model + "egasidan havola so'rang") | `vehicle.qr` |
+| GET | `/vehicle-photos/{vehicle}/{variant}` | `VehiclePhotoController@show` (variant `full\|thumb`, faqat imzolangan URL — `VehiclePhoto::urls()`, ~2–3 soat; `Cache-Control: private, max-age=3600`). Props: `vehicle.photo: {full, thumb} \| null` (garaj, garaj ro'yxati, xaridor sahifasi) | `vehicles.photo.show` |
 | GET | `/evidence/{evidence}` | `EvidenceController@show` (policy → signed temporary URL redirect) | `evidence.show` |
 | GET | `/admin-files/ownership/{ownership}` | `OwnershipDocumentController@show` (auth, faqat moderator; lokal diskda stream / S3'da temporaryUrl) | `ownership.document.show` |
 

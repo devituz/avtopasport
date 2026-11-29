@@ -70,7 +70,7 @@ docker network connect proxy <npm-container>   # compose'da: networks: [proxy] e
 ```
 
 NPM → Proxy Hosts → Add:
-- Domain: `avtopasport.uz` (+ `www`)
+- Domain: `autopassport.uz` (+ `www`)
 - Scheme `http`, Forward Hostname `avtopasport_web`, Port `80`
 - Websockets yoqilgan, SSL → Let's Encrypt, Force SSL, HTTP/2, HSTS
 

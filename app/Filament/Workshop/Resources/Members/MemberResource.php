@@ -157,6 +157,9 @@ final class MemberResource extends Resource
                 TextInput::make('phone')
                     ->label('Telefon raqami')
                     ->tel()
+            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
+            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
+                    ->telRegex('/^[\s\S]*$/u')
                     ->placeholder('+998 90 123 45 67')
                     ->required(),
                 Select::make('role')

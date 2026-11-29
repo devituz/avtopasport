@@ -111,6 +111,15 @@
                         <x-filament::badge :color="$vehicle->status->color()">{{ $vehicle->status->label() }}</x-filament::badge>
                     </x-slot>
 
+                    {{-- Mashina rasmi: faqat tarixga ruxsat bo'lsa (imzolangan URL). --}}
+                    @php $photo = $canHistory ? \App\Support\VehiclePhoto::urls($vehicle) : null; @endphp
+                    @if ($photo)
+                        <a href="{{ $photo['full'] }}" target="_blank" rel="noopener noreferrer" style="display: block; margin-bottom: 1rem; max-width: 20rem;">
+                            <img src="{{ $photo['thumb'] }}" alt="{{ $vehicle->brand }} {{ $vehicle->model }} {{ $vehicle->year }} rasmi"
+                                style="display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .75rem;">
+                        </a>
+                    @endif
+
                     <div class="ap-grid">
                         <div>
                             <div class="ap-label">Davlat raqami</div>

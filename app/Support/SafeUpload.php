@@ -18,6 +18,9 @@ final readonly class SafeUpload
 {
     public const MAX_BYTES = 10 * 1024 * 1024;
 
+    /** `webp()` uchun: GD rasmni xotirada ochadi (~4 bayt/piksel), 256 MB memory_limit ichida qolsin. */
+    public const MAX_PIXELS = 40_000_000;
+
     /** @var array<string, string> mime => kengaytma */
     public const ALLOWED = [
         'image/jpeg' => 'jpg',
@@ -57,6 +60,62 @@ final readonly class SafeUpload
         }
 
         return new self($bytes, $mime, self::ALLOWED[$mime], hash('sha256', $bytes));
+    }
+
+    /**
+     * Faqat rasm (jpg/png/webp, ≤ 10 MB, MIME kontent bo'yicha) → WebP: yo'nalish qo'llanadi, EXIF/GPS yo'qoladi,
+     * uzun tomoni `$maxSide` dan oshsa kichraytiriladi (kattalashtirilmaydi). Mashina rasmi shuni ishlatadi.
+     */
+    public static function webp(UploadedFile $file, int $maxSide, int $quality = 82): self
+    {
+        if (! $file->isValid()) {
+            throw new DomainException('Fayl yuklanmadi, qaytadan urinib ko\'ring.');
+        }
+
+        if ((int) $file->getSize() > self::MAX_BYTES) {
+            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
+        }
+
+        $path = (string) $file->getRealPath();
+        $mime = self::detectMime($path);
+
+        if (! isset(self::ALLOWED[$mime]) || $mime === 'application/pdf') {
+            throw new DomainException('Faqat rasm yuklash mumkin: JPG, PNG yoki WEBP.');
+        }
+
+        // Dekompressiya bombasiga qarshi: piksellar soni xotiraga sig'masa, dekodlashga ham urinmaymiz.
+        $size = @getimagesize($path);
+
+        if ($size === false || $size[0] < 1 || $size[1] < 1) {
+            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
+        }
+
+        if ($size[0] * $size[1] > self::MAX_PIXELS) {
+            throw new DomainException('Rasm o‘lchami juda katta (40 megapikseldan oshmasin).');
+        }
+
+        return self::toWebp((string) file_get_contents($path), $maxSide, $quality);
+    }
+
+    /**
+     * Rasm baytlaridan (masalan, `webp()` natijasidan) kichikroq WebP nusxa — thumbnail uchun.
+     */
+    public static function webpFromBytes(string $bytes, int $maxSide, int $quality = 82): self
+    {
+        return self::toWebp($bytes, $maxSide, $quality);
+    }
+
+    private static function toWebp(string $bytes, int $maxSide, int $quality): self
+    {
+        try {
+            $image = ImageManager::gd(autoOrientation: true, strip: true)->read($bytes);
+            $image->scaleDown(width: $maxSide, height: $maxSide);
+            $out = (string) $image->toWebp(quality: $quality, strip: true);
+        } catch (Throwable) {
+            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
+        }
+
+        return new self($out, 'image/webp', 'webp', hash('sha256', $out));
     }
 
     public function isPdf(): bool

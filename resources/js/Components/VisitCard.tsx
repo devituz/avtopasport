@@ -50,7 +50,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
     // Rasm bo'lsa turidan (surat/chek/hujjat) qat'i nazar thumbnail + lightbox.
     const images = visit.evidence.filter((e) => isImageEvidence(e) && e.url);
 
-    const canAcknowledge = isOwner && !!onAcknowledge && visit.status === 'confirmed' && !visit.owner_ack;
+    const canAcknowledge = isOwner && !!onAcknowledge && visit.status === 'confirmed' && !visit.owner_ack && visit.can_acknowledge !== false;
     const canDispute =
         isOwner &&
         !!onDispute &&
@@ -241,7 +241,13 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                         </span>
                                         <Badge tone={visit.dispute.is_open ? 'danger' : 'gray'}>{visit.dispute.status_label}</Badge>
                                     </p>
-                                    <p className="mt-1.5 text-slate-700 dark:text-slate-300">{visit.dispute.reason}</p>
+                                    {visit.dispute.reason !== null ? (
+                                        <p className="mt-1.5 text-slate-700 dark:text-slate-300">{visit.dispute.reason}</p>
+                                    ) : (
+                                        <p className="mt-1.5 text-slate-500 italic dark:text-slate-400">
+                                            E‘tirozni oldingi egasi bildirgan — uning matni maxfiylik uchun ko‘rsatilmaydi.
+                                        </p>
+                                    )}
                                     {visit.dispute.workshop_response && (
                                         <p className="mt-2 text-slate-600 dark:text-slate-400">
                                             <span className="font-medium">Ustaxona javobi: </span>

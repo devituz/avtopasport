@@ -33,6 +33,7 @@ final class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
+            ->favicon(asset('icon.svg'))
             ->brandName('AvtoPasport')
             ->colors([
                 'primary' => Color::Indigo,

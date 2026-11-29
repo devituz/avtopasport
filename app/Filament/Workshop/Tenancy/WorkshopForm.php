@@ -42,6 +42,9 @@ final class WorkshopForm
                         TextInput::make('phone')
                             ->label('Telefon')
                             ->tel()
+            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
+            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
+                            ->telRegex('/^[\s\S]*$/u')
                             ->required()
                             ->placeholder('+998 71 123 45 67'),
                         TextInput::make('city')

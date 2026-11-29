@@ -58,7 +58,9 @@ export interface VisitDispute {
     status: 'open' | 'workshop_responded' | 'upheld' | 'rejected';
     status_label: string;
     is_open: boolean;
-    reason: string;
+    /** null — e'tirozni oldingi egasi bildirgan (FR-3.6: matni yangi egaga ko'rsatilmaydi). */
+    reason: string | null;
+    opened_by_previous_owner?: boolean;
     workshop_response: string | null;
     resolution_note: string | null;
     created_at: string | null;
@@ -89,6 +91,7 @@ export interface Visit {
     workshop_note?: string | null;
     owner_note?: string | null;
     owner_ack_at?: string | null;
+    can_acknowledge?: boolean;
     self_confirmed?: boolean;
     total_price?: number | null;
     dispute?: VisitDispute | null;
@@ -114,6 +117,8 @@ export interface VehiclePublic {
     status_label: string;
     plate: string | null; // maskalangan
     owners_count: number;
+    /** Egasi yuklagan rasm (imzolangan URL'lar) yoki null. */
+    photo?: VehiclePhotoUrls | null;
 }
 
 export interface ShareSummary {
@@ -194,6 +199,12 @@ export interface SharedProps {
 }
 
 export type VehicleStatus = 'unclaimed' | 'claimed' | 'verified';
+
+/** Mashina rasmi: imzolangan vaqtinchalik URL'lar (vehicles.photo.show, ~2 soat). full ≤ 1600 px, thumb ≤ 480 px (WebP). */
+export interface VehiclePhotoUrls {
+    full: string;
+    thumb: string;
+}
 export type OwnershipStatus = 'pending_verification' | 'active' | 'rejected' | 'ended';
 
 /** Joriy foydalanuvchining shu mashinaga egaligi (VehicleController@show). */
@@ -221,6 +232,7 @@ export interface GarageVehicle {
     disputed_count: number;
     last_km: number | null;
     last_visit_date: string | null;
+    photo?: VehiclePhotoUrls | null;
 }
 
 export interface IncomingTransfer {
@@ -253,6 +265,7 @@ export interface VehicleDetail {
     ownership_status_label: string | null;
     ownership?: VehicleOwnership | null;
     qr_url: string;
+    photo?: VehiclePhotoUrls | null;
 }
 
 export interface VehicleStats {

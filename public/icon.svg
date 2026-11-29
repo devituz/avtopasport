@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#059669"/><path d="M136 300l28-84a40 40 0 0 1 38-28h108a40 40 0 0 1 38 28l28 84v68a20 20 0 0 1-20 20h-20a20 20 0 0 1-20-20v-12H196v12a20 20 0 0 1-20 20h-20a20 20 0 0 1-20-20z" fill="#fff"/><circle cx="186" cy="318" r="18" fill="#059669"/><circle cx="326" cy="318" r="18" fill="#059669"/><path d="M180 268l18-46h116l18 46z" fill="#059669"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>AvtoPasport</title>
+  <rect width="512" height="512" rx="116" fill="#059669"/>
+  <g transform="translate(256 262) scale(.78) translate(-256 -256)">
+  <path d="M256 34c58 34 122 52 178 58 13 1 22 12 22 25v128c0 118-80 200-188 240a36 36 0 0 1-24 0C136 445 56 363 56 245V117c0-13 9-24 22-25 56-6 120-24 178-58z" fill="#fff"/>
+  <path d="M124.8 269.4A138 138 0 0 1 387.2 269.4" fill="none" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
+  <g fill="none" stroke="#059669" stroke-width="22" stroke-linecap="round"><path d="M181.5 269.0L162.5 258.0"/><path d="M213.0 237.5L202.0 218.5"/><path d="M256.0 226.0L256.0 204.0"/><path d="M299.0 237.5L310.0 218.5"/><path d="M330.5 269.0L349.5 258.0"/></g>
+  <path d="M190 318l52 50 104-122" fill="none" stroke="#0f172a" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -5,11 +5,39 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#059669" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
-        <meta name="description" content="AvtoPasport — avtomobilning ustaxonalar tasdiqlagan, o'zgartirib bo'lmaydigan xizmat tarixi.">
+        @php
+            // Ijtimoiy tarmoq (Telegram/WhatsApp/X) oldindan ko'rinishi — global. Shaxsiy ma'lumot YO'Q: /s/{token} sahifalarida ham shu umumiy matn.
+            $siteUrl = rtrim((string) config('app.url'), '/');
+            $isShare = request()->is('s/*');
+            $metaTitle = 'AvtoPasport — mashina tarixi so‘zda emas, ustaxona yozuvida';
+            $metaDescription = 'Ustaxonalar VIN bo‘yicha qayd etgan va tasdiqlagan, o‘zgartirib bo‘lmaydigan xizmat tarixi: probeg grafigi, ishonch bali, ta’mirlar. Sotayotganda xaridorga bitta havola yuborasiz.';
+        @endphp
+        <title inertia>{{ $metaTitle }}</title>
+        <meta name="description" content="{{ $metaDescription }}">
+        @unless ($isShare)
+            {{-- Xaridor havolasida (/s/{token}) token URL'da — canonical/og:url qo'yilmaydi, sahifa noindex. --}}
+            <link rel="canonical" href="{{ $siteUrl.(request()->path() === '/' ? '/' : '/'.request()->path()) }}">
+            <meta property="og:url" content="{{ $siteUrl.(request()->path() === '/' ? '/' : '/'.request()->path()) }}">
+        @endunless
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="AvtoPasport">
+        <meta property="og:locale" content="uz_UZ">
+        <meta property="og:title" content="{{ $metaTitle }}">
+        <meta property="og:description" content="{{ $metaDescription }}">
+        <meta property="og:image" content="{{ $siteUrl }}/images/og/avtopasport-og.jpg">
+        <meta property="og:image:type" content="image/jpeg">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Ustaxona: kapoti ochiq mashina. Yozuv: Mashina tarixi — so‘zda emas, ustaxona yozuvida. AvtoPasport">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $metaTitle }}">
+        <meta name="twitter:description" content="{{ $metaDescription }}">
+        <meta name="twitter:image" content="{{ $siteUrl }}/images/og/avtopasport-og.jpg">
 
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" type="image/svg+xml" href="/icon.svg">
-        <link rel="apple-touch-icon" href="/icon.svg">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
 
         @if (($page['component'] ?? null) === 'Home')
             {{-- Landing LCP rasmi (hero) — JS yuklanishini kutmasdan. Variantlar Components/landing/Photo.tsx bilan bir xil. --}}

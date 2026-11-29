@@ -3,7 +3,6 @@ import {
     ArrowLeft,
     ArrowRightLeft,
     CalendarClock,
-    Car,
     Copy,
     Eye,
     FileCheck2,
@@ -16,7 +15,10 @@ import {
     Pencil,
     Camera,
     Images,
+    ImagePlus,
+    Info,
     Printer,
+    Trash2,
     ShieldX,
     QrCode as QrIcon,
     RefreshCw,
@@ -32,6 +34,7 @@ import { formatDate, formatKm, formatNumber } from '@/Components/format';
 import { OdometerChart } from '@/Components/OdometerChart';
 import { QrCode } from '@/Components/QrCode';
 import { Timeline } from '@/Components/Timeline';
+import { PhotoLightbox, VehicleThumb, vehiclePhotoAlt } from '@/Components/VehiclePhoto';
 import { Button, Card, Dialog, EmptyState, Input, PhoneInput, Sheet, Skeleton, Stat } from '@/Components/ui';
 import AppLayout from '@/Layouts/AppLayout';
 import { canWebShare, copyText, webShare } from '@/lib/clipboard';
@@ -51,9 +54,11 @@ import type {
     Visit,
 } from '@/types';
 
-type SheetKind = 'grant' | 'share' | 'transfer' | 'plate' | 'qr' | 'document' | null;
+type SheetKind = 'grant' | 'share' | 'transfer' | 'plate' | 'qr' | 'document' | 'photo' | null;
 
 const OWNERSHIP_DOCUMENT_ROUTE = 'vehicles.ownership-document';
+const PHOTO_STORE_ROUTE = 'vehicles.photo.store';
+const PHOTO_DESTROY_ROUTE = 'vehicles.photo.destroy';
 
 interface Props {
     vehicle: VehicleDetail;
@@ -77,6 +82,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
             ? { status: vehicle.ownership_status, status_label: vehicle.ownership_status_label ?? '', has_document: false, rejection_reason: null }
             : null);
     const canUpload = can.manage && hasRoute(OWNERSHIP_DOCUMENT_ROUTE);
+    const canPhoto = can.manage && hasRoute(PHOTO_STORE_ROUTE);
 
     const acknowledge = (id: string) => {
         router.post(route('visits.acknowledge', id), {}, { preserveScroll: true, preserveState: true });
@@ -101,9 +107,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                 <div className="relative p-5 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="flex min-w-0 items-center gap-4">
-                            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-600/25">
-                                <Car className="size-7" />
-                            </span>
+                            <HeroPhoto vehicle={vehicle} canEdit={canPhoto} onEdit={() => setSheet('photo')} />
                             <div className="min-w-0">
                                 <h1
                                     className="line-clamp-2 text-2xl font-semibold tracking-tight break-words text-slate-900 sm:text-3xl dark:text-white"
@@ -115,6 +119,16 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                                     {vehicle.year} · {vehicle.color}
                                     {vehicle.engine ? ` · ${vehicle.engine}` : ''}
                                 </p>
+                                {canPhoto && !vehicle.photo && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSheet('photo')}
+                                        className="-ml-2 mt-0.5 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+                                    >
+                                        <Camera className="size-4" aria-hidden />
+                                        Rasm qo‘shish
+                                    </button>
+                                )}
                             </div>
                         </div>
                         <VehicleStatusBadge status={vehicle.status} label={vehicle.status_label} ownership={ownership?.status ?? null} />
@@ -224,6 +238,7 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
                     <TransferSheet open={sheet === 'transfer'} onClose={close} vehicle={vehicle} pending={outgoingTransfer} />
                     <PlateSheet open={sheet === 'plate'} onClose={close} vehicle={vehicle} />
                     {canUpload && <OwnershipDocumentSheet open={sheet === 'document'} onClose={close} vehicle={vehicle} />}
+                    {canPhoto && <VehiclePhotoSheet open={sheet === 'photo'} onClose={close} vehicle={vehicle} />}
                 </>
             )}
             <VehicleQrSheet open={sheet === 'qr'} onClose={close} vehicle={vehicle} />
@@ -258,6 +273,250 @@ function QuickAction({ icon, label, onClick, primary = false }: { icon: ReactNod
             {icon}
             <span className="max-w-full">{label}</span>
         </button>
+    );
+}
+
+/* ---------------------------------------------------------------- Mashina rasmi */
+
+function HeroPhoto({ vehicle, canEdit, onEdit }: { vehicle: VehicleDetail; canEdit: boolean; onEdit: () => void }) {
+    const [zoom, setZoom] = useState(false);
+    const alt = vehiclePhotoAlt(vehicle);
+
+    if (!vehicle.photo) {
+        return <VehicleThumb photo={null} alt={alt} className="size-14 rounded-2xl" />;
+    }
+
+    return (
+        <div className="relative shrink-0">
+            <button
+                type="button"
+                onClick={() => setZoom(true)}
+                aria-label={`${alt} — kattalashtirish`}
+                className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none dark:focus-visible:ring-offset-slate-900"
+            >
+                <VehicleThumb photo={vehicle.photo} alt={alt} className="size-24 rounded-2xl shadow-sm sm:size-28" />
+            </button>
+            {canEdit && (
+                <button
+                    type="button"
+                    onClick={onEdit}
+                    aria-label="Rasmni almashtirish yoki o‘chirish"
+                    title="Rasmni almashtirish"
+                    className="absolute -right-2 -bottom-2 grid size-9 place-items-center rounded-full bg-white text-slate-700 shadow-md ring-1 ring-slate-200 transition hover:bg-slate-50 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-700 dark:hover:text-emerald-300"
+                >
+                    <Camera className="size-4" aria-hidden />
+                </button>
+            )}
+            <PhotoLightbox src={vehicle.photo.full} alt={alt} open={zoom} onClose={() => setZoom(false)} />
+        </div>
+    );
+}
+
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+// Backend (SafeUpload::webp) bilan bir xil. HEIC yo'q: aniq `accept` berilganda iOS suratni o'zi JPEG'ga aylantiradi.
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_ACCEPT = PHOTO_TYPES.join(',');
+
+function VehiclePhotoSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [progress, setProgress] = useState<number | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [confirmRemove, setConfirmRemove] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const cameraRef = useRef<HTMLInputElement>(null);
+    const galleryRef = useRef<HTMLInputElement>(null);
+    const busy = progress !== null || removing;
+    const current = vehicle.photo ?? null;
+    const alt = vehiclePhotoAlt(vehicle);
+
+    useEffect(() => {
+        if (!file) {
+            setPreview(null);
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
+
+    const reset = () => {
+        setFile(null);
+        setError(null);
+        setProgress(null);
+        setConfirmRemove(false);
+    };
+
+    const pick = (e: ChangeEvent<HTMLInputElement>) => {
+        const chosen = e.target.files?.[0] ?? null;
+        e.target.value = '';
+        if (!chosen) return;
+        if (chosen.type && !PHOTO_TYPES.includes(chosen.type)) {
+            setError('Faqat rasm yuklash mumkin: JPG, PNG yoki WEBP.');
+            return;
+        }
+        if (chosen.size > PHOTO_MAX_BYTES) {
+            setError(`Fayl juda katta (${formatFileSize(chosen.size)}). Eng ko‘pi 10 MB.`);
+            return;
+        }
+        setError(null);
+        setConfirmRemove(false);
+        setFile(chosen);
+    };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!file || busy) return;
+        router.post(
+            route(PHOTO_STORE_ROUTE, vehicle.public_id),
+            { photo: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => {
+                    setError(null);
+                    setProgress(0);
+                },
+                onProgress: (p) => setProgress(Math.round(p?.percentage ?? 0)),
+                onError: (errors) => setError(errors.photo ?? Object.values(errors)[0] ?? 'Rasmni yuklab bo‘lmadi. Qayta urinib ko‘ring.'),
+                onSuccess: () => {
+                    reset();
+                    onClose();
+                },
+                onFinish: () => setProgress(null),
+            },
+        );
+    };
+
+    const remove = () => {
+        if (busy) return;
+        router.delete(route(PHOTO_DESTROY_ROUTE, vehicle.public_id), {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setRemoving(true),
+            onError: (errors) => setError(errors.photo ?? 'Rasmni o‘chirib bo‘lmadi.'),
+            onSuccess: () => {
+                reset();
+                onClose();
+            },
+            onFinish: () => setRemoving(false),
+        });
+    };
+
+    const handleClose = () => {
+        if (busy) return;
+        reset();
+        onClose();
+    };
+
+    return (
+        <Sheet
+            open={open}
+            onClose={handleClose}
+            title={current ? 'Mashina rasmi' : 'Rasm qo‘shish'}
+            description="Mashinangizni yon yoki old-yon tomondan suratga oling — garaj va hisobotda shu rasm ko‘rinadi."
+        >
+            <form onSubmit={submit} className="space-y-4" noValidate>
+                <input ref={cameraRef} type="file" accept={PHOTO_ACCEPT} capture="environment" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+                <input ref={galleryRef} type="file" accept={PHOTO_ACCEPT} onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+
+                {file && preview ? (
+                    <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-slate-700">
+                        <img src={preview} alt="Tanlangan rasm" className="aspect-[4/3] w-full bg-slate-100 object-cover dark:bg-slate-800" />
+                        <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                            <div className="min-w-0 flex-1">
+                                <div className="truncate font-medium text-slate-900 dark:text-slate-100">{file.name}</div>
+                                <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">{formatFileSize(file.size)}</div>
+                            </div>
+                            <Button variant="ghost" size="sm" onClick={() => setFile(null)} disabled={busy} className="min-h-11" icon={<X className="size-4" />}>
+                                Olib tashlash
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        {current && (
+                            <img
+                                src={current.thumb}
+                                alt={alt}
+                                className="aspect-[4/3] w-full rounded-2xl bg-slate-100 object-cover ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
+                            />
+                        )}
+                        <div className="grid grid-cols-2 gap-2">
+                            <button type="button" onClick={() => cameraRef.current?.click()} className={pickTileClass} disabled={busy}>
+                                <Camera className="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                                Suratga olish
+                            </button>
+                            <button type="button" onClick={() => galleryRef.current?.click()} className={pickTileClass} disabled={busy}>
+                                {current ? (
+                                    <ImagePlus className="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                                ) : (
+                                    <Images className="size-6 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                                )}
+                                {current ? 'Rasmni almashtirish' : 'Galereyadan tanlash'}
+                            </button>
+                        </div>
+                    </>
+                )}
+
+                <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                    <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    Davlat raqami ko‘rinmasin — rasm xaridor havolasida ham ko‘rinadi.
+                </p>
+
+                {progress !== null && (
+                    <div aria-live="polite">
+                        <div
+                            role="progressbar"
+                            aria-label="Yuklanish"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={progress}
+                            className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                        >
+                            <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-200" style={{ width: `${progress}%` }} />
+                        </div>
+                        <p className="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">Yuklanmoqda… {progress}%</p>
+                    </div>
+                )}
+
+                {error && (
+                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
+                        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                        {error}
+                    </p>
+                )}
+
+                <p className="text-xs text-slate-500 dark:text-slate-400">JPG, PNG yoki WEBP · 10 MB gacha. Joylashuv (GPS) va boshqa metama’lumotlar o‘chiriladi.</p>
+
+                {file && (
+                    <Button type="submit" size="lg" className="w-full" disabled={busy} icon={<ImagePlus className="size-4" />}>
+                        {progress !== null ? 'Saqlanmoqda…' : 'Rasmni saqlash'}
+                    </Button>
+                )}
+
+                {current && !file && hasRoute(PHOTO_DESTROY_ROUTE) && (
+                    confirmRemove ? (
+                        <div role="group" aria-label="O‘chirishni tasdiqlash" className="space-y-2 rounded-xl bg-rose-50 p-3 dark:bg-rose-500/10">
+                            <p className="text-sm text-rose-800 dark:text-rose-200">Rasm o‘chirilsinmi? U garaj va xaridor havolasidan ham olib tashlanadi.</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button variant="secondary" onClick={() => setConfirmRemove(false)} disabled={busy}>
+                                    Yo‘q
+                                </Button>
+                                <Button variant="danger" onClick={remove} disabled={busy} icon={<Trash2 className="size-4" />}>
+                                    {removing ? 'O‘chirilmoqda…' : 'Ha, o‘chirish'}
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <Button variant="ghost" className="w-full text-rose-700 dark:text-rose-300" onClick={() => setConfirmRemove(true)} disabled={busy} icon={<Trash2 className="size-4" />}>
+                            Rasmni o‘chirish
+                        </Button>
+                    )
+                )}
+            </form>
+        </Sheet>
     );
 }
 

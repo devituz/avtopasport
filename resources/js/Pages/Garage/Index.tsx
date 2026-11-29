@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { cn } from '@/Components/cn';
 import { formatDate, formatKm } from '@/Components/format';
+import { VehicleThumb, vehiclePhotoAlt } from '@/Components/VehiclePhoto';
 import { Button, Card, EmptyState, LinkButton } from '@/Components/ui';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatPlate } from '@/lib/phone';
@@ -97,9 +98,13 @@ function VehicleCard({ vehicle: v }: { vehicle: GarageVehicle }) {
             <Card className="h-full overflow-hidden transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
                 <div className="flex items-start justify-between gap-3 p-5 pb-4">
                     <div className="flex min-w-0 items-center gap-3">
-                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 text-slate-700 dark:from-slate-800 dark:to-slate-900 dark:text-slate-200">
-                            <Car className="size-6" />
-                        </span>
+                        {v.photo ? (
+                            <VehicleThumb photo={v.photo} alt={vehiclePhotoAlt(v)} className="size-16 rounded-2xl" />
+                        ) : (
+                            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 text-slate-700 dark:from-slate-800 dark:to-slate-900 dark:text-slate-200">
+                                <Car className="size-6" />
+                            </span>
+                        )}
                         <div className="min-w-0">
                             <h3 className="truncate font-semibold text-slate-900 dark:text-white">
                                 {v.brand} {v.model}

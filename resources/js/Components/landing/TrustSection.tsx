@@ -7,31 +7,47 @@ import { TRUST_FACTORS, TRUST_LEVEL_STYLE } from '../trust';
 import { Card } from '../ui/Card';
 import { Photo } from './Photo';
 import { PHOTOS } from './photos';
-import { reveal, SAMPLE_VISITS } from './sample';
+import { reveal, SAMPLE_VISITS, sectionY } from './sample';
 
 /** Ishonch: ball qanday hisoblanadi, maxfiylik (ruxsat kodi), xaridor ko'radigan namuna timeline. */
 export function TrustSection() {
     return (
         <>
             {/* Ishonch bali */}
-            <section className="py-16 sm:py-24" aria-labelledby="trust-title">
+            <section className={sectionY} aria-labelledby="trust-title">
                 <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
                     <motion.div {...reveal}>
                         <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Ishonch bali</p>
                         <h2 id="trust-title" className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                            Har yozuvning ishonch darajasi ochiq ko‘rinadi
+                            Qaysi yozuvga ishonish mumkinligini bir qarashda ko‘rasiz
                         </h2>
                         <p className="mt-4 text-lg text-pretty text-slate-600 dark:text-slate-400">
-                            Tasdiqlangan har bir tashrifga avtomatik 0–100 ball beriladi. Ball nimadan yig‘ilgani yozuvning o‘zida ko‘rsatiladi.
+                            Har bir tashrif rangli belgi bilan chiqadi. Yozuvlarni bittalab tahlil qilish shart emas — rang qayerga e’tibor berishni
+                            aytadi. Ball qanday yig‘ilgani ham yashirilmaydi.
                         </p>
                         <div className="mt-8 space-y-3">
-                            <Level level="high" icon={<ShieldCheck />} title="Yashil · 70 va undan yuqori">
+                            <Level
+                                level="high"
+                                icon={<ShieldCheck />}
+                                title="Yashil · 70 va undan yuqori"
+                                meaning="Bu yozuvga tayanish mumkin: tasdiqlarning ko‘pi joyida, probeg va nizo bo‘yicha savol yo‘q."
+                            >
                                 Tasdiqlangan ustaxona, mustaqil tasdiq, dalillar va egasining roziligi bor.
                             </Level>
-                            <Level level="medium" icon={<ShieldHalf />} title="Sariq · 40–69">
+                            <Level
+                                level="medium"
+                                icon={<ShieldHalf />}
+                                title="Sariq · 40–69"
+                                meaning="Yozuv bor, lekin aniqlashtiring: sotuvchidan chek yoki ustaxonaning o‘zidan so‘rang."
+                            >
                                 Yozuv bor, lekin ba’zi tasdiqlar yoki dalillar yetishmaydi.
                             </Level>
-                            <Level level="low" icon={<ShieldAlert />} title="Qizil · 40 dan past">
+                            <Level
+                                level="low"
+                                icon={<ShieldAlert />}
+                                title="Qizil · 40 dan past"
+                                meaning="Shoshilmang: mashinani mustaqil ustaga ko‘rsating va sotuvchidan izoh so‘rang."
+                            >
                                 Probeg anomaliyasi, ochiq nizo yoki bloklangan ustaxona bo‘lsa, yozuv har doim qizil.
                             </Level>
                         </div>
@@ -39,6 +55,9 @@ export function TrustSection() {
                     <motion.div {...reveal} className="lg:pt-10">
                         <Card className="p-5 sm:p-6">
                             <h3 className="font-semibold">Ball qanday hisoblanadi</h3>
+                            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                Har tasdiqlangan tashrifga avtomatik 0–100 ball. Hisob ochiq — har yozuvda nima yetishmagani ko‘rsatiladi.
+                            </p>
                             <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
                                 {TRUST_FACTORS.map((f) => (
                                     <li key={f.label} className="flex items-center justify-between gap-4 py-3 text-sm">
@@ -56,7 +75,7 @@ export function TrustSection() {
             </section>
 
             {/* Maxfiylik: ustaga ruxsat */}
-            <section className="py-16 sm:py-24" aria-labelledby="privacy-title">
+            <section className={sectionY} aria-labelledby="privacy-title">
                 <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
                     <motion.div {...reveal} className="lg:order-2">
                         <div className="relative">
@@ -102,7 +121,7 @@ export function TrustSection() {
             </section>
 
             {/* Namuna timeline */}
-            <section className="scroll-mt-20 py-16 sm:py-24" aria-labelledby="sample-title" id="namuna">
+            <section className={cn('scroll-mt-20', sectionY)} aria-labelledby="sample-title" id="namuna">
                 <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
                     <motion.div {...reveal}>
                         <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Namuna hisobot</p>
@@ -125,7 +144,19 @@ export function TrustSection() {
     );
 }
 
-function Level({ level, icon, title, children }: { level: 'high' | 'medium' | 'low'; icon: ReactNode; title: string; children: ReactNode }) {
+function Level({
+    level,
+    icon,
+    title,
+    meaning,
+    children,
+}: {
+    level: 'high' | 'medium' | 'low';
+    icon: ReactNode;
+    title: string;
+    meaning: string;
+    children: ReactNode;
+}) {
     const s = TRUST_LEVEL_STYLE[level];
     return (
         <div className={cn('flex gap-4 rounded-2xl p-4 ring-1 ring-inset', s.bg, s.ring)}>
@@ -133,6 +164,10 @@ function Level({ level, icon, title, children }: { level: 'high' | 'medium' | 'l
             <div>
                 <p className={cn('font-semibold', s.text)}>{title}</p>
                 <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{children}</p>
+                <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+                    <span className={cn('font-semibold', s.text)}>Siz uchun: </span>
+                    {meaning}
+                </p>
             </div>
         </div>
     );

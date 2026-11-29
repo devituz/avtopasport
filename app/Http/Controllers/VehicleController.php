@@ -9,6 +9,8 @@ use App\Actions\Vehicles\ChangePlate;
 use App\Actions\Vehicles\ClaimVehicle;
 use App\Actions\Vehicles\FindVehicle;
 use App\Actions\Vehicles\RegisterVehicle;
+use App\Actions\Vehicles\RemoveVehiclePhoto;
+use App\Actions\Vehicles\UpdateVehiclePhoto;
 use App\Enums\TransferStatus;
 use App\Enums\VisitStatus;
 use App\Exceptions\DomainException;
@@ -23,6 +25,7 @@ use App\Models\Vehicle;
 use App\Models\VehiclePlate;
 use App\Support\PlateNormalizer;
 use App\Support\SupportContact;
+use App\Support\VehiclePhoto;
 use App\Support\VinValidator;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -170,6 +173,8 @@ final class VehicleController extends Controller
                 'ownership_status' => $isOwner ? $ownership->status->value : null,
                 'ownership_status_label' => $isOwner ? $ownership->status->label() : null,
                 'qr_url' => route('vehicle.qr', $vehicle),
+                // Mashina rasmi: imzolangan URL'lar (vehicles.photo.show) yoki null.
+                'photo' => VehiclePhoto::urls($vehicle),
                 // Egalik holati va texpasport (FR-3.3). Faqat egasiga; moderator uchun null.
                 'ownership' => $isOwner ? [
                     'status' => $ownership->status->value,
@@ -262,6 +267,53 @@ final class VehicleController extends Controller
         return back()->with('success', $replaced
             ? 'Texpasport surati yangilandi. Moderator tekshirgach egalik tasdiqlanadi.'
             : 'Texpasport surati yuklandi. Moderator tekshirgach egalik tasdiqlanadi.');
+    }
+
+    /**
+     * Mashina rasmini qo'yish/almashtirish. Maydon: `photo` (jpg/png/webp, ≤ 10 MB). Xato — maydon ostida.
+     */
+    public function photo(Request $request, Vehicle $vehicle, UpdateVehiclePhoto $update): RedirectResponse
+    {
+        Gate::authorize('manage', $vehicle);
+
+        $request->validate([
+            'photo' => ['required', 'file', 'max:10240'],
+        ], [
+            'photo.required' => 'Rasmni tanlang.',
+            'photo.file' => 'Fayl yuklanmadi, qaytadan urinib ko\'ring.',
+            'photo.uploaded' => 'Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.',
+            'photo.max' => 'Fayl hajmi 10 MB dan oshmasin.',
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $request->file('photo');
+        $replaced = filled($vehicle->photo_path);
+
+        try {
+            $update->handle($user, $vehicle, $file);
+        } catch (DomainException $e) {
+            throw ValidationException::withMessages(['photo' => $e->getMessage()]);
+        }
+
+        return back()->with('success', $replaced ? 'Mashina rasmi almashtirildi.' : 'Mashina rasmi qo‘shildi.');
+    }
+
+    public function removePhoto(Request $request, Vehicle $vehicle, RemoveVehiclePhoto $remove): RedirectResponse
+    {
+        Gate::authorize('manage', $vehicle);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        try {
+            $remove->handle($user, $vehicle);
+        } catch (DomainException $e) {
+            throw ValidationException::withMessages(['photo' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Mashina rasmi o‘chirildi.');
     }
 
     private static function date(mixed $value): ?string

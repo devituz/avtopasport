@@ -100,7 +100,7 @@ Qo'lda:
 docker network connect proxy <npm-container>   # yoki NPM compose'da: networks: [proxy] (external: true)
 ```
 
-NPM → Proxy Hosts → Add: domen (`avtopasport.uz` + `www`), scheme `http`, host `avtopasport_web`, port `80`,
+NPM → Proxy Hosts → Add: domen (`autopassport.uz` + `www`), scheme `http`, host `avtopasport_web`, port `80`,
 Websockets yoqilgan, SSL → Let's Encrypt, Force SSL, HTTP/2, HSTS. `avtopasport_web` — swarm VIP nomi, 2 replika orasida taqsimlanadi.
 
 Tekshirish: `https://<domen>/up` → 200, `/admin/login` va `/workshop/login` → 200.

@@ -62,6 +62,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Landingdagi "Namuna hisobot" tugmasi va QR uchun demo xaridor havolasi (/s/{token}). Bo'sh bo'lsa tugma chiqmaydi.
+    'demo_report_url' => env('DEMO_REPORT_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
