@@ -15,7 +15,7 @@ async function connect() {
             return t.webSocketDebuggerUrl;
         } catch { await sleep(250); }
     }
-    throw new Error('Chrome CDP ga ulanib bo\'lmadi');
+    throw new Error('Chrome CDP ga ulanib bo‘lmadi');
 }
 
 const wsUrl = await connect();
@@ -64,27 +64,27 @@ try {
     await waitFor(`typeof window.Html5Qrcode === 'function'`, 20000, 'html5-qrcode kutubxonasi');
     await waitFor(`[...document.querySelectorAll('button')].some(b=>b.textContent.includes('QR skanerlash'))`, 20000, 'QR tugmasi');
     const before = await evaluate('location.href');
-    // Skaner QR ni juda tez o'qishi mumkin — video holatini oldindan kuzatib boramiz (poyga holatisiz).
+    // Skaner QR ni juda tez o‘qishi mumkin — video holatini oldindan kuzatib boramiz (poyga holatisiz).
     await evaluate(`(()=>{window.__qrVideo=null;window.__qrTimer=setInterval(()=>{const v=document.querySelector('#ap-qr-reader video');if(v&&v.videoWidth>0){window.__qrVideo={w:v.videoWidth,h:v.videoHeight}}},15);return true})()`);
     await evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('QR skanerlash')).click()`);
     step('QR skaner oynasi ochildi', true);
 
-    // 5. QR o'qildi → server mashinani topdi (hech qanday qo'lda chaqiruvsiz)
+    // 5. QR o‘qildi → server mashinani topdi (hech qanday qo‘lda chaqiruvsiz)
     await waitFor(`document.body.innerText.includes('XWBJA69V9KA123456') && document.body.innerText.includes('Chevrolet Cobalt')`, 30000, 'skaner natijasi');
     const after = await evaluate('location.href');
     const video = await evaluate('(()=>{clearInterval(window.__qrTimer);return window.__qrVideo})()');
     step('Skaner kamera oqimini oldi', !!video, video ? `${video.w}x${video.h}` : 'video kadri kuzatilmadi');
     const closed = await evaluate(`!document.querySelector('#ap-qr-reader video')`);
-    step('QR kameradan o\'qildi va mashina topildi', true, after.replace(BASE, ''));
-    step('Skaner o\'qigach yopildi va kamera bo\'shatildi', closed);
+    step('QR kameradan o‘qildi va mashina topildi', true, after.replace(BASE, ''));
+    step('Skaner o‘qigach yopildi va kamera bo‘shatildi', closed);
     const errText = await evaluate(`document.body.innerText.includes('Kameraga ruxsat berilmadi')`);
-    step('Kamera xatosi yo\'q', !errText);
-    step('URL o\'zgardi', before !== after, `${before.replace(BASE, '')} → ${after.replace(BASE, '')}`);
+    step('Kamera xatosi yo‘q', !errText);
+    step('URL o‘zgardi', before !== after, `${before.replace(BASE, '')} → ${after.replace(BASE, '')}`);
 } catch (e) {
-    step('SINOV TO\'XTADI', false, e.message);
+    step('SINOV TO‘XTADI', false, e.message);
     try { console.log('URL:', await evaluate('location.href')); console.log('MATN:', (await evaluate('document.body.innerText')).slice(0, 600)); } catch {}
 }
 const failed = steps.filter((s) => !s.ok).length;
-console.log(`\nNATIJA: ${steps.length - failed}/${steps.length} qadam o'tdi`);
+console.log(`\nNATIJA: ${steps.length - failed}/${steps.length} qadam o‘tdi`);
 ws.close();
 process.exit(failed ? 1 : 0);

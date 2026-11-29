@@ -31,7 +31,7 @@ export function PasswordInput({ label, error, hint, className, ...rest }: Compon
                 <button
                     type="button"
                     onClick={() => setVisible((v) => !v)}
-                    aria-label={visible ? t('Parolni yashirish') : t("Parolni ko'rsatish")}
+                    aria-label={visible ? t('Parolni yashirish') : t('Parolni ko‘rsatish')}
                     className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:text-slate-200"
                 >
                     {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

@@ -72,7 +72,7 @@ final class DemoSeeder extends Seeder
         $turbo = $this->workshop(
             name: 'Turbo Servis',
             stir: '305123456',
-            address: "Chilonzor tumani, Bunyodkor ko'chasi, 12-uy",
+            address: "Chilonzor tumani, Bunyodkor ko‘chasi, 12-uy",
             phone: '+998712001010',
             lat: 41.2756,
             lng: 69.2034,
@@ -81,7 +81,7 @@ final class DemoSeeder extends Seeder
         $pro = $this->workshop(
             name: 'Avto Usta Pro',
             stir: '307654321',
-            address: "Yunusobod tumani, Amir Temur shoh ko'chasi, 108",
+            address: "Yunusobod tumani, Amir Temur shoh ko‘chasi, 108",
             phone: '+998712002020',
             lat: 41.3534,
             lng: 69.2887,
@@ -127,7 +127,7 @@ final class DemoSeeder extends Seeder
 
         // 2) Old tormoz — Turbo Servis, admin o'zi yaratib o'zi tasdiqlagan (self_confirmed).
         $this->visit($cobalt, $turbo, $turboAdmin, $turboAdmin, '2023-09-02', 27_500, [
-            [ServiceCategory::Brakes, ServiceAction::Replaced, "Old tormoz kolodkalari almashtirildi, disklar o'lchandi", 'Old tormoz kolodkasi', '96534653', 1, 280_000],
+            [ServiceCategory::Brakes, ServiceAction::Replaced, "Old tormoz kolodkalari almashtirildi, disklar o‘lchandi", 'Old tormoz kolodkasi', '96534653', 1, 280_000],
             [ServiceCategory::EngineOil, ServiceAction::Replaced, 'Motor moyi almashtirildi', 'Motor moyi 5W-30 GM Dexos2', '19353222', 4, 360_000],
             [ServiceCategory::Brakes, ServiceAction::Inspected, 'Tormoz suyuqligi darajasi tekshirildi', null, null, 1, null],
         ], ack: true);
@@ -136,32 +136,32 @@ final class DemoSeeder extends Seeder
         $this->visit($cobalt, $pro, $proMechanic, $proAdmin, '2024-04-20', 36_900, [
             [ServiceCategory::Suspension, ServiceAction::Replaced, 'Old amortizatorlar (2 dona) almashtirildi', 'Old amortizator KYB', '333506', 2, 1_100_000],
             [ServiceCategory::Suspension, ServiceAction::Replaced, 'Stabilizator vtulkalari', 'Stabilizator vtulkasi', '95227805', 2, 90_000],
-            [ServiceCategory::Steering, ServiceAction::Adjusted, "G'ildirak burchaklari (razval-sxojdeniye) sozlandi", null, null, 1, 150_000],
+            [ServiceCategory::Steering, ServiceAction::Adjusted, "G‘ildirak burchaklari (razval-sxojdeniye) sozlandi", null, null, 1, 150_000],
         ]);
 
         // 4) Diagnostika — probeg oldingi yozuvdan KAM (odometer_anomaly).
         $this->visit($cobalt, $pro, $proMechanic, $proAdmin, '2024-11-11', 34_100, [
-            [ServiceCategory::Diagnostics, ServiceAction::Inspected, 'Kompyuter diagnostikasi, xato kodlari o\'qildi', null, null, 1, 120_000],
+            [ServiceCategory::Diagnostics, ServiceAction::Inspected, 'Kompyuter diagnostikasi, xato kodlari o‘qildi', null, null, 1, 120_000],
             [ServiceCategory::Electrical, ServiceAction::Replaced, 'Akkumulyator almashtirildi', 'Akkumulyator 60 Ah', null, 1, 950_000],
-        ], note: "Mijoz so'zi bo'yicha asboblar paneli almashtirilgan.", anomaly: true);
+        ], note: "Mijoz so‘zi bo‘yicha asboblar paneli almashtirilgan.", anomaly: true);
 
         // 5) Sovutish tizimi — 69 kun kechikib kiritilgan (entered_late).
         $this->visit($cobalt, $turbo, $turboMechanic, $turboAdmin, '2025-06-07', 52_300, [
             [ServiceCategory::Cooling, ServiceAction::Replaced, 'Antifriz almashtirildi', 'Antifriz Dexcool', '93165300', 5, 350_000],
-            [ServiceCategory::Engine, ServiceAction::Replaced, 'GRM tasmasi va rolik almashtirildi', 'GRM tasmasi to\'plami Gates', 'K015603XS', 1, 1_250_000],
-            [ServiceCategory::Ac, ServiceAction::Repaired, "Konditsioner freon bilan to'ldirildi", 'Freon R134a', null, 1, 250_000],
+            [ServiceCategory::Engine, ServiceAction::Replaced, 'GRM tasmasi va rolik almashtirildi', 'GRM tasmasi to‘plami Gates', 'K015603XS', 1, 1_250_000],
+            [ServiceCategory::Ac, ServiceAction::Repaired, "Konditsioner freon bilan to‘ldirildi", 'Freon R134a', null, 1, 250_000],
         ], ack: true, createdAt: Carbon::parse('2025-08-15 16:40'));
 
         // 6) Shinalar — tasdiqlangan, keyin egasi nizo ochgan (disputed + ochiq Dispute).
         $disputedVisit = $this->visit($cobalt, $pro, $proMechanic, $proAdmin, '2026-10-05', 68_400, [
-            [ServiceCategory::Tires, ServiceAction::Replaced, "Qishki shinalar o'rnatildi (4 dona)", 'Qishki shina Nokian 185/65 R15', null, 4, 3_200_000],
+            [ServiceCategory::Tires, ServiceAction::Replaced, "Qishki shinalar o‘rnatildi (4 dona)", 'Qishki shina Nokian 185/65 R15', null, 4, 3_200_000],
             [ServiceCategory::Tires, ServiceAction::Adjusted, 'Balansirovka', null, null, 4, 120_000],
         ]);
         $disputedVisit->update(['status' => VisitStatus::Disputed]);
         $dispute = Dispute::create([
             'service_visit_id' => $disputedVisit->id,
             'opened_by_user_id' => $owner->id,
-            'reason' => "Hisobda 4 ta yangi shina yozilgan, lekin o'rnatilgani ishlatilgan shinalar. Chek va shina ishlab chiqarilgan sanasini tekshirishni so'rayman.",
+            'reason' => "Hisobda 4 ta yangi shina yozilgan, lekin o‘rnatilgani ishlatilgan shinalar. Chek va shina ishlab chiqarilgan sanasini tekshirishni so‘rayman.",
             'status' => DisputeStatus::Open,
         ]);
         $this->audit('dispute.opened', $dispute, null, ['status' => DisputeStatus::Open->value], $owner);
@@ -207,7 +207,7 @@ final class DemoSeeder extends Seeder
         ]);
         $this->visit($gentra, $pro, $proMechanic, $proAdmin, '2026-09-27', 49_800, [
             [ServiceCategory::Transmission, ServiceAction::Replaced, 'Avtomat uzatmalar qutisi moyi almashtirildi', 'ATF Dexron VI', null, 6, 720_000],
-            [ServiceCategory::Inspection, ServiceAction::Inspected, "Umumiy texnik ko'rik", null, null, 1, 100_000],
+            [ServiceCategory::Inspection, ServiceAction::Inspected, "Umumiy texnik ko‘rik", null, null, 1, 100_000],
         ]);
 
         // --- BYD Song Plus 2024 (egasi: +998900000031, 1 ta draft) ----------
@@ -216,7 +216,7 @@ final class DemoSeeder extends Seeder
             'brand' => 'BYD',
             'model' => 'Song Plus',
             'year' => 2024,
-            'color' => "Ko'k",
+            'color' => "Ko‘k",
             'engine' => 'DM-i 1.5 L gibrid',
             'status' => VehicleStatus::Claimed,
             'created_by_workshop_id' => $turbo->id,

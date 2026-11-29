@@ -40,11 +40,21 @@ export class Browser {
             try { wsUrl = (await (await fetch(`http://127.0.0.1:${this.port}/json/new?about:blank`, { method: 'PUT' })).json()).webSocketDebuggerUrl; }
             catch { await sleep(250); }
         }
-        if (!wsUrl) throw new Error('Chrome CDP ga ulanib bo\'lmadi (port band bo\'lishi mumkin: ' + this.port + ')');
+        if (!wsUrl) throw new Error('Chrome CDP ga ulanib bo‘lmadi (port band bo‘lishi mumkin: ' + this.port + ')');
         this.ws = new WebSocket(wsUrl);
         await new Promise((r, j) => { this.ws.onopen = r; this.ws.onerror = j; });
         this.ws.onmessage = (e) => this.#onMessage(JSON.parse(e.data));
         await this.send('Page.enable'); await this.send('Runtime.enable'); await this.send('Network.enable');
+        // O‘zbekcha tutuq belgisi: ilova o‘/g‘ (U+2018) ko‘rsatadi, lekin bazadagi demo matnlar ("Ko‘k") va eski
+        // yozuvlar ASCII ' bo‘lishi mumkin. Sinovlar belgiga emas, matnga qarasin: sahifa matni o‘/g‘ ga keltiriladi,
+        // skriptlardagi kutilgan matnlar ham o‘/g‘ bilan yozilgan.
+        await this.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+            const re = /([oOgG])['ʻ’\`](?=\\p{L})/gu;
+            const norm = (s) => typeof s === 'string' ? s.replace(re, '$1‘') : s;
+            // Faqat innerText (sinovlar o‘qiydi); textContent'ga tegilmaydi — React/Livewire o‘zi ishlatadi.
+            const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText');
+            if (d && d.get) Object.defineProperty(HTMLElement.prototype, 'innerText', { configurable: true, get() { return norm(d.get.call(this)); }, set: d.set });
+        })();` });
         if (this.mobile) await this.setViewport(375, 812, true);
         return this;
     }
@@ -88,7 +98,7 @@ export class Browser {
         throw new Error('Kutish vaqti tugadi: ' + String(label).slice(0, 120));
     }
 
-    /** URL ga o'tadi; hujjatning HTTP statusini qaytaradi. */
+    /** URL ga o‘tadi; hujjatning HTTP statusini qaytaradi. */
     async goto(urlOrPath) {
         const url = urlOrPath.startsWith('http') ? urlOrPath : BASE + urlOrPath;
         this.lastStatus = null;
@@ -104,14 +114,14 @@ export class Browser {
     async has(text) { return (await this.text()).includes(text); }
     waitText(text, timeout = 15000) { return this.waitFor(`document.body.innerText.includes(${JSON.stringify(text)})`, timeout, 'matn: ' + text); }
 
-    /** Ko'rinadigan matni bo'yicha tugma/havolani bosadi (birinchi mos kelgan, ko'rinadigan element). */
+    /** Ko‘rinadigan matni bo‘yicha tugma/havolani bosadi (birinchi mos kelgan, ko‘rinadigan element). */
     async clickText(text, selector = 'button, a, [role=button], [role=menuitem], label') {
         const ok = await this.eval(`(()=>{const t=${JSON.stringify(text)};const els=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null&&(e.innerText||e.textContent||'').trim().includes(t));const el=els.sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0];if(!el)return false;el.scrollIntoView({block:'center'});el.click();return true})()`);
         if (!ok) throw new Error('Element topilmadi: "' + text + '"');
         await sleep(500);
     }
 
-    /** Input qiymatini React/Livewire tushunadigan tarzda o'rnatadi. */
+    /** Input qiymatini React/Livewire tushunadigan tarzda o‘rnatadi. */
     async fill(selector, value) {
         const ok = await this.eval(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return false;const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));return true})()`);
         if (!ok) throw new Error('Maydon topilmadi: ' + selector);
@@ -130,7 +140,7 @@ export class Browser {
         await sleep(300);
     }
 
-    /** Fayl inputiga test rasmi qo'yadi (canvas'dan yaratiladi). */
+    /** Fayl inputiga test rasmi qo‘yadi (canvas'dan yaratiladi). */
     async attachImage(inputSelector, name = 'test.jpg', label = 'TEST') {
         return this.eval(`(async()=>{const c=document.createElement('canvas');c.width=1200;c.height=800;const g=c.getContext('2d');g.fillStyle='#dfe7ef';g.fillRect(0,0,1200,800);g.fillStyle='#123';g.font='56px sans-serif';g.fillText(${JSON.stringify(label)},80,200);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const f=new File([b],${JSON.stringify(name)},{type:'image/jpeg'});const i=document.querySelector(${JSON.stringify(inputSelector)});if(!i)return false;const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     }
@@ -147,7 +157,7 @@ export class Browser {
 
     /**
      * Kirish. panel: 'garage' (Inertia /login) | 'workshop' | 'admin' (Filament).
-     * Kirgandan keyingi yo'lni qaytaradi.
+     * Kirgandan keyingi yo‘lni qaytaradi.
      */
     async login(panel, phone, password = PASSWORD) {
         await this.logout();
@@ -166,7 +176,7 @@ export class Browser {
         return this.path();
     }
 
-    /** Sahifa sog'lomligini tekshiradi: status, 500 matni, xom tarjima kalitlari, gorizontal toshish. */
+    /** Sahifa sog‘lomligini tekshiradi: status, 500 matni, xom tarjima kalitlari, gorizontal toshish. */
     async health({ allowStatus = [200] } = {}) {
         const text = await this.text();
         const raw = [...new Set(text.match(RAW_KEY) || [])].filter((k) => !/^https?:/.test(k));
@@ -179,16 +189,16 @@ export class Browser {
         return problems;
     }
 
-    // --- natijalarni yig'ish ---
+    // --- natijalarni yig‘ish ---
     ok(name, detail = '') { this.results.push({ ok: true, name, detail }); console.log(`OK   ${name}${detail ? ' — ' + detail : ''}`); }
     fail(name, detail = '') { this.results.push({ ok: false, name, detail }); console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`); }
     check(name, cond, detail = '') { cond ? this.ok(name, detail) : this.fail(name, detail); return !!cond; }
-    /** Qadamni xatoga chidamli bajaradi: istisno bo'lsa FAIL yozadi va davom etadi. */
+    /** Qadamni xatoga chidamli bajaradi: istisno bo‘lsa FAIL yozadi va davom etadi. */
     async step(name, fn) {
         try { const d = await fn(); if (d !== false) this.ok(name, typeof d === 'string' ? d : ''); else this.fail(name); }
         catch (e) { this.fail(name, e.message.split('\n')[0].slice(0, 200)); }
     }
-    /** Sahifani ochib sog'lomligini tekshiradi. */
+    /** Sahifani ochib sog‘lomligini tekshiradi. */
     async visit(name, urlPath, opts = {}) {
         await this.step(name, async () => {
             await this.goto(urlPath);
@@ -204,7 +214,7 @@ export class Browser {
         const srv = [...new Set(this.serverErrors)], con = [...new Set(this.consoleErrors)].filter((c) => !/Content Security Policy|report-only|favicon/i.test(c));
         if (srv.length) console.log('\nSERVER XATOLARI (5xx):\n  ' + srv.join('\n  '));
         if (con.length) console.log('\nKONSOL XATOLARI:\n  ' + con.slice(0, 15).join('\n  '));
-        console.log(`\nNATIJA: ${this.results.length - failed.length}/${this.results.length} o'tdi` + (failed.length ? `, ${failed.length} yiqildi` : ''));
+        console.log(`\nNATIJA: ${this.results.length - failed.length}/${this.results.length} o‘tdi` + (failed.length ? `, ${failed.length} yiqildi` : ''));
         try { this.ws.close(); } catch {}
         try { this.proc.kill(); } catch {}
         process.exit(failed.length || srv.length ? 1 : 0);

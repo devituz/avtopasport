@@ -130,7 +130,7 @@ it('login xatosi va validatsiya ruscha', function (): void {
     $this->defaultCookies = [];
     $this->from('/login')
         ->post('/login', ['phone' => '+998901112233', 'password' => 'wrong-pass'])
-        ->assertSessionHasErrors(['phone' => "Telefon raqami yoki parol noto'g'ri."]);
+        ->assertSessionHasErrors(['phone' => 'Telefon raqami yoki parol noto‘g‘ri.']);
 });
 
 it('ruscha flash xabar va kirishda til profilga yoziladi', function (): void {

@@ -1,8 +1,8 @@
-// MODERATOR va SUPER ADMIN rollari — admin panel (/admin) uchun to'liq E2E sinov.
+// MODERATOR va SUPER ADMIN rollari — admin panel (/admin) uchun to‘liq E2E sinov.
 // Ishga tushirish:
 //   APP_URL=http://localhost:8770 CDP_PORT=9343 node tests/e2e/roles-admin.mjs
 //   ONLY=access,resources ...   — faqat tanlangan bosqichlar
-// Sinov o'z ma'lumotini yaratadi (telefonlar +99894000010X) va qayta ishga tushirishga chidamli (idempotent).
+// Sinov o‘z ma'lumotini yaratadi (telefonlar +99894000010X) va qayta ishga tushirishga chidamli (idempotent).
 import { execSync } from 'node:child_process';
 import { Browser, USERS, PASSWORD, BASE, sleep } from './lib.mjs';
 
@@ -27,14 +27,14 @@ const J = JSON.stringify;
 
 const b = await new Browser({ port: Number(process.env.CDP_PORT || 9343) }).start();
 const shot = (name) => b.screenshot(`${SHOTS}/${name}.png`);
-// JS dialoglari (beforeunload / confirm) CDP'ni to'xtatib qo'ymasligi uchun avtomatik qabul qilinadi.
+// JS dialoglari (beforeunload / confirm) CDP'ni to‘xtatib qo‘ymasligi uchun avtomatik qabul qilinadi.
 const dialogs = [];
 { const orig = b.ws.onmessage; b.ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method === 'Page.javascriptDialogOpening') { dialogs.push(`${m.params.type}: ${m.params.message}`.slice(0, 160)); b.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); } orig(e); }; }
 
-// Sessiyalarni foydalanuvchi bo'yicha saqlaymiz — login rate limit'iga (5/daq) urilmaslik uchun.
+// Sessiyalarni foydalanuvchi bo‘yicha saqlaymiz — login rate limit'iga (5/daq) urilmaslik uchun.
 const jar = new Map();
 let current = null;
-// Avval sahifani to'xtatamiz: aks holda fon so'rovlari (Livewire polling) javobi cookie'ni qayta o'rnatib, sessiyalarni aralashtiradi.
+// Avval sahifani to‘xtatamiz: aks holda fon so‘rovlari (Livewire polling) javobi cookie'ni qayta o‘rnatib, sessiyalarni aralashtiradi.
 async function park() { await b.send('Page.navigate', { url: 'about:blank' }); await sleep(400); }
 async function saveJar() { if (current) jar.set(current, (await b.send('Network.getAllCookies')).cookies); }
 async function as(phone) {
@@ -58,7 +58,7 @@ async function guest() { await park(); await saveJar(); current = null; await b.
 /** Sahifa ichidagi fetch — status va content-type (joriy sessiya cookie'lari bilan). */
 const fetchStatus = (url, opts = {}) => b.eval(`fetch(${J(url)}, Object.assign({credentials:'same-origin',redirect:'manual'}, ${J(opts)})).then(async r=>({status:r.status,type:r.headers.get('content-type')||'',redirected:r.type==='opaqueredirect'}))`);
 
-/** Label matni bo'yicha input/textarea'ni to'ldiradi (React va Livewire uchun). */
+/** Label matni bo‘yicha input/textarea'ni to‘ldiradi (React va Livewire uchun). */
 async function fillLabel(label, value, root = 'document') {
     const ok = await b.eval(`(()=>{const R=${root};const lab=[...R.querySelectorAll('label')].filter(l=>l.offsetParent!==null&&l.innerText.trim().replace(/\\*$/,'').trim().startsWith(${J(label)}))[0];if(!lab)return false;let el=lab.htmlFor?document.getElementById(lab.htmlFor):null;if(!el)el=lab.parentElement.querySelector('input,textarea')||lab.closest('div').parentElement.querySelector('input,textarea');if(!el)return false;const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;el.focus();Object.getOwnPropertyDescriptor(proto,'value').set.call(el,${J(String(value))});el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));return true})()`);
     if (!ok) throw new Error('Label topilmadi: ' + label);
@@ -84,7 +84,7 @@ const headerButtons = () => b.eval(`[...document.querySelectorAll('.fi-header bu
 /** Jadval: qatorlar matni. */
 const rows = () => b.eval(`[...document.querySelectorAll('.fi-ta-table tbody tr, table tbody tr')].filter(r=>r.offsetParent!==null&&!r.querySelector('.fi-ta-empty-state')).map(r=>r.innerText.replace(/\\s+/g,' ').trim()).filter(Boolean)`);
 const waitTable = () => b.waitFor(`document.querySelectorAll('.fi-ta-table tbody tr, table tbody tr').length>0 || !!document.querySelector('.fi-ta-empty-state')`, 20000, 'jadval');
-/** Jadval qatoridagi amal tugmasi (qator matni bo'yicha). */
+/** Jadval qatoridagi amal tugmasi (qator matni bo‘yicha). */
 async function rowClick(rowText, actionText) {
     const ok = await b.eval(`(()=>{const r=[...document.querySelectorAll('table tbody tr')].filter(r=>r.innerText.includes(${J(rowText)}))[0];if(!r)return 'norow';const el=[...r.querySelectorAll('button,a')].filter(e=>e.innerText.trim()===${J(actionText)})[0];if(!el)return 'noaction';el.scrollIntoView({block:'center'});el.click();return 'ok'})()`);
     if (ok !== 'ok') throw new Error(`Qator amali topilmadi (${ok}): "${rowText}" → "${actionText}"`);
@@ -149,7 +149,7 @@ if (on('access')) {
     }
 }
 
-// ============================================================ 2. RESURSLAR (ro'yxat, qidiruv, filtr, saralash, ko'rish)
+// ============================================================ 2. RESURSLAR (ro‘yxat, qidiruv, filtr, saralash, ko‘rish)
 const RESOURCES = [
     { key: 'users', title: 'Foydalanuvchilar', wait: 'Bekzod Karimov', search: '+998900000030', expect: 'Aziz Nematov', none: 'zzzyyqq', empty: 'Foydalanuvchilar yo‘q', cols: ['Ism', 'Telefon', 'Rol'], sort: 'Ism', filter: 'filters[platform_role][value]=moderator', filterExpect: 'Dilnoza Rahimova', filterReject: 'Aziz Nematov' },
     { key: 'workshops', title: 'Ustaxonalar', wait: 'Turbo Servis', search: '305123456', expect: 'Turbo Servis', none: 'zzzyyqq', empty: 'Ustaxonalar yo‘q', cols: ['Nomi', 'STIR', 'Holat'], sort: 'Nomi', filter: 'filters[status][value]=blocked', filterEmpty: true },
@@ -178,7 +178,7 @@ if (on('resources')) {
             });
             if (role === 'moderator') await shot(`10-list-${r.key}`);
             const acts = await b.eval(`[...document.querySelectorAll('table tbody tr')].flatMap(r=>[...r.querySelectorAll('button,a')].map(e=>e.innerText.trim())).filter(Boolean)`);
-            const bad = [...new Set(acts)].filter((a) => /tahrir|o‘chirish|o'chirish|edit|delete/i.test(a));
+            const bad = [...new Set(acts)].filter((a) => /tahrir|o‘chirish|o‘chirish|edit|delete/i.test(a));
             b.check(`[${role}] ${r.title}: qatorlarda Tahrirlash/O‘chirish yo‘q`, bad.length === 0, bad.join(', '));
             const bulk = await b.eval(`!!document.querySelector('table .fi-ta-record-checkbox, table input[type=checkbox].fi-checkbox-input')`);
             b.check(`[${role}] ${r.title}: bulk tanlash (checkbox) yo‘q`, !bulk);
@@ -226,7 +226,12 @@ if (on('resources')) {
                     await b.eval(click); await sleep(1500);
                     const a2 = (await rows()).join('|');
                     const p = await b.health(); if (p.length) throw new Error(p.join('; '));
-                    if ((await rows()).length > 1 && a1 === a2 && a1 === before) throw new Error('tartib o‘zgarmadi');
+                    if ((await rows()).length > 1 && a1 === a2 && a1 === before) {
+                        // Seed yozuvlari bir xil soniyada yaratilgan bo'lsa (audit), saralash ko'rinadigan tartibni o'zgartirmaydi.
+                        const firstCol = await b.eval(`[...document.querySelectorAll('table tbody tr')].map(r=>(r.querySelector('td')?.innerText||'').trim())`);
+                        if (new Set(firstCol).size <= 1) return 'barcha qatorlarda "' + r.sort + '" bir xil — farq ko‘rinmaydi';
+                        throw new Error('tartib o‘zgarmadi');
+                    }
                 });
                 if (r.paginate) await b.step(`${r.title}: sahifalash`, async () => {
                     await b.goto(`/admin/${r.key}`); await waitTable(); await sleep(400);
@@ -251,7 +256,7 @@ if (on('resources')) {
                 await sleep(600);
                 const p = await b.health(); const en = await english(); if (en.length) p.push('inglizcha: ' + en.join(', '));
                 const hb = await headerButtons();
-                const bad2 = hb.filter((a) => /tahrir|o‘chirish|o'chirish|edit|delete/i.test(a));
+                const bad2 = hb.filter((a) => /tahrir|o‘chirish|o‘chirish|edit|delete/i.test(a));
                 if (bad2.length) p.push('taqiqlangan tugma: ' + bad2.join(', '));
                 if (role === 'moderator') await shot(`12-view-${r.key}`);
                 if (p.length) throw new Error(p.join('; '));
@@ -301,7 +306,7 @@ async function addVehicle(u, vin, brand, model, year, color) {
     await sleep(800);
     return 'yaratildi ' + (await b.path());
 }
-/** Filament: maydon label'i bo'yicha maxsus select'dan variant tanlaydi. */
+/** Filament: maydon label'i bo‘yicha maxsus select'dan variant tanlaydi. */
 async function pickSelect(label, option, root = 'document') {
     const opened = await b.eval(`(()=>{const R=${root};const f=[...R.querySelectorAll('.fi-fo-field')].filter(f=>f.offsetParent!==null&&(f.querySelector('.fi-fo-field-label')?.innerText||'').trim().startsWith(${J(label)})&&f.querySelector('.fi-select-input-btn'))[0];if(!f)return false;f.querySelector('.fi-select-input-btn').click();return true})()`);
     if (!opened) throw new Error('Select topilmadi: ' + label);
@@ -312,7 +317,7 @@ async function pickSelect(label, option, root = 'document') {
     await sleep(700);
     return opts;
 }
-/** Sahifaning asosiy Livewire komponentida usulni to'g'ridan-to'g'ri chaqiradi (UI'ni chetlab o'tish urinishlari uchun). */
+/** Sahifaning asosiy Livewire komponentida usulni to‘g‘ridan-to‘g‘ri chaqiradi (UI'ni chetlab o‘tish urinishlari uchun). */
 const wireCall = (method, ...args) => b.eval(`(async()=>{const c=window.Livewire.all().find(c=>/pages\\./.test(c.name));if(!c)return 'nocomponent';const T=new Promise(r=>setTimeout(()=>r('timeout'),6000));const run=(async()=>{try{await c.$wire.call(${J(method)}, ...${J(args)});return 'called; mounted='+JSON.stringify((c.$wire.mountedActions||[]).map(a=>a.name))}catch(e){return 'error:'+String(e&&e.message||e).slice(0,160)}})();return Promise.race([run,T])})()`);
 /** $wire.set (+ ixtiyoriy call) — vaqt cheklovi bilan. */
 const wireSet = (path, value) => b.eval(`(async()=>{const c=window.Livewire.all().find(c=>/pages\\./.test(c.name));if(!c)return 'nocomponent';const T=new Promise(r=>setTimeout(()=>r('timeout'),5000));const run=(async()=>{try{await c.$wire.set(${J(path)}, ${J(value)});return 'set'}catch(e){return 'error'}})();return Promise.race([run,T])})()`);
@@ -348,7 +353,7 @@ if (NEEDS_DATA) {
         await fillLabel('Nomi', T.workshop.name); await fillLabel('STIR', T.workshop.stir);
         await fillLabel('Telefon', '+998711234567'); await fillLabel('Shahar', 'Toshkent'); await fillLabel('Manzil', 'Sergeli tumani, Sinov ko‘chasi 1');
         await shot('22-workshop-new');
-        await b.clickText("Ustaxonani ro'yxatdan o'tkazish", 'button[type=submit]');
+        await b.clickText("Ustaxonani ro‘yxatdan o‘tkazish", 'button[type=submit]');
         await b.waitFor(`!location.pathname.endsWith('/new')`, 20000, 'ustaxona yaratish');
         await sleep(1200);
         const w = wsRow(); if (!w) throw new Error('ustaxona DB da yo‘q');
@@ -477,7 +482,7 @@ if (on('ownership')) {
             const mt = await modalText();
             await shot('35-reject-empty');
             if (own(T.V2, T.ownerB.phone).status !== 'pending_verification') throw new Error('bo‘sh sabab bilan rad etildi!');
-            // Brauzerning o'z "required" tekshiruvi yuborishni to'xtatadi (xabar DOM'da emas, native tooltip).
+            // Brauzerning o‘z "required" tekshiruvi yuborishni to‘xtatadi (xabar DOM'da emas, native tooltip).
             const v = await b.eval(`(()=>{const t=(${MODAL}).querySelector('textarea');return {required:t.required,missing:t.validity.valueMissing,msg:t.validationMessage}})()`);
             if (!(await modalText()).includes('Egalik da‘vosini rad etish')) throw new Error('modal yopilib qoldi');
             if (!v.required || !v.missing) throw new Error('required ishlamadi: ' + J(v));
@@ -509,7 +514,7 @@ if (on('ownership')) {
         await shot('36-rejected-claimant-vehicle');
         if (st !== 403) throw new Error(`status ${st}; matn: ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
         await b.goto('/garage');
-        // VIN faqat "Rad etilgan da'volar" kartasida bo'lishi mumkin — mashinalar ro'yxatida emas.
+        // VIN faqat "Rad etilgan da'volar" kartasida bo‘lishi mumkin — mashinalar ro‘yxatida emas.
         const outside = await b.eval(`(()=>{const c=document.body.cloneNode(true);c.querySelector('#rejected-claims')?.remove();return c.innerText})()`);
         if (outside.includes(T.V2)) throw new Error('garajda (mashinalar ro‘yxatida) hali ko‘rinmoqda');
         return 'HTTP 403, garaj ro‘yxatida yo‘q';
@@ -523,11 +528,11 @@ if (on('ownership')) {
         const card = await b.eval(`document.querySelector('#rejected-claims')?.innerText||''`);
         for (const x of ['Rad etilgan da‘volar', T.V2, 'VIN mos emas', 'Qayta urinish']) if (!card.includes(x)) throw new Error('"Rad etilgan da‘volar" kartasida yo‘q: ' + x);
         const n = Number(one(`select count(*) from notifications where notifiable_id=${uid(T.ownerB.phone)} and data::text ilike '%ownership_rejected%' and data::text ilike '%VIN mos emas%' and data::text ilike '%"format":"filament"%'`));
-        // Rad etish shu ishga tushirishda bo'lgan bo'lsa (idempotent: oldingi ishga tushirishlarda bo'lishi mumkin).
+        // Rad etish shu ishga tushirishda bo‘lgan bo‘lsa (idempotent: oldingi ishga tushirishlarda bo‘lishi mumkin).
         if (o2?.status === 'pending_verification' && !n) throw new Error('OwnershipRejected bildirishnomasi (sabab bilan) yo‘q');
         return 'karta' + (n ? ' + bildirishnoma' : ' (bildirishnoma: rad etish oldingi ishga tushirishda)');
     });
-    // --- ikkinchi marta: V5 ni ko'rish sahifasidan rad etish (rad sababi da'vogarga yetib borishini qayta tekshirish)
+    // --- ikkinchi marta: V5 ni ko‘rish sahifasidan rad etish (rad sababi da'vogarga yetib borishini qayta tekshirish)
     await b.step('setup: V5 (da‘vogar B, ikkinchi rad etish uchun)', () => addVehicle(T.ownerB, T.V5, 'Hyundai', 'Tucson', 2021, 'Oq'));
     const o5 = own(T.V5, T.ownerB.phone);
     if (o5 && o5.status === 'pending_verification') {
@@ -567,7 +572,7 @@ if (on('ownership')) {
         const set = await b.eval(`(()=>{const sel=[...(${panel}).querySelectorAll('select')][0];if(!sel)return false;sel.value='rejected';sel.dispatchEvent(new Event('change',{bubbles:true}));sel.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
         if (!set) throw new Error('filtr select topilmadi');
         await sleep(500);
-        await b.clickText("Filtrlarni qo'llash", '.fi-dropdown-panel button');
+        await b.clickText("Filtrlarni qo‘llash", '.fi-dropdown-panel button');
         await sleep(2200);
         const r = await rows();
         if (!r.length || !r.every((x) => x.includes('Rad etilgan'))) throw new Error('filtr natijasi: ' + r.map((x) => x.slice(0, 60)).join(' || '));
@@ -598,7 +603,7 @@ if (on('ownership')) {
 const uxNotes = [];
 function ux(name, cond, detail = '') { if (cond) console.log(`OK   [UX] ${name}`); else { uxNotes.push(`${name} — ${detail}`); console.log(`UX   ${name} — ${detail}`); } }
 const visibleButtons = (scope = 'main') => b.eval(`[...document.querySelectorAll(${J(scope + ' button, ' + scope + ' a')})].filter(e=>e.offsetParent!==null).map(e=>e.innerText.trim()).filter(Boolean)`);
-/** Modal ochilgan bo'lsa — asosiy (submit) tugmasini bosadi. */
+/** Modal ochilgan bo‘lsa — asosiy (submit) tugmasini bosadi. */
 async function confirmModal() {
     try { await b.waitFor(`!!(${MODAL})`, 3000, 'modal'); } catch { return false; }
     await sleep(300);
@@ -610,7 +615,7 @@ const wsStatus = () => wsRow()?.status;
 const disputesOf = (vin) => sql(`select d.id||'|'||d.public_id||'|'||d.status||'|'||sv.id||'|'||sv.public_id||'|'||sv.status from disputes d join service_visits sv on sv.id=d.service_visit_id join vehicles v on v.id=sv.vehicle_id where v.vin='${vin}' order by d.id`).split('\n').filter(Boolean).map((r) => { const [id, pid, status, visitId, visitPid, visitStatus] = r.split('|'); return { id, pid, status, visitId, visitPid, visitStatus }; });
 const visitsOf = (vin) => sql(`select sv.id||'|'||sv.public_id||'|'||sv.status||'|'||sv.odometer_km from service_visits sv join vehicles v on v.id=sv.vehicle_id where v.vin='${vin}' order by sv.id`).split('\n').filter(Boolean).map((r) => { const [id, pid, status, km] = r.split('|'); return { id, pid, status, km }; });
 
-/** Super admin: ustaxona ko'rish sahifasidan holatni o'zgartiradi. */
+/** Super admin: ustaxona ko‘rish sahifasidan holatni o‘zgartiradi. */
 async function setWorkshopStatus(label, expected) {
     const w = wsRow();
     await as(USERS.superAdmin);
@@ -628,7 +633,7 @@ async function setWorkshopStatus(label, expected) {
 
 if (on('workshop') || on('dispute')) {
     const w0 = wsRow();
-    // --- moderator ustaxona holatini o'zgartira olmaydi
+    // --- moderator ustaxona holatini o‘zgartira olmaydi
     await as(USERS.moderator);
     await b.goto('/admin/workshops'); await waitTable(); await tableSearch(T.workshop.stir);
     await b.step('Moderator: ustaxona qatorida Tasdiqlash / Holatni o‘zgartirish yo‘q', async () => {
@@ -946,7 +951,7 @@ if (on('workshop')) {
         await b.goto(`/workshop/${w.slug}/visits`); await sleep(1800);
         const hb = await headerButtons();
         const t = await b.text();
-        return { createStatus, canNewPassport, passportBtnDisabled, passportCreated, passportNote, listButtons: hb.filter((x) => /Yangi|Yaratish|tashrif/i.test(x)), warn: /to‘xtatilgan|to'xtatilgan|bloklangan/i.test(t), text: t };
+        return { createStatus, canNewPassport, passportBtnDisabled, passportCreated, passportNote, listButtons: hb.filter((x) => /Yangi|Yaratish|tashrif/i.test(x)), warn: /to‘xtatilgan|to‘xtatilgan|bloklangan/i.test(t), text: t };
     }
     if (wsStatus() === 'verified') {
         await b.step('verified: ustaxona tashrif yarata oladi (nazorat)', async () => {
@@ -969,7 +974,7 @@ if (on('workshop')) {
         await as(T.usta.phone);
         await b.goto(`/workshop/${w.slug}`); await sleep(1500);
         await shot('61-usta-suspended-dashboard');
-        ux('suspended: ustaxona panelida holat haqida ogohlantirish bor', /to‘xtatilgan|to'xtatilgan|vaqtincha/i.test(await b.text()), 'dashboardda "to‘xtatilgan" haqida hech narsa yo‘q');
+        ux('suspended: ustaxona panelida holat haqida ogohlantirish bor', /to‘xtatilgan|to‘xtatilgan|vaqtincha/i.test(await b.text()), 'dashboardda "to‘xtatilgan" haqida hech narsa yo‘q');
         await b.step('suspended: eski yozuvlar admin panelda ko‘rinadi', async () => {
             await as(USERS.moderator);
             const vs = visitsOf(T.V3);
@@ -1024,7 +1029,7 @@ if (on('workshop')) {
     });
 }
 
-// ============================================================ 6. O'ZGARMASLIK
+// ============================================================ 6. O‘ZGARMASLIK
 if (on('immutable')) {
     const demoVisit = one(`select sv.id||'|'||sv.public_id from service_visits sv join vehicles v on v.id=sv.vehicle_id where v.vin='XWBJA69V9KA123456' and sv.status='confirmed' order by sv.id limit 1`).split('|');
     const lastAudit = one('select max(id) from audit_logs');
@@ -1033,7 +1038,7 @@ if (on('immutable')) {
     const anyWorkshop = one(`select public_id from workshops where slug='turbo-servis'`);
     const anyOwnership = one(`select id from ownerships order by id limit 1`);
     const anyDispute = one(`select public_id from disputes order by id limit 1`);
-    // Faqat shu tashrif va shu paytgacha bo'lgan audit yozuvlari (boshqa sinovlar parallel ishlashi mumkin).
+    // Faqat shu tashrif va shu paytgacha bo‘lgan audit yozuvlari (boshqa sinovlar parallel ishlashi mumkin).
     const snapshot = () => one(`select md5(t::text) from service_visits t where id=${demoVisit[0]}`) + '/' + one(`select md5(coalesce(string_agg(t::text,'|' order by id),'')) from service_items t where service_visit_id=${demoVisit[0]}`) + '/' + one(`select count(*) from service_evidence where service_visit_id=${demoVisit[0]}`) + '/' + one(`select count(*)||':'||md5(string_agg(hash,'' order by id)) from audit_logs where id<=${lastAudit}`);
 
     for (const [role, phone] of [['super admin', USERS.superAdmin], ['moderator', USERS.moderator]]) {
@@ -1093,7 +1098,7 @@ if (on('immutable')) {
             await b.goto('/admin/vehicles/' + anyVehicle); await b.waitText('Raqamlar tarixi'); await sleep(2500);
             const t = await b.text();
             if (!/Tashriflar|Xizmat tarixi|tashrif/i.test(t)) throw new Error('relation manager ko‘rinmadi');
-            const btns = (await visibleButtons('main')).filter((x) => /tahrir|o‘chir|o'chir|yaratish|qo‘shish|qo'shish|edit|delete|create|new/i.test(x));
+            const btns = (await visibleButtons('main')).filter((x) => /tahrir|o‘chir|o‘chir|yaratish|qo‘shish|qo‘shish|edit|delete|create|new/i.test(x));
             if (role === 'super admin') await shot('70-vehicle-view-relation');
             if (btns.length) throw new Error('tugmalar: ' + btns.join(', '));
             const p = await b.health(); const en = await english(); if (en.length) p.push('inglizcha: ' + en.join(', '));
@@ -1336,7 +1341,7 @@ if (on('dashboard')) {
         r = await gsearch('Avto Usta'); if (!r.includes('Avto Usta Pro')) throw new Error('nom: ' + r.slice(0, 120));
         r = await gsearch('zzzqqqxxx');
         await shot('91-global-search-empty');
-        if (!/topilmadi|yo'q|yo‘q/i.test(r)) throw new Error('bo‘sh natija matni: ' + r);
+        if (!/topilmadi|yo‘q|yo‘q/i.test(r)) throw new Error('bo‘sh natija matni: ' + r);
         const en = r.match(ENGLISH); if (en) throw new Error('inglizcha: ' + en.join(','));
         return out.concat(['STIR OK', 'nom OK', 'bo‘sh: ' + r]).join(', ');
     });
@@ -1376,10 +1381,10 @@ if (on('dashboard')) {
         const t = await b.eval(panels);
         await shot('93-user-menu');
         if (!/Chiqish/.test(t)) throw new Error('menyu: ' + t);
-        for (const x of ['Yorqin rejim', "To'q rejim", 'Tizim rejim']) if (!t.includes(x)) throw new Error('mavzu tugmasi yo‘q: ' + x + ' — ' + t);
-        // mavzuni qo'lda almashtirish: To'q → Yorqin
+        for (const x of ['Yorqin rejim', "To‘q rejim", 'Tizim rejim']) if (!t.includes(x)) throw new Error('mavzu tugmasi yo‘q: ' + x + ' — ' + t);
+        // mavzuni qo‘lda almashtirish: To‘q → Yorqin
         const setTheme = async (label) => { await b.eval(`[...document.querySelectorAll('.fi-dropdown-panel button')].filter(b=>(b.getAttribute('aria-label')||'').startsWith(${J(label)}))[0].click()`); await sleep(500); return b.eval(`document.documentElement.classList.contains('dark')`); };
-        const dark = await setTheme("To'q rejim"); const light = await setTheme('Yorqin rejim');
+        const dark = await setTheme("To‘q rejim"); const light = await setTheme('Yorqin rejim');
         await setTheme('Tizim rejim');
         if (dark !== true || light !== false) throw new Error(`mavzu almashmadi: dark=${dark}, light=${light}`);
         const en = t.match(ENGLISH); if (en) throw new Error('inglizcha: ' + en.join(',') + ' — ' + t);
@@ -1394,7 +1399,8 @@ if (on('login')) {
         await b.goto('/admin/login');
         await b.waitFor(`!!document.querySelector('input[type=tel]')`, 15000, 'login formasi');
         await b.fill('input[type=tel]', phone); await b.fill('input[type=password]', password);
-        await b.eval(`[...document.querySelectorAll('form button[type=submit]')].pop().click()`);
+        // Login formasining o'z tugmasi (sahifada til almashtirgich formasi ham bor — oxirgi tugma "Русский").
+        await b.eval(`document.querySelector('input[type=tel]').closest('form').querySelector('button[type=submit]').click()`);
         await sleep(2500);
         return { path: await b.path(), text: (await b.eval(`document.querySelector('main, .fi-simple-main')?.innerText||document.body.innerText`)).replace(/\s+/g, ' ') };
     };
@@ -1402,12 +1408,12 @@ if (on('login')) {
         const r = await tryLogin('12345', 'password');
         await shot('95-login-bad-phone');
         if (!r.path.startsWith('/admin/login')) throw new Error('yo‘l: ' + r.path);
-        if (!/noto'g'ri|noto‘g‘ri/.test(r.text)) throw new Error(r.text.slice(0, 200));
+        if (!/noto‘g‘ri|noto‘g‘ri/.test(r.text)) throw new Error(r.text.slice(0, 200));
         const p = await b.health(); if (p.length) throw new Error(p.join('; '));
     });
     await b.step('Admin login: noto‘g‘ri parol → o‘zbekcha xato', async () => {
         const r = await tryLogin(T.ownerA.phone, 'notogri-parol-1');
-        if (!r.path.startsWith('/admin/login') || !/parol noto'g'ri/.test(r.text)) throw new Error(r.path + ' ' + r.text.slice(0, 200));
+        if (!r.path.startsWith('/admin/login') || !/parol noto‘g‘ri/.test(r.text)) throw new Error(r.path + ' ' + r.text.slice(0, 200));
     });
     await b.step('Admin login: oddiy foydalanuvchi to‘g‘ri parol bilan ham kira olmaydi', async () => {
         const r = await tryLogin(T.ownerA.phone, PASSWORD);
@@ -1429,7 +1435,7 @@ if (on('login')) {
     });
 }
 
-// ============================================================ 10. MOBIL (375×812) va YORUG'/QORONG'I
+// ============================================================ 10. MOBIL (375×812) va YORUG'/QORONG‘I
 if (on('responsive')) {
     await as(USERS.moderator);
     const visit = one(`select sv.public_id from service_visits sv join vehicles v on v.id=sv.vehicle_id where v.vin='XWBJA69V9KA123456' and sv.odometer_anomaly limit 1`);

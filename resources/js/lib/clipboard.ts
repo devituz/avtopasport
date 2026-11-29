@@ -18,7 +18,7 @@ export async function copyText(text: string, success = t('Nusxalandi')): Promise
         }
         toast.success(success);
     } catch {
-        toast.error(t("Nusxalab bo'lmadi. Matnni qo'lda belgilab oling."));
+        toast.error(t('Nusxalab bo‘lmadi. Matnni qo‘lda belgilab oling.'));
     }
 }
 

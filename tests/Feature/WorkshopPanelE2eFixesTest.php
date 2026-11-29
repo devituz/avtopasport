@@ -188,7 +188,7 @@ describe('tashrif ko\'rish sahifasi', function (): void {
             ->get("/workshop/{$this->workshop->slug}/visits/{$original->public_id}")
             ->assertOk()
             ->assertSee("/workshop/{$this->workshop->slug}/visits/{$correction->public_id}", false)
-            ->assertSee("Tuzatish yozuvini ko'rish");
+            ->assertSee('Tuzatish yozuvini ko‘rish');
 
         actInWorkshop($this->workshop, $this->admin);
 
@@ -245,7 +245,7 @@ describe('ChangeMemberRole', function (): void {
 
     it('o\'z rolini o\'zgartirib bo\'lmaydi; usta rol o\'zgartira olmaydi; ikkinchi admin birinchisini usta qila oladi', function (): void {
         expect(fn () => app(ChangeMemberRole::class)->handle($this->admin, $this->adminMember, WorkshopRole::Mechanic))
-            ->toThrow(DomainException::class, "O'z rolingizni")
+            ->toThrow(DomainException::class, 'O‘z rolingizni')
             ->and(fn () => app(ChangeMemberRole::class)->handle($this->mechanic, $this->adminMember, WorkshopRole::Mechanic))
             ->toThrow(DomainException::class, 'faqat ustaxona admini');
 
@@ -280,7 +280,7 @@ describe('ChangeMemberRole', function (): void {
             ->assertTableActionHidden('changeRole', $this->adminMember)
             ->callTableAction('changeRole', $this->member, data: ['role' => WorkshopRole::Admin->value])
             ->assertHasNoTableActionErrors()
-            ->assertNotified("Rol o'zgartirildi");
+            ->assertNotified('Rol o‘zgartirildi');
 
         expect($this->member->fresh()->role)->toBe(WorkshopRole::Admin);
     });
@@ -318,7 +318,7 @@ it('panelda ustaxona holati banneri: pending/suspended/blocked — bor, verified
     }
 })->with([
     'pending' => [WorkshopStatus::Pending, 'Ustaxona tekshiruvda'],
-    'suspended' => [WorkshopStatus::Suspended, "Ustaxona faoliyati to'xtatilgan"],
+    'suspended' => [WorkshopStatus::Suspended, 'Ustaxona faoliyati to‘xtatilgan'],
     'blocked' => [WorkshopStatus::Blocked, 'Ustaxona bloklangan'],
     'verified' => [WorkshopStatus::Verified, null],
 ]);
@@ -358,6 +358,6 @@ it('Xodimlar jadvali: kutilayotgan taklif qatorida taklif qilingan telefon ko\'r
 
     Livewire::test(ListMembers::class)
         ->loadTable()
-        ->assertSee("Taklif yuborilgan (ro'yxatdan o'tmagan)")
+        ->assertSee('Taklif yuborilgan (ro‘yxatdan o‘tmagan)')
         ->assertSee('+998 93 765 43 21');
 });

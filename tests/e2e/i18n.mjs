@@ -1,6 +1,6 @@
 // i18n (uz / ru) brauzer tekshiruvi: asosiy sahifalar ikkala tilda, 1440 / 390 / 360 / 320 kenglikda.
-// Tekshiradi: gorizontal toshish yo'q (clientWidth === innerWidth va scrollWidth <= clientWidth),
-// ruscha sahifada o'zbekcha interfeys matni qolmagan (evristika), til almashtirgich ishlaydi. Skrinshot — OUT katalogiga.
+// Tekshiradi: gorizontal toshish yo‘q (clientWidth === innerWidth va scrollWidth <= clientWidth),
+// ruscha sahifada o‘zbekcha interfeys matni qolmagan (evristika), til almashtirgich ishlaydi. Skrinshot — OUT katalogiga.
 //   APP_URL=http://localhost:8770 CDP_PORT=9360 VEHICLE=<public_id> SHARE=<token> OUT=/tmp/i18n node tests/e2e/i18n.mjs
 import { Browser, USERS, sleep } from './lib.mjs';
 
@@ -9,7 +9,7 @@ const VEHICLE = process.env.VEHICLE;
 const SHARE = process.env.SHARE;
 const WIDTHS = (process.env.WIDTHS || '1440,390,360,320').split(',').map(Number);
 
-// O'zbekcha interfeys belgilari (ma'lumotlar — ustaxona/usta nomi, izoh — bundan mustasno bo'lishi mumkin).
+// O‘zbekcha interfeys belgilari (ma'lumotlar — ustaxona/usta nomi, izoh — bundan mustasno bo‘lishi mumkin).
 const UZ = /\b(?:va|uchun|bilan|yo[‘’']q|emas|kerak|qiling|Kirish|Garaj(?:im)?|Mashina|ustaxona\w*|tashrif\w*|Ulashish|Chop etish|Bosh sahifa|Ro[‘’']yxat\w*)\b/;
 
 const pages = (lang) => {
@@ -51,7 +51,7 @@ for (const auth of [false, true]) {
                     // Faqat interfeys: sarlavha/menyu/tugma/label matnlari (ma'lumot kartalaridagi izohlar emas).
                     const ui = await b.eval(`[...document.querySelectorAll('header, nav, footer, h1, h2, h3, button, label, a, [role=dialog] *, th, dt')].map(e=>e.innerText||'').join('\\n')`);
                     const hit = ui.split('\n').filter((l) => UZ.test(l)).slice(0, 5);
-                    if (hit.length) problems.push(`${tag}: o'zbekcha qoldi? ${JSON.stringify(hit)}`);
+                    if (hit.length) problems.push(`${tag}: o‘zbekcha qoldi? ${JSON.stringify(hit)}`);
                 }
                 if ([1440, 360].includes(width)) await b.screenshot(`${OUT}/${tag}.png`);
             }
@@ -59,12 +59,12 @@ for (const auth of [false, true]) {
     }
 }
 
-// Til almashtirgich: login sahifasida RU → ruscha, UZ → o'zbekcha (POST /locale).
+// Til almashtirgich: login sahifasida RU → ruscha, UZ → o‘zbekcha (POST /locale).
 await b.logout();
 await b.setViewport(390, 800, true);
 await b.goto('/login?lang=uz');
 await b.eval(`document.querySelector('a[hreflang=ru]').click()`);
-await b.waitFor(`document.documentElement.lang === 'ru' && document.body.innerText.includes('Войти')`, 10000, 'RU ga o\'tish');
+await b.waitFor(`document.documentElement.lang === 'ru' && document.body.innerText.includes('Войти')`, 10000, 'RU ga o‘tish');
 await b.goto('/register');
 if (!(await b.has('Регистрация'))) problems.push('switcher: cookie keyingi sahifada saqlanmadi');
 await b.eval(`document.querySelector('a[hreflang=uz]').click()`);
@@ -73,6 +73,6 @@ await b.goto('/ru');
 await b.eval(`document.querySelector('a[hreflang=uz]').click()`);
 await b.waitFor(`location.pathname === '/' && document.documentElement.lang === 'uz'`, 10000, 'landing /ru → /');
 
-console.log(problems.length ? `MUAMMOLAR (${problems.length}):\n  ${problems.join('\n  ')}` : 'i18n e2e: muammo yo\'q');
+console.log(problems.length ? `MUAMMOLAR (${problems.length}):\n  ${problems.join('\n  ')}` : 'i18n e2e: muammo yo‘q');
 b.results.push({ ok: problems.length === 0 });
 await b.finish();

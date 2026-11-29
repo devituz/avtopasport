@@ -134,8 +134,8 @@ final class OwnershipResource extends Resource
                             ->color('primary')
                             ->url(fn (Ownership $record): ?string => self::documentUrl($record), shouldOpenInNewTab: true)
                             ->placeholder(__('Yuklanmagan')),
-                        TextEntry::make('verifier.name')->label(__('Ko‘rib chiqqan'))->placeholder('—'),
-                        TextEntry::make('verified_at')->label(__('Ko‘rib chiqilgan sana'))->dateTime('d.m.Y H:i')->placeholder('—'),
+                        TextEntry::make('verifier.name')->label(__('Qaror bergan'))->placeholder('—'),
+                        TextEntry::make('verified_at')->label(__('Qaror sanasi'))->dateTime('d.m.Y H:i')->placeholder('—'),
                         TextEntry::make('rejection_reason')->label(__('Rad etish sababi'))->placeholder('—'),
                     ]),
                 ]),
@@ -256,6 +256,8 @@ final class OwnershipResource extends Resource
                     static fn () => app(VerifyOwnership::class)->handle(AdminUi::actor(), $record, true),
                     __('Egalik tasdiqlandi'),
                 );
+                // Ko'rish sahifasi yangi holatni darhol ko'rsatsin (oldindan yuklangan "verifier" bo'sh qolardi).
+                $record->refresh()->load('verifier');
             });
     }
 
@@ -284,6 +286,8 @@ final class OwnershipResource extends Resource
                     static fn () => app(VerifyOwnership::class)->handle(AdminUi::actor(), $record, false, (string) $data['reason']),
                     __('Da‘vo rad etildi'),
                 );
+                // Ko'rish sahifasi yangi holatni darhol ko'rsatsin (oldindan yuklangan "verifier" bo'sh qolardi).
+                $record->refresh()->load('verifier');
             });
     }
 

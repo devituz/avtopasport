@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\UzbekTranslator;
 use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
@@ -15,6 +16,17 @@ use Illuminate\Translation\Translator;
  */
 final class TranslationServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // O'zbekcha chiqish matnida tutuq belgisi hamma joyda o‘/g‘ (UzbekTranslator) — panellar, Filament, validatsiya.
+        $this->app->extend('translator', static function (Translator $translator): Translator {
+            $uz = new UzbekTranslator($translator->getLoader(), $translator->getLocale());
+            $uz->setFallback($translator->getFallback());
+
+            return $uz;
+        });
+    }
+
     public function boot(): void
     {
         $this->callAfterResolving('translator', static function (Translator $translator): void {

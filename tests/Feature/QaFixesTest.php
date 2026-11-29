@@ -78,7 +78,7 @@ describe('1. davlat raqamini egallash', function (): void {
 
     it('ChangePlate boshqa mashinaning joriy raqamini rad etadi va qidiruv haqiqiy mashinani topadi', function (): void {
         expect(fn () => app(ChangePlate::class)->handle($this->squatterOwner, $this->squatter, '01 a 123 bc'))
-            ->toThrow(DomainException::class, PlateNormalizer::TAKEN_MESSAGE);
+            ->toThrow(DomainException::class, __(PlateNormalizer::TAKEN_MESSAGE));
 
         expect($this->squatter->plates()->count())->toBe(0)
             ->and(app(FindVehicle::class)->handle('01A123BC')?->getKey())->toBe($this->victim->getKey());
@@ -86,7 +86,7 @@ describe('1. davlat raqamini egallash', function (): void {
 
     it('egasi yangi mashina qo\'shganda band raqamni yoza olmaydi (RegisterVehicle)', function (): void {
         expect(fn () => app(RegisterVehicle::class)->handle($this->squatterOwner, vehiclePayload('XWBJA69V9KA000001', '01A123BC')))
-            ->toThrow(DomainException::class, PlateNormalizer::TAKEN_MESSAGE);
+            ->toThrow(DomainException::class, __(PlateNormalizer::TAKEN_MESSAGE));
 
         expect(Vehicle::query()->where('vin', 'XWBJA69V9KA000001')->exists())->toBeFalse();
     });
@@ -95,7 +95,7 @@ describe('1. davlat raqamini egallash', function (): void {
         ['workshop' => $workshop, 'mechanic' => $mechanic] = makeWorkshop();
 
         expect(fn () => app(RegisterVehicle::class)->handle($mechanic, vehiclePayload('XWBJA69V9KA000002', '01-A-123-BC'), $workshop))
-            ->toThrow(DomainException::class, PlateNormalizer::TAKEN_MESSAGE);
+            ->toThrow(DomainException::class, __(PlateNormalizer::TAKEN_MESSAGE));
 
         expect(Vehicle::query()->where('vin', 'XWBJA69V9KA000002')->exists())->toBeFalse();
     });
@@ -152,7 +152,7 @@ describe('1. davlat raqamini egallash', function (): void {
         $this->actingAs($this->squatterOwner)->from($url)
             ->post(route('vehicles.plate', $this->squatter), ['plate' => '01 A 123 BC'])
             ->assertRedirect($url)
-            ->assertSessionHasErrors(['plate' => PlateNormalizer::TAKEN_MESSAGE])
+            ->assertSessionHasErrors(['plate' => __(PlateNormalizer::TAKEN_MESSAGE)])
             ->assertSessionMissing('error');
     });
 
@@ -160,7 +160,7 @@ describe('1. davlat raqamini egallash', function (): void {
         $this->actingAs($this->squatterOwner)->from(route('vehicles.create'))
             ->post(route('vehicles.store'), vehiclePayload('XWBJA69V9KA000003', '01A123BC'))
             ->assertRedirect(route('vehicles.create'))
-            ->assertSessionHasErrors(['plate' => PlateNormalizer::TAKEN_MESSAGE]);
+            ->assertSessionHasErrors(['plate' => __(PlateNormalizer::TAKEN_MESSAGE)]);
 
         expect(Vehicle::query()->where('vin', 'XWBJA69V9KA000003')->exists())->toBeFalse();
     });
@@ -174,7 +174,7 @@ describe('2. davlat raqami formati', function (): void {
 
         $this->actingAs($user)->from(route('vehicles.create'))
             ->post(route('vehicles.store'), vehiclePayload('XWBJA69V9KA000004', $plate))
-            ->assertSessionHasErrors(['plate' => PlateNormalizer::FORMAT_MESSAGE]);
+            ->assertSessionHasErrors(['plate' => __(PlateNormalizer::FORMAT_MESSAGE)]);
 
         expect(Vehicle::query()->where('vin', 'XWBJA69V9KA000004')->exists())->toBeFalse()
             ->and(VehiclePlate::query()->count())->toBe(0);
@@ -185,7 +185,7 @@ describe('2. davlat raqami formati', function (): void {
 
         $this->actingAs($owner)->from(route('vehicles.show', $vehicle))
             ->post(route('vehicles.plate', $vehicle), ['plate' => $plate])
-            ->assertSessionHasErrors(['plate' => PlateNormalizer::FORMAT_MESSAGE]);
+            ->assertSessionHasErrors(['plate' => __(PlateNormalizer::FORMAT_MESSAGE)]);
 
         expect($vehicle->plates()->count())->toBe(0);
     })->with(['01-Ф-123', 'UNDEFINED', '12345678']);
@@ -206,7 +206,7 @@ describe('2. davlat raqami formati', function (): void {
         ['workshop' => $workshop, 'mechanic' => $mechanic] = makeWorkshop();
 
         expect(fn () => app(RegisterVehicle::class)->handle($mechanic, vehiclePayload('XWBJA69V9KA000005', '01-Ф-123'), $workshop))
-            ->toThrow(DomainException::class, PlateNormalizer::FORMAT_MESSAGE);
+            ->toThrow(DomainException::class, __(PlateNormalizer::FORMAT_MESSAGE));
     });
 
     it('Filament ustaxona paneli: pasport yaratish formasi shu qoidani ishlatadi', function (): void {
@@ -574,8 +574,8 @@ it('8. limit xabari daqiqa/soniyada, xom soniyalarsiz', function (): void {
     $message = (string) session('error');
 
     $response->assertRedirect(route('vehicles.create'));
-    expect($message)->toStartWith("Juda ko'p urinish.")
-        ->and($message)->toMatch('/ (\d{1,2} soniyadan|\d+ daqiqadan) keyin qayta urinib ko\'ring\.$/u');
+    expect($message)->toStartWith('Juda ko‘p urinish.')
+        ->and($message)->toMatch('/ (\d{1,2} soniyadan|\d+ daqiqadan) keyin qayta urinib ko‘ring\.$/u');
 });
 
 /* ------------------------------------------------------------------ 9. Xatolar maydon ostida */

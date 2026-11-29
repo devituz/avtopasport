@@ -1,4 +1,4 @@
-// Tezkor tekshiruv: har rol o'z paneliga kira oladimi va bosh sahifasi sog'lommi.
+// Tezkor tekshiruv: har rol o‘z paneliga kira oladimi va bosh sahifasi sog‘lommi.
 import { Browser, USERS } from './lib.mjs';
 const b = await new Browser().start();
 const cases = [

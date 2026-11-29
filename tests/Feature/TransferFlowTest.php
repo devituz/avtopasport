@@ -241,7 +241,7 @@ it('HTTP: transfers.store qayta chaqirilganda taklif yangilanadi va xabar tushun
     $url = route('transfers.store', $this->vehicle);
 
     $this->actingAs($this->owner)->post($url, ['phone' => '+998977654321'])
-        ->assertSessionHas('success', fn (string $m): bool => str_contains($m, "hali ro'yxatdan o'tmagan"));
+        ->assertSessionHas('success', fn (string $m): bool => str_contains($m, 'hali ro‘yxatdan o‘tmagan'));
 
     $this->actingAs($this->owner)
         ->get(route('vehicles.show', $this->vehicle))
