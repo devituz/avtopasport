@@ -29,16 +29,15 @@ describe('PhoneNormalizer::display', function (): void {
 });
 
 describe('panel maydonlari', function (): void {
-    it('login: maydondan chiqqanda raqam formatlanadi, "99 8xx" raqam buzilmaydi', function (): void {
+    it('login: maydon formatlanmagan raqamni qabul qiladi, brauzerda maydondan chiqqanda formatlaydi (serverga so\'rovsiz)', function (): void {
         Filament::setCurrentPanel('workshop');
 
+        // Formatlash Alpine x-on:blur'da — Livewire so'rovi yo'q (live(onBlur) parol maydonini bo'shatib yuborardi).
         Livewire::test(WorkshopLogin::class)
             ->set('data.phone', '998998998')
-            ->assertSet('data.phone', '+998 99 899 89 98')
-            ->set('data.phone', '+998 (90) 123-45-67')
-            ->assertSet('data.phone', '+998 90 123 45 67')
-            ->set('data.phone', '90 123')
-            ->assertSet('data.phone', '90 123');
+            ->assertSet('data.phone', '998998998')
+            ->assertSeeHtml('x-on:blur=')
+            ->assertDontSeeHtml('wire:model.blur="data.phone"');
     });
 
     it('formatlangan raqam bilan kirish ishlaydi', function (): void {

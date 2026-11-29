@@ -6,7 +6,6 @@ namespace App\Filament\Support;
 
 use App\Support\PhoneNormalizer;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Set;
 
 /**
  * Panellardagi telefon maydoni — hamma joyda bir xil (login, ustaxona profili, xodim taklifi).
@@ -15,10 +14,23 @@ use Filament\Schemas\Components\Utilities\Set;
  *   (Maska + "998" ni avtomatik kesish garajda "99 8xx" raqamlarini buzgan edi.)
  * - Istalgan ko'rinish qabul qilinadi: "+998 (90) 123-45-67", "901234567", Telegram NBSP, tab — tekshiruvni
  *   PhoneNormalizer qiladi (Filament tel() o'z qattiq regex'i bilan bularni rad etardi).
- * - Maydondan chiqqanda va tahrirlash formasi ochilganda raqam yagona "+998 90 123 45 67" ko'rinishiga keladi.
+ * - Maydondan chiqqanda raqam "+998 90 123 45 67" ko'rinishiga keladi — BRAUZERNING O'ZIDA (Alpine), serverga
+ *   so'rovsiz. live(onBlur) so'rovi parol yozilayotgan paytda qaytib, parol maydonini bo'shatib yuborardi (E2E ushladi).
+ * - Tahrirlash formasi ochilganda saqlangan raqam ham shu ko'rinishda.
  */
 final class PhoneField
 {
+    /** PhoneNormalizer::display() ning JS nusxasi: faqat to'g'ri raqam formatlanadi, qolgani tegilmaydi. */
+    private const FORMAT_ON_BLUR = <<<'JS'
+        (() => {
+            let d = $el.value.replace(/\D/g, '');
+            if (d.length === 9) d = '998' + d;
+            if (! /^998\d{9}$/.test(d)) return;
+            const pretty = '+' + d.slice(0, 3) + ' ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10, 12);
+            if ($el.value !== pretty) { $el.value = pretty; $el.dispatchEvent(new Event('input', { bubbles: true })); }
+        })()
+        JS;
+
     public static function make(string $name = 'phone'): TextInput
     {
         return TextInput::make($name)
@@ -26,21 +38,9 @@ final class PhoneField
             ->telRegex('/^[\s\S]*$/u')
             ->placeholder('+998 90 123 45 67')
             ->autocomplete('tel')
-            ->extraInputAttributes(['inputmode' => 'tel'])
-            ->formatStateUsing(static fn (?string $state): ?string => self::pretty($state))
-            ->live(onBlur: true)
-            ->afterStateUpdated(static function (?string $state, Set $set) use ($name): void {
-                $pretty = self::pretty($state);
-
-                if ($pretty !== $state) {
-                    $set($name, $pretty);
-                }
-            });
-    }
-
-    /** To'g'ri raqam — "+998 90 123 45 67"; noto'g'ri yoki bo'sh — o'zgarishsiz (xato xabari foydalanuvchi yozganini ko'rsatsin). */
-    private static function pretty(?string $state): ?string
-    {
-        return $state !== null && PhoneNormalizer::isValid($state) ? PhoneNormalizer::display($state) : $state;
+            ->extraInputAttributes(['inputmode' => 'tel', 'x-on:blur' => self::FORMAT_ON_BLUR])
+            ->formatStateUsing(static fn (?string $state): ?string => $state !== null && PhoneNormalizer::isValid($state)
+                ? PhoneNormalizer::display($state)
+                : $state);
     }
 }
