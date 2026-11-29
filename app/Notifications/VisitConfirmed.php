@@ -5,45 +5,57 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\ServiceVisit;
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 
 /**
  * Egasiga: mashinasi uchun yangi tasdiqlangan xizmat yozuvi.
  */
-final class VisitConfirmed extends Notification
+final class VisitConfirmed extends AppNotification
 {
-    use Queueable;
-
     public function __construct(public readonly ServiceVisit $visit) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    protected function type(): string
     {
-        return ['database'];
+        return 'visit_confirmed';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function title(object $notifiable): string
+    {
+        return 'Yangi xizmat yozuvi tasdiqlandi';
+    }
+
+    protected function body(object $notifiable): string
     {
         $vehicle = $this->visit->vehicle;
 
+        return sprintf(
+            '%s %s: %s ustaxonasida %s sanadagi tashrif tasdiqlandi.',
+            $vehicle->brand,
+            $vehicle->model,
+            $this->visit->workshop->name,
+            $this->visit->visit_date->format('d.m.Y'),
+        );
+    }
+
+    protected function icon(): string
+    {
+        return 'heroicon-o-check-badge';
+    }
+
+    protected function color(): string
+    {
+        return 'success';
+    }
+
+    protected function url(object $notifiable): string
+    {
+        return NotificationUrls::vehicle($this->visit->vehicle->public_id);
+    }
+
+    protected function meta(object $notifiable): array
+    {
         return [
-            'type' => 'visit_confirmed',
-            'title' => 'Yangi xizmat yozuvi tasdiqlandi',
-            'message' => sprintf(
-                '%s %s: %s ustaxonasida %s sanadagi tashrif tasdiqlandi.',
-                $vehicle->brand,
-                $vehicle->model,
-                $this->visit->workshop->name,
-                $this->visit->visit_date->format('d.m.Y'),
-            ),
             'visit_public_id' => $this->visit->public_id,
-            'vehicle_public_id' => $vehicle->public_id,
+            'vehicle_public_id' => $this->visit->vehicle->public_id,
         ];
     }
 }

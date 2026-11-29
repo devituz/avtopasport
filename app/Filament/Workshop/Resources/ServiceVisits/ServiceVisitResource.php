@@ -28,6 +28,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -191,6 +192,18 @@ final class ServiceVisitResource extends Resource
                                 ? self::getUrl('view', ['record' => $record->amends])
                                 : null)
                             ->color('primary'),
+                        TextEntry::make('correction.public_id')
+                            ->label('Tuzatish yozuvi')
+                            ->visible(static fn (ServiceVisit $record): bool => $record->correction !== null)
+                            ->formatStateUsing(static fn (ServiceVisit $record): string => $record->correction !== null
+                                ? sprintf("Tuzatish yozuvini ko'rish (%s, %s km)", $record->correction->status->label(), Fmt::number($record->correction->odometer_km))
+                                : '—')
+                            ->url(static fn (ServiceVisit $record): ?string => $record->correction !== null
+                                && (int) $record->correction->workshop_id === (int) $record->workshop_id
+                                ? self::getUrl('view', ['record' => $record->correction])
+                                : null)
+                            ->icon('heroicon-o-arrow-uturn-right')
+                            ->color('warning'),
                         TextEntry::make('rejected_reason')
                             ->label('Qaytarilish sababi')
                             ->color('danger')
@@ -301,8 +314,28 @@ final class ServiceVisitResource extends Resource
                         ->label('Dalillar')
                         ->hiddenLabel()
                         ->placeholder('Dalil yuklanmagan')
-                        ->columns(['default' => 1, 'sm' => 3])
+                        ->columns(['default' => 1, 'sm' => 4])
                         ->schema([
+                            // ARCHITECTURE §14.3: rasm dalillar miniatyura bilan (evidence.show — policy bilan himoyalangan route).
+                            ImageEntry::make('thumbnail')
+                                ->label('Ko\'rinish')
+                                ->hiddenLabel()
+                                ->state(static fn (ServiceEvidence $record): ?string => self::evidenceUrl($record))
+                                ->visible(static fn (ServiceEvidence $record): bool => str_starts_with((string) $record->mime, 'image/'))
+                                ->imageHeight(96)
+                                ->extraImgAttributes(static fn (ServiceEvidence $record): array => [
+                                    'alt' => (string) $record->original_name,
+                                    'loading' => 'lazy',
+                                    'style' => 'object-fit: cover; border-radius: .75rem; max-width: 100%;',
+                                ]),
+                            IconEntry::make('document_icon')
+                                ->label('Ko\'rinish')
+                                ->hiddenLabel()
+                                ->state(static fn (ServiceEvidence $record): string => (string) $record->mime)
+                                ->visible(static fn (ServiceEvidence $record): bool => ! str_starts_with((string) $record->mime, 'image/'))
+                                ->icon('heroicon-o-document-text')
+                                ->color('gray')
+                                ->size('xl'),
                             TextEntry::make('type')
                                 ->label('Turi')
                                 ->badge()
@@ -311,9 +344,7 @@ final class ServiceVisitResource extends Resource
                             TextEntry::make('original_name')
                                 ->label('Fayl')
                                 ->icon('heroicon-o-paper-clip')
-                                ->url(static fn (ServiceEvidence $record): ?string => Route::has('evidence.show')
-                                    ? route('evidence.show', ['evidence' => $record->public_id])
-                                    : null, shouldOpenInNewTab: true)
+                                ->url(static fn (ServiceEvidence $record): ?string => self::evidenceUrl($record), shouldOpenInNewTab: true)
                                 ->color('primary'),
                             TextEntry::make('size')
                                 ->label('Hajmi')
@@ -356,16 +387,20 @@ final class ServiceVisitResource extends Resource
             ->defaultSort('visit_date', 'desc')
             ->deferLoading()
             ->striped()
+            // Mobil (≤ sm): har qator karta ko'rinishida — yon aylantirishsiz (ARCHITECTURE §14.3, NFR-5).
+            ->stackedOnMobile()
             ->searchPlaceholder('VIN yoki davlat raqami')
             ->columns([
                 TextColumn::make('visit_date')
                     ->label('Sana')
                     ->date('d.m.Y')
+                    // Usta ismi shu yerda: 1280px da ham amallar ustuni yon aylantirishsiz sig'sin.
+                    ->description(static fn (ServiceVisit $record): ?string => $record->creator?->name)
                     ->sortable(),
                 TextColumn::make('vehicle.vin')
                     ->label('Mashina')
                     ->formatStateUsing(static fn (ServiceVisit $record): string => $record->vehicle->brand.' '.$record->vehicle->model.' · '.$record->vehicle->year)
-                    ->description(static fn (ServiceVisit $record): string => $record->vehicle->vin)
+                    ->description(static fn (ServiceVisit $record): string => $record->vehicle->vin.(self::plateOf($record) !== null ? ' · '.self::plateOf($record) : ''))
                     ->searchable(query: static function (Builder $query, string $search): void {
                         $term = strtoupper(preg_replace('/\s+/', '', $search) ?? '');
                         $query->whereHas('vehicle', static fn (Builder $v) => $v
@@ -377,7 +412,7 @@ final class ServiceVisitResource extends Resource
                     ->state(static fn (ServiceVisit $record): ?string => self::plateOf($record))
                     ->fontFamily(FontFamily::Mono)
                     ->placeholder('—')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('odometer_km')
                     ->label('Probeg')
                     ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
@@ -387,27 +422,24 @@ final class ServiceVisitResource extends Resource
                     ->color(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'danger' : null)
                     ->icon(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'heroicon-o-exclamation-triangle' : null)
                     ->tooltip(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'Probeg anomaliyasi' : null),
+                // Holat + ishonch bitta ustunda (ikki badge): 1280px da amallar ustuni yon aylantirishsiz sig'sin.
                 TextColumn::make('status')
-                    ->label('Holat')
+                    ->label('Holat · ishonch')
+                    ->state(static fn (ServiceVisit $record): array => array_values(array_filter([
+                        $record->status->label(),
+                        $record->status === VisitStatus::Draft ? null : self::trustOf($record)->score.' · '.self::trustOf($record)->level->label(),
+                    ])))
                     ->badge()
-                    ->formatStateUsing(static fn (VisitStatus $state): string => $state->label())
-                    ->color(static fn (VisitStatus $state): string => $state->color()),
-                TextColumn::make('trust')
-                    ->label('Ishonch')
-                    ->state(static fn (ServiceVisit $record): ?string => $record->status === VisitStatus::Draft
-                        ? null
-                        : self::trustOf($record)->score.' · '.self::trustOf($record)->level->label())
-                    ->badge()
-                    ->color(static fn (ServiceVisit $record): string => $record->status === VisitStatus::Draft
-                        ? 'gray'
+                    ->listWithLineBreaks()
+                    ->color(static fn (string $state, ServiceVisit $record): string => $state === $record->status->label()
+                        ? $record->status->color()
                         : self::trustOf($record)->level->color())
                     ->tooltip(static fn (ServiceVisit $record): ?string => $record->status === VisitStatus::Draft
                         ? null
-                        : implode("\n", TrustFlags::labels(self::trustOf($record)->flags)))
-                    ->placeholder('—'),
+                        : implode("\n", TrustFlags::labels(self::trustOf($record)->flags))),
                 TextColumn::make('creator.name')
                     ->label('Usta')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('amends_visit_id')
                     ->label('Tuzatish')
                     ->state(static fn (ServiceVisit $record): ?string => $record->amends_visit_id !== null ? 'Tuzatish' : null)
@@ -429,7 +461,7 @@ final class ServiceVisitResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make()->label("Ko'rish"),
-                EditAction::make()->label('Tahrirlash'),
+                EditAction::make()->label('Tahrirlash')->iconButton()->tooltip('Tahrirlash'),
                 VisitActions::submit()->iconButton(),
                 VisitActions::confirm()->iconButton(),
                 VisitActions::reject()->iconButton(),
@@ -448,6 +480,14 @@ final class ServiceVisitResource extends Resource
             'view' => ViewServiceVisit::route('/{record}'),
             'edit' => EditServiceVisit::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Dalil fayli havolasi: EvidenceController (ServiceEvidencePolicy::view) — to'g'ridan-to'g'ri disk URL emas.
+     */
+    public static function evidenceUrl(ServiceEvidence $record): ?string
+    {
+        return Route::has('evidence.show') ? route('evidence.show', ['evidence' => $record->public_id]) : null;
     }
 
     public static function plateOf(ServiceVisit $record): ?string

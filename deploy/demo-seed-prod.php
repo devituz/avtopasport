@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Prod'ga demo ma'lumot yuklash — KUCHLI parollar bilan. `php artisan tinker` ichida bajariladi:
 //   docker exec -i <app> php artisan tinker < deploy/demo-seed-prod.php > /opt/avtopasport/DEMO_CREDENTIALS
 // DemoSeeder faqat local/testing/demo muhitida ishlaydi va hammaga 'password' beradi. Bu skript:

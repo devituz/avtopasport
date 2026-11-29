@@ -172,10 +172,23 @@ export interface Flash {
     grant: FlashGrant | null;
 }
 
+/** FR-11: navbar qo'ng'irog'i (HandleInertiaRequests::notificationsPayload). */
+export interface AppNotification {
+    id: string;
+    title: string;
+    body: string;
+    /** Nisbiy yo'l: `/garage/...` yoki `/workshop/{slug}/...`. */
+    url: string | null;
+    color: string | null;
+    created_at: string | null;
+    read_at: string | null;
+}
+
 export interface SharedProps {
     auth: { user: AuthUser | null };
     flash: Flash;
     pendingTransfers: number;
+    notifications: { unread: number; items: AppNotification[] };
     errors: Record<string, string>;
     [key: string]: unknown;
 }
@@ -214,6 +227,13 @@ export interface IncomingTransfer {
     public_id: string;
     expires_at: string | null;
     vehicle: { brand: string; model: string; year: number; vin: string; color: string };
+}
+
+export interface RejectedClaim {
+    id: number;
+    reason: string;
+    rejected_at: string | null;
+    vehicle: { brand: string; model: string; year: number; vin: string };
 }
 
 export interface VehicleDetail {

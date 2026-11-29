@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\OwnershipStatus;
 use App\Enums\TransferStatus;
 use App\Enums\VisitStatus;
 use App\Models\Ownership;
@@ -11,8 +12,11 @@ use App\Models\OwnershipTransfer;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -110,10 +114,63 @@ final class GarageController extends Controller
             ->values()
             ->all();
 
+        // Rad etilgan da'vogar mashina sahifasiga kira olmaydi — sababni shu yerda ko'radi (oxirgi 30 kun).
+        $rejectedClaims = Ownership::query()
+            ->where('user_id', $user->getKey())
+            ->where('status', OwnershipStatus::Rejected->value)
+            ->where('verified_at', '>=', now()->subDays(30))
+            // Keyin shu mashinaga qayta da'vo qilgan bo'lsa — eski rad etish endi dolzarb emas.
+            ->whereNotExists(static function (QueryBuilder $query): void {
+                $query->selectRaw('1')
+                    ->from('ownerships as newer')
+                    ->whereColumn('newer.vehicle_id', 'ownerships.vehicle_id')
+                    ->whereColumn('newer.user_id', 'ownerships.user_id')
+                    ->whereColumn('newer.id', '>', 'ownerships.id');
+            })
+            ->with('vehicle')
+            ->latest('verified_at')
+            ->limit(10)
+            ->get()
+            ->map(static fn (Ownership $ownership): array => [
+                'id' => $ownership->getKey(),
+                'reason' => (string) $ownership->rejection_reason,
+                'rejected_at' => ($at = $ownership->getAttribute('verified_at')) instanceof CarbonInterface ? $at->toIso8601String() : null,
+                'vehicle' => [
+                    'brand' => $ownership->vehicle->brand,
+                    'model' => $ownership->vehicle->model,
+                    'year' => $ownership->vehicle->year,
+                    'vin' => $ownership->vehicle->vin,
+                ],
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Garage/Index', [
             'vehicles' => $vehicles,
             'incomingTransfers' => $incoming,
+            'rejectedClaims' => $rejectedClaims,
         ]);
+    }
+
+    /**
+     * FR-11: `id` berilsa — faqat o'sha bildirishnoma, aks holda hammasi o'qilgan bo'ladi (faqat o'ziniki).
+     */
+    public function readNotifications(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate(['id' => ['nullable', 'string', 'max:64']]);
+
+        $query = $user->unreadNotifications();
+
+        if (filled($validated['id'] ?? null)) {
+            $query->whereKey($validated['id']);
+        }
+
+        $query->update(['read_at' => now()]);
+
+        return back();
     }
 
     private static function dateString(mixed $value): ?string

@@ -5,45 +5,57 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\OwnershipTransfer;
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 
 /**
- * Yangi egaga: mashina egaligini qabul qilish taklifi.
+ * Yangi egaga: mashina egaligini qabul qilish taklifi (garaj bosh sahifasida "Kiruvchi takliflar").
  */
-final class TransferInitiated extends Notification
+final class TransferInitiated extends AppNotification
 {
-    use Queueable;
-
     public function __construct(public readonly OwnershipTransfer $transfer) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    protected function type(): string
     {
-        return ['database'];
+        return 'transfer_initiated';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function title(object $notifiable): string
+    {
+        return 'Egalikni qabul qilish taklifi';
+    }
+
+    protected function body(object $notifiable): string
     {
         $vehicle = $this->transfer->vehicle;
 
+        return sprintf(
+            '%s %s (%d) egaligini sizga topshirish taklif qilindi. Muddat: %s gacha.',
+            $vehicle->brand,
+            $vehicle->model,
+            $vehicle->year,
+            $this->transfer->expires_at->timezone((string) config('app.timezone'))->format('d.m.Y H:i'),
+        );
+    }
+
+    protected function icon(): string
+    {
+        return 'heroicon-o-arrows-right-left';
+    }
+
+    protected function color(): string
+    {
+        return 'primary';
+    }
+
+    protected function url(object $notifiable): string
+    {
+        return NotificationUrls::garage();
+    }
+
+    protected function meta(object $notifiable): array
+    {
         return [
-            'type' => 'transfer_initiated',
-            'title' => 'Egalikni qabul qilish taklifi',
-            'message' => sprintf(
-                '%s %s (%d) egaligini sizga topshirish taklif qilindi. Muddat: %s gacha.',
-                $vehicle->brand,
-                $vehicle->model,
-                $vehicle->year,
-                $this->transfer->expires_at->timezone(config('app.timezone'))->format('d.m.Y H:i'),
-            ),
             'transfer_public_id' => $this->transfer->public_id,
-            'vehicle_public_id' => $vehicle->public_id,
+            'vehicle_public_id' => $this->transfer->vehicle->public_id,
         ];
     }
 }

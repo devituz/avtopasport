@@ -5,44 +5,58 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\Dispute;
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 
 /**
  * Ustaxona adminlariga: tashrif bo'yicha egasi e'tiroz bildirdi.
  */
-final class DisputeOpened extends Notification
+final class DisputeOpened extends AppNotification
 {
-    use Queueable;
-
     public function __construct(public readonly Dispute $dispute) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    protected function type(): string
     {
-        return ['database'];
+        return 'dispute_opened';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function title(object $notifiable): string
+    {
+        return 'Yangi e‘tiroz';
+    }
+
+    protected function body(object $notifiable): string
     {
         $visit = $this->dispute->visit;
 
+        return sprintf(
+            '%s sanadagi tashrif (%s %s) bo‘yicha mashina egasi e‘tiroz bildirdi.',
+            $visit->visit_date->format('d.m.Y'),
+            $visit->vehicle->brand,
+            $visit->vehicle->model,
+        );
+    }
+
+    protected function icon(): string
+    {
+        return 'heroicon-o-exclamation-triangle';
+    }
+
+    protected function color(): string
+    {
+        return 'warning';
+    }
+
+    protected function url(object $notifiable): string
+    {
+        $visit = $this->dispute->visit;
+
+        return NotificationUrls::workshopVisit($visit->workshop->slug, $visit->public_id);
+    }
+
+    protected function meta(object $notifiable): array
+    {
         return [
-            'type' => 'dispute_opened',
-            'title' => 'Yangi e‘tiroz',
-            'message' => sprintf(
-                '%s sanadagi tashrif (%s %s) bo‘yicha mashina egasi e‘tiroz bildirdi.',
-                $visit->visit_date->format('d.m.Y'),
-                $visit->vehicle->brand,
-                $visit->vehicle->model,
-            ),
             'dispute_public_id' => $this->dispute->public_id,
-            'visit_public_id' => $visit->public_id,
+            'visit_public_id' => $this->dispute->visit->public_id,
         ];
     }
 }

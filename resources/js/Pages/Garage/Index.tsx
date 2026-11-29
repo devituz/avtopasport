@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, Car, Check, Gauge, Inbox, Plus, QrCode, ShieldCheck, TriangleAlert, X } from 'lucide-react';
+import { ArrowRight, Car, Check, CircleX, Gauge, Inbox, Plus, QrCode, ShieldCheck, TriangleAlert, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { cn } from '@/Components/cn';
@@ -9,9 +9,17 @@ import AppLayout from '@/Layouts/AppLayout';
 import { formatPlate } from '@/lib/phone';
 import { VehicleStatusBadge } from '@/lib/VehicleStatusBadge';
 import { route } from '@/lib/route';
-import type { GarageVehicle, IncomingTransfer } from '@/types';
+import type { GarageVehicle, IncomingTransfer, RejectedClaim } from '@/types';
 
-export default function GarageIndex({ vehicles, incomingTransfers }: { vehicles: GarageVehicle[]; incomingTransfers: IncomingTransfer[] }) {
+export default function GarageIndex({
+    vehicles,
+    incomingTransfers,
+    rejectedClaims = [],
+}: {
+    vehicles: GarageVehicle[];
+    incomingTransfers: IncomingTransfer[];
+    rejectedClaims?: RejectedClaim[];
+}) {
     const reduce = useReducedMotion();
 
     return (
@@ -39,6 +47,17 @@ export default function GarageIndex({ vehicles, incomingTransfers }: { vehicles:
                     </h2>
                     {incomingTransfers.map((t) => (
                         <IncomingTransferCard key={t.public_id} transfer={t} />
+                    ))}
+                </section>
+            )}
+
+            {rejectedClaims.length > 0 && (
+                <section id="rejected-claims" aria-labelledby="rejected-title" className="mt-6 scroll-mt-24 space-y-3">
+                    <h2 id="rejected-title" className="flex items-center gap-2 text-sm font-semibold text-rose-800 dark:text-rose-300">
+                        <CircleX className="size-4" /> Rad etilgan da‘volar
+                    </h2>
+                    {rejectedClaims.map((c) => (
+                        <RejectedClaimCard key={c.id} claim={c} />
                     ))}
                 </section>
             )}
@@ -179,6 +198,38 @@ function IncomingTransferCard({ transfer: t }: { transfer: IncomingTransfer }) {
                 <Button onClick={() => act('accept')} disabled={busy !== null} icon={<Check className="size-4" />}>
                     {busy === 'accept' ? 'Qabul qilinmoqda…' : 'Qabul qilish'}
                 </Button>
+            </div>
+        </Card>
+    );
+}
+
+function RejectedClaimCard({ claim: c }: { claim: RejectedClaim }) {
+    return (
+        <Card className="p-4 ring-rose-300/70 dark:ring-rose-500/30" data-testid="rejected-claim">
+            <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                    <CircleX className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                            {c.vehicle.brand} {c.vehicle.model} · {c.vehicle.year}
+                        </div>
+                        {c.rejected_at && <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">{formatDate(c.rejected_at)}</div>}
+                    </div>
+                    <div className="truncate font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">{c.vehicle.vin}</div>
+                    <p className="mt-2 text-sm text-slate-800 dark:text-slate-200">
+                        <span className="font-medium">Sabab:</span> {c.reason}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                        Qayta urinish: VIN’ni qayta qo‘shing yoki qo‘llab-quvvatlashga murojaat qiling.
+                    </p>
+                    <div className="mt-3">
+                        <LinkButton href={route('vehicles.create')} variant="secondary" size="sm" icon={<Plus className="size-4" />}>
+                            VIN’ni qayta qo‘shish
+                        </LinkButton>
+                    </div>
+                </div>
             </div>
         </Card>
     );

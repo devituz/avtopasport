@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workshop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 final class HandleInertiaRequests extends Middleware
@@ -44,6 +45,9 @@ final class HandleInertiaRequests extends Middleware
                 'grant' => $request->session()->get('grant'),
             ],
             'pendingTransfers' => static fn (): int => $user === null ? 0 : self::pendingTransfersCount($user),
+            'notifications' => static fn (): array => $user === null
+                ? ['unread' => 0, 'items' => []]
+                : self::notificationsPayload($user),
         ];
     }
 
@@ -76,6 +80,42 @@ final class HandleInertiaRequests extends Middleware
             'phone' => $user->phone,
             'platform_role' => $user->platform_role->value,
             'workshops' => $workshops,
+        ];
+    }
+
+    /**
+     * FR-11: navbar qo'ng'irog'i — o'qilmaganlar soni va oxirgi 10 ta bildirishnoma.
+     * Filament formatidagi (`title`/`body`/`actions[].url`) ham, eski oddiy massiv (`message`) yozuvlar ham o'qiladi.
+     *
+     * @return array{unread: int, items: list<array{id: string, title: string, body: string, url: string|null, color: string|null, created_at: string|null, read_at: string|null}>}
+     */
+    private static function notificationsPayload(User $user): array
+    {
+        $items = $user->notifications()
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(static function (DatabaseNotification $notification): array {
+                /** @var array<string, mixed> $data */
+                $data = $notification->data;
+                $url = $data['url'] ?? data_get($data, 'actions.0.url');
+
+                return [
+                    'id' => (string) $notification->getKey(),
+                    'title' => (string) ($data['title'] ?? 'Bildirishnoma'),
+                    'body' => (string) ($data['body'] ?? $data['message'] ?? ''),
+                    'url' => is_string($url) && str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null,
+                    'color' => isset($data['iconColor']) ? (string) $data['iconColor'] : null,
+                    'created_at' => $notification->created_at?->toIso8601String(),
+                    'read_at' => $notification->read_at?->toIso8601String(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'unread' => $user->unreadNotifications()->count(),
+            'items' => $items,
         ];
     }
 

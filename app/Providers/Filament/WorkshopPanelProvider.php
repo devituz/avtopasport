@@ -19,6 +19,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -57,6 +59,8 @@ final class WorkshopPanelProvider extends PanelProvider
             ->tenantRegistration(RegisterWorkshop::class)
             ->tenantProfile(EditWorkshopProfile::class)
             ->searchableTenantMenu()
+            // FR-4.2/4.3: ustaxona holati (pending/suspended/blocked) har sahifada ko'rinsin.
+            ->renderHook(PanelsRenderHook::CONTENT_START, static fn (): View => view('filament.workshop.status-banner'))
             ->navigationGroups([
                 NavigationGroup::make('Ish')->icon(null),
                 NavigationGroup::make('Ustaxona')->icon(null),

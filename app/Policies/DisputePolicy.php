@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\DisputeStatus;
 use App\Models\Dispute;
 use App\Models\ServiceVisit;
 use App\Models\User;
@@ -38,11 +39,12 @@ final class DisputePolicy
     }
 
     /**
-     * Ustaxona javobi — tashrif ustaxonasining admini, nizo ochiq.
+     * Ustaxona javobi — tashrif ustaxonasining admini, nizo `open` (javob bir marta yoziladi: `workshop_responded`
+     * holatida ham nizo ochiq hisoblanadi, lekin qayta javob RespondDispute'da rad etiladi — tugma ham ko'rinmasin).
      */
     public function respond(User $user, Dispute $dispute): bool
     {
-        if (! $dispute->isOpen()) {
+        if ($dispute->status !== DisputeStatus::Open) {
             return false;
         }
 

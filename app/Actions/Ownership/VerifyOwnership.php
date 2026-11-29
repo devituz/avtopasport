@@ -12,11 +12,14 @@ use App\Models\ShareLink;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleAccessGrant;
+use App\Notifications\OwnershipRejected;
+use App\Notifications\OwnershipVerified;
 use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Moderator egalik da'vosini tasdiqlaydi (`active`, pasport `verified`) yoki rad etadi (`rejected`).
+ * Natija da'vogarga bildirishnoma bo'lib boradi (rad etilganda — sabab bilan), chunki u mashina sahifasiga kira olmaydi.
  */
 final class VerifyOwnership
 {
@@ -90,6 +93,11 @@ final class VerifyOwnership
             if ($vehicle->status !== $oldVehicleStatus) {
                 AuditLogger::log('vehicle.status_changed', $vehicle, ['status' => $oldVehicleStatus], ['status' => $vehicle->status], $moderator);
             }
+
+            $ownership->setRelation('vehicle', $vehicle);
+            /** @var User|null $claimant */
+            $claimant = User::query()->find($ownership->user_id);
+            $claimant?->notify($approve ? new OwnershipVerified($ownership) : new OwnershipRejected($ownership));
 
             $o->setRawAttributes($ownership->getAttributes(), true);
 

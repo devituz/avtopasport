@@ -95,13 +95,25 @@ final class VehicleResource extends Resource
      */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['vin', 'brand', 'model'];
+        // ARCHITECTURE §14.3: VIN va davlat raqami (joriy + eski) bo'yicha; so'rov AllowedVehicles bilan cheklangan.
+        return ['vin', 'brand', 'model', 'plates.plate'];
     }
 
     public static function getGlobalSearchResultTitle(Model $record): string
     {
         /** @var Vehicle $record */
         return $record->brand.' '.$record->model.' · '.$record->vin;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Vehicle $record */
+        $plate = self::plateOf($record);
+
+        return $plate !== null ? ['Raqam' => $plate] : [];
     }
 
     public static function infolist(Schema $schema): Schema
@@ -160,8 +172,26 @@ final class VehicleResource extends Resource
                 ->icon('heroicon-o-lock-closed')
                 ->columnSpanFull()
                 ->visible(static fn (Vehicle $record): bool => ! VehicleHistory::allowed($record))
-                ->description("Bu mashina tarixini ko'rish uchun egasidan 6 xonali ruxsat kodini oling va \"Ruxsat kodi\" sahifasida kiriting. Kod 24 soatlik ruxsat beradi.")
+                ->description("Boshqa ustaxonalardagi tarixni ko'rish uchun egasidan 6 xonali ruxsat kodini oling va \"Ruxsat kodi\" sahifasida kiriting. Kod 24 soatlik ruxsat beradi.")
                 ->schema([]),
+            // FR-6.3: o'z ustaxonasi yaratgan tashriflar grant'siz ham ko'rinadi (faqat shu ustaxonaniki).
+            Section::make('Bizning yozuvlar')
+                ->icon('heroicon-o-building-storefront')
+                ->description('Faqat shu ustaxonada kiritilgan tashriflar')
+                ->columnSpanFull()
+                ->visible(static fn (Vehicle $record): bool => ! VehicleHistory::allowed($record)
+                    && self::tenant() !== null
+                    && VehicleHistory::ownVisits($record, self::tenant(), 1)->isNotEmpty())
+                ->schema([
+                    RepeatableEntry::make('own_history')
+                        ->label('Bizning yozuvlar')
+                        ->hiddenLabel()
+                        ->state(static fn (Vehicle $record): array => self::tenant() !== null
+                            ? VehicleHistory::ownVisits($record, self::tenant())->all()
+                            : [])
+                        ->columns(['default' => 1, 'sm' => 2, 'lg' => 5])
+                        ->schema(self::historyEntrySchema()),
+                ]),
         ]);
     }
 
@@ -173,7 +203,12 @@ final class VehicleResource extends Resource
         return [
             TextEntry::make('visit_date')
                 ->label('Sana')
-                ->date('d.m.Y'),
+                ->date('d.m.Y')
+                // O'z ustaxonasining yozuvi — tashrif sahifasiga havola (boshqa ustaxonaniki ochilmaydi).
+                ->url(static fn (ServiceVisit $record): ?string => (int) $record->workshop_id === (int) self::tenant()?->getKey()
+                    ? ServiceVisitResource::getUrl('view', ['record' => $record])
+                    : null)
+                ->color(static fn (ServiceVisit $record): ?string => (int) $record->workshop_id === (int) self::tenant()?->getKey() ? 'primary' : null),
             TextEntry::make('workshop.name')
                 ->label('Ustaxona')
                 ->formatStateUsing(static fn (ServiceVisit $record): string => $record->workshop->name.', '.$record->workshop->city)

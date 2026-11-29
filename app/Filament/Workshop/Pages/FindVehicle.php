@@ -17,6 +17,7 @@ use App\Rules\LicensePlate;
 use App\Support\PlateNormalizer;
 use App\Support\VinValidator;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
@@ -39,6 +40,7 @@ use UnitEnum;
  * @property-read Vehicle|null $vehicle
  * @property-read bool $canViewHistory
  * @property-read Collection<int, ServiceVisit> $history
+ * @property-read Collection<int, ServiceVisit> $ownHistory
  */
 final class FindVehicle extends Page
 {
@@ -57,6 +59,8 @@ final class FindVehicle extends Page
     protected string $view = 'filament.workshop.pages.find-vehicle';
 
     private const SEARCHES_PER_MINUTE = 30;
+
+    public const VIN_TAKEN_MESSAGE = 'Bu VIN band — bu mashinaning pasporti platformada allaqachon mavjud. Uni yuqoridagi qidiruv orqali toping.';
 
     /** QR stikerdagi havola: /v/{public_id} (ULID). */
     private const QR_PATTERN = '~/v/([0-9A-HJKMNP-TV-Z]{26})(?:[/?#]|$)~i';
@@ -84,7 +88,7 @@ final class FindVehicle extends Page
 
         $this->vehiclePublicId = null;
         $this->searched = false;
-        unset($this->vehicle, $this->history);
+        unset($this->vehicle, $this->history, $this->ownHistory);
 
         $input = trim($this->q);
 
@@ -136,7 +140,7 @@ final class FindVehicle extends Page
         $this->q = '';
         $this->vehiclePublicId = null;
         $this->searched = false;
-        unset($this->vehicle, $this->history);
+        unset($this->vehicle, $this->history, $this->ownHistory);
     }
 
     #[Computed]
@@ -177,6 +181,24 @@ final class FindVehicle extends Page
         return VehicleHistory::visits($vehicle, $this->workshop(), 50);
     }
 
+    /**
+     * FR-6.3: tarix yopiq bo'lsa ham o'z ustaxonasining yozuvlari ("Bizning yozuvlar").
+     *
+     * @return Collection<int, ServiceVisit>
+     */
+    #[Computed]
+    public function ownHistory(): Collection
+    {
+        $vehicle = $this->vehicle;
+        $workshop = $this->workshop();
+
+        if ($vehicle === null || $workshop === null || $this->canViewHistory) {
+            return new Collection;
+        }
+
+        return VehicleHistory::ownVisits($vehicle, $workshop, 50);
+    }
+
     public function plate(): ?string
     {
         return $this->vehicle?->plates->first()?->plate;
@@ -185,8 +207,16 @@ final class FindVehicle extends Page
     public function lastKm(): ?int
     {
         $vehicle = $this->vehicle;
+        $workshop = $this->workshop();
 
-        return $vehicle !== null && $this->canViewHistory ? VehicleHistory::lastConfirmedKm($vehicle) : null;
+        if ($vehicle === null || $workshop === null) {
+            return null;
+        }
+
+        // Tarix yopiq bo'lsa — faqat shu ustaxonadagi yozuvlar bo'yicha (boshqa ustaxonalar ma'lumoti sizmasin).
+        return $this->canViewHistory
+            ? VehicleHistory::lastConfirmedKm($vehicle)
+            : VehicleHistory::lastConfirmedKm($vehicle, $workshop);
     }
 
     public function canOpenVisit(): bool
@@ -234,6 +264,14 @@ final class FindVehicle extends Page
                         ->length(17)
                         ->regex('/^[A-HJ-NPR-Z0-9]{17}$/i')
                         ->validationMessages(['regex' => 'VIN: 17 belgi, I, O, Q harflarisiz.'])
+                        // Band VIN — umumiy "Amal bajarilmadi" emas, maydon ostida aniq xabar (FR-2.2, ARCHITECTURE §14.4).
+                        ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                            $vin = VinValidator::normalize((string) $value);
+
+                            if (VinValidator::isValid($vin) && Vehicle::query()->where('vin', $vin)->exists()) {
+                                $fail(self::VIN_TAKEN_MESSAGE);
+                            }
+                        })
                         ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;'])
                         ->dehydrateStateUsing(static fn (?string $state): string => VinValidator::normalize((string) $state))
                         ->columnSpanFull(),
@@ -243,6 +281,11 @@ final class FindVehicle extends Page
                         ->placeholder('01 A 123 BC')
                         // Inertia formalari bilan bir xil qoida (kirill harf jim tashlanmaydi — xato beriladi).
                         ->rule(new LicensePlate)
+                        ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                            if (filled($value) && PlateNormalizer::isTakenByAnother(PlateNormalizer::normalize((string) $value))) {
+                                $fail(PlateNormalizer::TAKEN_MESSAGE);
+                            }
+                        })
                         ->dehydrateStateUsing(static fn (?string $state): ?string => filled($state) ? PlateNormalizer::normalize((string) $state) : null)
                         ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace;']),
                     TextInput::make('brand')
@@ -288,7 +331,17 @@ final class FindVehicle extends Page
                     'plate' => $data['plate'] ?? null,
                 ], $workshop));
 
-                Notification::make()->success()->title('Pasport yaratildi')->body('Endi tashrif ochishingiz mumkin.')->send();
+                // FR-2.1: nazorat belgisi mos kelmasa — faqat ogohlantirish (Shimoliy Amerika VIN'lari, WMI 1–5).
+                if (VinValidator::checkDigitWarning($vehicle->vin)) {
+                    Notification::make()
+                        ->warning()
+                        ->title('Pasport yaratildi — VIN ni tekshiring')
+                        ->body("Diqqat: VIN nazorat belgisi (9-belgi) mos kelmadi. Texpasportdagi VIN bilan solishtirib chiqing; xato bo'lsa moderatorga murojaat qiling.")
+                        ->persistent()
+                        ->send();
+                } else {
+                    Notification::make()->success()->title('Pasport yaratildi')->body('Endi tashrif ochishingiz mumkin.')->send();
+                }
 
                 $this->q = $vehicle->vin;
                 $this->search();

@@ -123,6 +123,8 @@ final class VisitActions
             ->icon('heroicon-o-pencil-square')
             ->color('warning')
             ->authorize('createCorrection')
+            // Bir yozuvga bitta tuzatish (CreateCorrection): tuzatish bor bo'lsa — ishlamaydigan tugma ko'rsatilmaydi (§14.4).
+            ->visible(static fn (ServiceVisit $record): bool => ! $record->correction()->exists())
             ->modalHeading('Tuzatish yozuvi')
             ->modalDescription("Asl yozuv o'zgarmaydi — \"tuzatilgan\" belgisi bilan qoladi. Yangi qoralama yaratiladi, uni yuborib tasdiqlaysiz.")
             ->modalSubmitActionLabel('Qoralama yaratish')

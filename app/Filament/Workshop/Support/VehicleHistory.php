@@ -52,6 +52,24 @@ final class VehicleHistory
     }
 
     /**
+     * FR-6.3: "O'z ustaxonasi yaratgan tashriflarni ustaxona har doim ko'radi" — grant'siz (tarix yopiq) holatda
+     * ham faqat SHU ustaxonaning yozuvlari (qoralamalar bilan). Boshqa ustaxonalarniki hech qachon qaytmaydi.
+     *
+     * @return Collection<int, ServiceVisit>
+     */
+    public static function ownVisits(Vehicle $vehicle, Workshop $workshop, int $limit = 100): Collection
+    {
+        return ServiceVisit::query()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('workshop_id', $workshop->getKey())
+            ->with(['workshop', 'creator', 'items', 'evidence', 'disputes', 'correction'])
+            ->orderByDesc('visit_date')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * Mashinaning oxirgi tasdiqlangan probegi. `$onlyWorkshop` berilsa — faqat shu ustaxonadagi yozuvlardan
      * (tarix yopiq bo'lganda boshqa ustaxonalar ma'lumoti sizib chiqmasligi uchun).
      */

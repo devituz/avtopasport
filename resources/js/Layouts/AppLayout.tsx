@@ -11,6 +11,7 @@ import { useIsDark, useTheme } from '@/lib/theme';
 import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
 import { ThemeToggle } from '@/Components/ThemeToggle';
+import { NotificationBell } from '@/Components/NotificationBell';
 
 const ROLE_LABEL: Record<string, string> = {
     admin: 'Ustaxona admini',
@@ -51,6 +52,7 @@ export default function AppLayout({ title, children, header }: { title: string; 
                     </nav>
 
                     <div className="flex items-center gap-1">
+                        {user && <NotificationBell />}
                         <ThemeToggle className="hidden md:grid" />
                         <button
                             type="button"

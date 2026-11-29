@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'only' => [
         'home', 'login', 'register', 'logout', 'garage',
-        'vehicles.*', 'visits.*', 'grants.*', 'shares.*', 'transfers.*',
+        'vehicles.*', 'visits.*', 'grants.*', 'shares.*', 'transfers.*', 'notifications.*',
         'share.public', 'vehicle.qr', 'evidence.show',
     ],
 ];

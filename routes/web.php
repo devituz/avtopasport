@@ -31,6 +31,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 Route::middleware('auth')->prefix('garage')->group(function (): void {
     Route::get('/', [GarageController::class, 'index'])->name('garage');
+    // FR-11: bitta (`id`) yoki hamma bildirishnomani o'qilgan qilish.
+    Route::post('/notifications/read', [GarageController::class, 'readNotifications'])->name('notifications.read');
 
     Route::get('/vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
     // VIN'larni ommaviy tekshirishga qarshi.

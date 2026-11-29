@@ -18,13 +18,21 @@ use App\Models\VehicleAccessGrant;
 use App\Models\VehiclePlate;
 use App\Models\Workshop;
 use App\Models\WorkshopMember;
+use Carbon\Carbon;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -72,6 +80,8 @@ final class AppServiceProvider extends ServiceProvider
             $component->placeholder(static fn (): string => (string) __('filepond.label_idle'));
         });
 
+        $this->configureDates();
+
         // Prod: absolute URL'lar faqat APP_URL'dan (proxy header'lari host'ni o'zgartira olmaydi).
         if ($this->app->isProduction()) {
             URL::forceRootUrl((string) config('app.url'));
@@ -79,6 +89,81 @@ final class AppServiceProvider extends ServiceProvider
         }
 
         $this->configureRateLimiting();
+    }
+
+    /**
+     * O'zbekcha (lotin) sanalar: Carbon (`28-noyabr`, `3 soat avval`) va Filament taqvimi (oy/hafta kunlari).
+     */
+    private function configureDates(): void
+    {
+        // Carbon'ning `uz` lokali kirillcha — ilova lotin yozuvida.
+        $carbonLocale = static fn (string $locale): string => $locale === 'uz' ? 'uz_Latn' : $locale;
+        Carbon::setLocale($carbonLocale((string) $this->app->getLocale()));
+        Event::listen(LocaleUpdated::class, static function (LocaleUpdated $event) use ($carbonLocale): void {
+            Carbon::setLocale($carbonLocale($event->locale));
+        });
+
+        // Ikkala panel uchun umumiy: JS taqvim (native emas), hafta dushanbadan.
+        DateTimePicker::configureUsing(static function (DateTimePicker $component): void {
+            $component->locale('uz')->native(false)->firstDayOfWeek(1);
+        });
+        DatePicker::configureUsing(static function (DatePicker $component): void {
+            $component->displayFormat('d.m.Y');
+        });
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::HEAD_END,
+            fn (): HtmlString => str_starts_with((string) $this->app->getLocale(), 'uz') ? self::dayjsUzbekScript() : new HtmlString(''),
+        );
+    }
+
+    /**
+     * Filament 4 JS to'plamidagi dayjs lokallar ro'yxatida `uz` yo'q (vendor/filament/forms/resources/js/components/
+     * date-time-picker.js, `const locales`) — noma'lum lokal `en` ga tushadi va komponent `dayjs.locale(en)` chaqiradi.
+     * Ro'yxat modul ichida yopiq, shuning uchun `window.dayjs` o'rnatilgan zahoti `dayjs.locale()` o'raladi: `en`
+     * so'ralganda o'rniga o'zbekcha (dayjs `uz-latn` ma'lumotlari) `en` nomi bilan ro'yxatga olinadi. Faqat panel
+     * sahifalarida, faqat ilova lokali `uz` bo'lganda ishlaydi.
+     */
+    private static function dayjsUzbekScript(): HtmlString
+    {
+        return new HtmlString(<<<'HTML'
+            <script>
+            (function () {
+                var uz = {
+                    name: 'en',
+                    months: 'Yanvar_Fevral_Mart_Aprel_May_Iyun_Iyul_Avgust_Sentabr_Oktabr_Noyabr_Dekabr'.split('_'),
+                    monthsShort: 'Yan_Fev_Mar_Apr_May_Iyun_Iyul_Avg_Sen_Okt_Noy_Dek'.split('_'),
+                    weekdays: 'Yakshanba_Dushanba_Seshanba_Chorshanba_Payshanba_Juma_Shanba'.split('_'),
+                    weekdaysShort: 'Yak_Dush_Sesh_Chor_Pay_Jum_Shan'.split('_'),
+                    weekdaysMin: 'Ya_Du_Se_Cho_Pa_Ju_Sha'.split('_'),
+                    weekStart: 1,
+                    ordinal: function (n) { return n; },
+                    formats: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'DD.MM.YYYY', LL: 'D MMMM YYYY', LLL: 'D MMMM YYYY HH:mm', LLLL: 'D MMMM YYYY, dddd HH:mm' },
+                    relativeTime: { future: '%s ichida', past: '%s avval', s: 'soniya', m: 'bir daqiqa', mm: '%d daqiqa', h: 'bir soat', hh: '%d soat', d: 'bir kun', dd: '%d kun', M: 'bir oy', MM: '%d oy', y: 'bir yil', yy: '%d yil' }
+                };
+                function patch(d) {
+                    if (!d || typeof d.locale !== 'function' || d.__avtopasportUz) return d;
+                    var original = d.locale;
+                    d.locale = function (preset, object, isLocal) {
+                        if (preset && typeof preset === 'object' && preset.name === 'en') {
+                            return original.call(this, uz, object, isLocal);
+                        }
+                        return original.apply(this, arguments);
+                    };
+                    d.__avtopasportUz = true;
+                    return d;
+                }
+                var current = patch(window.dayjs);
+                try {
+                    Object.defineProperty(window, 'dayjs', {
+                        configurable: true,
+                        get: function () { return current; },
+                        set: function (value) { current = patch(value); }
+                    });
+                } catch (e) {}
+            })();
+            </script>
+            HTML);
     }
 
     private function configureRateLimiting(): void

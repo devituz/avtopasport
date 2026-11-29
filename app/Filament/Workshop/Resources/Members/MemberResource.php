@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Workshop\Resources\Members;
 
+use App\Actions\Workshops\ChangeMemberRole;
 use App\Actions\Workshops\InviteMember;
 use App\Actions\Workshops\SetMemberActive;
 use App\Enums\WorkshopRole;
@@ -100,7 +101,8 @@ final class MemberResource extends Resource
             ->columns([
                 TextColumn::make('user.name')
                     ->label('Xodim')
-                    ->placeholder("Taklif yuborilgan (ro'yxatdan o'tmagan)")
+                    // Kutilayotgan taklifda ham telefon ko'rinsin: bo'sh holat (placeholder) description'ni chiqarmaydi.
+                    ->state(static fn (WorkshopMember $record): string => $record->user !== null ? $record->user->name : "Taklif yuborilgan (ro'yxatdan o'tmagan)")
                     ->description(static fn (WorkshopMember $record): string => self::phoneOf($record))
                     ->searchable(query: static function (Builder $query, string $search): void {
                         $query->where(static fn (Builder $q) => $q
@@ -133,6 +135,7 @@ final class MemberResource extends Resource
                 TernaryFilter::make('active')->label('Faol'),
             ])
             ->recordActions([
+                self::changeRoleAction(),
                 self::deactivateAction(),
                 self::activateAction(),
             ])
@@ -179,6 +182,38 @@ final class MemberResource extends Resource
                     ->title($member->isPendingInvite() ? 'Taklif yaratildi' : "Xodim qo'shildi")
                     ->body($member->isPendingInvite() ? "Foydalanuvchi ro'yxatdan o'tganda avtomatik ulanadi." : null)
                     ->send();
+            });
+    }
+
+    /**
+     * TZ 2.3: admin xodim rolini o'zgartiradi (o'zinikini emas — WorkshopMemberPolicy::update; oxirgi adminni emas — Action).
+     */
+    private static function changeRoleAction(): Action
+    {
+        return Action::make('changeRole')
+            ->label("Rolni o'zgartirish")
+            ->icon('heroicon-o-arrows-right-left')
+            ->color('gray')
+            ->authorize('update')
+            ->modalHeading("Xodim rolini o'zgartirish")
+            ->modalDescription('Admin xodimlarni boshqaradi, tashriflarni tasdiqlaydi va nizolarga javob beradi. Usta tashrif kiritadi va tasdiqqa yuboradi.')
+            ->modalSubmitActionLabel('Saqlash')
+            ->fillForm(static fn (WorkshopMember $record): array => ['role' => $record->role->value])
+            ->schema([
+                Select::make('role')
+                    ->label('Yangi rol')
+                    ->options(WorkshopRole::options())
+                    ->native(false)
+                    ->required(),
+            ])
+            ->action(static function (WorkshopMember $record, array $data): void {
+                Gate::authorize('update', $record);
+
+                $role = WorkshopRole::from((string) $data['role']);
+
+                DomainGuard::run(static fn (): WorkshopMember => app(ChangeMemberRole::class)->handle(self::user(), $record, $role));
+
+                Notification::make()->success()->title("Rol o'zgartirildi")->body('Yangi rol: '.$role->label())->send();
             });
     }
 

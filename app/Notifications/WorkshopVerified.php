@@ -5,36 +5,46 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\Workshop;
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 
 /**
  * Ustaxona adminiga: ustaxona platforma tomonidan tasdiqlandi.
  */
-final class WorkshopVerified extends Notification
+final class WorkshopVerified extends AppNotification
 {
-    use Queueable;
-
     public function __construct(public readonly Workshop $workshop) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    protected function type(): string
     {
-        return ['database'];
+        return 'workshop_verified';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function title(object $notifiable): string
     {
-        return [
-            'type' => 'workshop_verified',
-            'title' => 'Ustaxona tasdiqlandi',
-            'message' => sprintf('"%s" ustaxonasi platforma tomonidan tasdiqlandi.', $this->workshop->name),
-            'workshop_slug' => $this->workshop->slug,
-        ];
+        return 'Ustaxona tasdiqlandi';
+    }
+
+    protected function body(object $notifiable): string
+    {
+        return sprintf('"%s" ustaxonasi platforma tomonidan tasdiqlandi.', $this->workshop->name);
+    }
+
+    protected function icon(): string
+    {
+        return 'heroicon-o-building-storefront';
+    }
+
+    protected function color(): string
+    {
+        return 'success';
+    }
+
+    protected function url(object $notifiable): string
+    {
+        return NotificationUrls::workshop($this->workshop->slug);
+    }
+
+    protected function meta(object $notifiable): array
+    {
+        return ['workshop_slug' => $this->workshop->slug];
     }
 }
