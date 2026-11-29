@@ -24,7 +24,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -272,8 +271,8 @@ final class FindVehicle extends Page
                         ->label(__('VIN'))
                         ->required()
                         // I/O/Q → 1/0, bo'shliq va tire olib tashlanadi (garaj formasi bilan bir xil qoida).
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(static fn (?string $state, Set $set) => $set('vin', VinValidator::normalize((string) $state)))
+                        // Maydondan chiqqanda BRAUZERDA (serverga so'rovsiz): live(onBlur) so'rovi qaytganda keyingi
+                        // maydonga (Marka) yozilgan matnni o'chirib yuborardi. Saqlashda server baribir normallashtiradi.
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (! VinValidator::isValid((string) $value)) {
                                 $fail(__('VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.'));
@@ -287,7 +286,10 @@ final class FindVehicle extends Page
                                 $fail(__('Bu VIN band — bu mashinaning pasporti platformada allaqachon mavjud. Uni yuqoridagi qidiruv orqali toping.'));
                             }
                         })
-                        ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;'])
+                        ->extraInputAttributes([
+                            'style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;',
+                            'x-on:blur' => "(() => { const v = \$el.value.trim().toUpperCase().replace(/[\\s-]+/g, '').replace(/I/g, '1').replace(/[OQ]/g, '0'); if (v !== \$el.value) { \$el.value = v; \$el.dispatchEvent(new Event('input', { bubbles: true })); } })()",
+                        ])
                         ->dehydrateStateUsing(static fn (?string $state): string => VinValidator::normalize((string) $state))
                         ->columnSpanFull(),
                     TextInput::make('plate')

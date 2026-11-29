@@ -65,6 +65,24 @@ describe('panel maydonlari', function (): void {
         Livewire::test(EditWorkshopProfile::class)->assertSet('data.phone', '+998 71 123 45 67');
     });
 
+    it('ustaxona profili: noto\'g\'ri telefon maydon ostida xato beradi (boshqa xatolar bilan birga)', function (): void {
+        $admin = User::factory()->create();
+        $workshop = Workshop::factory()->create(['phone' => '+998711234567', 'status' => 'verified']);
+        $workshop->members()->create(['user_id' => $admin->id, 'role' => WorkshopRole::Admin, 'active' => true, 'invited_by' => $admin->id]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel(Filament::getPanel('workshop'));
+        Filament::setTenant($workshop);
+
+        Livewire::test(EditWorkshopProfile::class)
+            ->set('data.name', '')
+            ->set('data.phone', 'abc')
+            ->call('save')
+            ->assertHasErrors(['data.name', 'data.phone']);
+
+        expect($workshop->fresh()->phone)->toBe('+998711234567');
+    });
+
     it('xodimlar jadvali: raqam formatlangan va "90 111" bo\'yicha topiladi', function (): void {
         $admin = User::factory()->create(['phone' => '+998901112233']);
         $other = User::factory()->create(['phone' => '+998935556677']);

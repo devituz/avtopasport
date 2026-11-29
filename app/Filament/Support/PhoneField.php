@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Support;
 
 use App\Support\PhoneNormalizer;
+use Closure;
 use Filament\Forms\Components\TextInput;
 
 /**
@@ -39,6 +40,12 @@ final class PhoneField
             ->placeholder('+998 90 123 45 67')
             ->autocomplete('tel')
             ->extraInputAttributes(['inputmode' => 'tel', 'x-on:blur' => self::FORMAT_ON_BLUR])
+            // Maydon ostida aniq xato (boshqa maydonlar xatosi bilan birga ko'rinadi), saqlash bosqichini kutmasdan.
+            ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                if (filled($value) && ! PhoneNormalizer::isValid((string) $value)) {
+                    $fail(__("Telefon raqami noto'g'ri. Namuna: +998 90 123 45 67"));
+                }
+            })
             ->formatStateUsing(static fn (?string $state): ?string => $state !== null && PhoneNormalizer::isValid($state)
                 ? PhoneNormalizer::display($state)
                 : $state);
