@@ -182,14 +182,20 @@ final class AppServiceProvider extends ServiceProvider
             return Limit::perMinutes(10, 5)->by('grant-redeem|'.$key);
         });
 
-        // Xaridor havolasi: IP uchun 60/daqiqa.
+        // Xaridor havolasi: IP uchun 300/daqiqa. Hakaton zali / ofis bitta Wi-Fi (bitta IP) orqasida bo'lishi mumkin —
+        // 60/daq butun zalni bloklardi. Token 32 bayt, taxmin qilib bo'lmaydi; limit faqat ortiqcha yuklamadan himoya.
         RateLimiter::for('share-public', static function (Request $request): Limit {
-            return Limit::perMinute(60)->by('share-public|'.$request->ip());
+            return Limit::perMinute(300)->by('share-public|'.$request->ip());
         });
 
-        // Ro'yxatdan o'tish: IP uchun 10/soat.
-        RateLimiter::for('register', static function (Request $request): Limit {
-            return Limit::perHour(10)->by('register|'.$request->ip());
+        // Ro'yxatdan o'tish: bitta IP'dan soatiga 100 ta (umumiy Wi-Fi'dagi zal) + bitta telefonga soatiga 5 urinish.
+        RateLimiter::for('register', static function (Request $request): array {
+            $phone = preg_replace('/\D+/', '', (string) $request->input('phone', '')) ?? '';
+
+            return [
+                Limit::perHour(100)->by('register|ip|'.$request->ip()),
+                Limit::perHour(5)->by('register|phone|'.$phone),
+            ];
         });
     }
 }

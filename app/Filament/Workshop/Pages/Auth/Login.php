@@ -63,4 +63,18 @@ final class Login extends BaseLogin
             'data.phone' => "Telefon raqami yoki parol noto'g'ri, yoki sizda ustaxona paneliga ruxsat yo'q.",
         ]);
     }
+
+    /**
+     * Filament standarti limitni faqat IP bo'yicha qo'yadi (5/daq). Hakaton zali yoki ofis bitta Wi-Fi (bitta IP)
+     * orqasida bo'lsa, begona odamlar bir-birini bloklaydi. Kalit: telefon + IP — bitta raqamga parol terib
+     * ko'rish (brute force) baribir 5/daq bilan cheklanadi.
+     */
+    protected function getRateLimitKey($method, $component = null): string
+    {
+        $method ??= debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, limit: 2)[1]['function'];
+        $component ??= self::class;
+        $phone = preg_replace('/\D+/', '', (string) data_get($this->data, 'phone', '')) ?? '';
+
+        return 'livewire-rate-limiter:'.sha1($component.'|'.$method.'|'.$phone.'|'.request()->ip());
+    }
 }
