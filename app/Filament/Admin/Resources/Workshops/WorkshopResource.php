@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Workshops\Pages\ListWorkshops;
 use App\Filament\Admin\Resources\Workshops\Pages\ViewWorkshop;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\Workshop;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -119,7 +120,7 @@ final class WorkshopResource extends Resource
                         TextEntry::make('stir')->label(__('STIR'))->fontFamily('mono')->copyable(),
                         TextEntry::make('city')->label(__('Shahar')),
                         TextEntry::make('address')->label(__('Manzil'))->columnSpan(['md' => 2]),
-                        TextEntry::make('phone')->label(__('Telefon'))->copyable()->fontFamily('mono'),
+                        TextEntry::make('phone')->label(__('Telefon'))->formatStateUsing(fn (?string $state): string => PhoneNormalizer::display($state))->copyable()->copyableState(fn (?string $state): string => (string) $state)->fontFamily('mono'),
                         TextEntry::make('slug')->label(__('Panel manzili'))->fontFamily('mono'),
                         TextEntry::make('admins')
                             ->label(__('Adminlar'))
@@ -129,8 +130,8 @@ final class WorkshopResource extends Resource
                                 ->where('role', WorkshopRole::Admin->value)
                                 ->get()
                                 ->map(fn ($m): string => $m->user !== null
-                                    ? "{$m->user->name} ({$m->user->phone})"
-                                    : __(':phone (taklif)', ['phone' => (string) $m->invited_phone]))
+                                    ? $m->user->name.' ('.PhoneNormalizer::display($m->user->phone).')'
+                                    : __(':phone (taklif)', ['phone' => PhoneNormalizer::display($m->invited_phone)]))
                                 ->all())
                             ->listWithLineBreaks()
                             ->placeholder(__('Admin yo‘q')),
@@ -157,7 +158,7 @@ final class WorkshopResource extends Resource
                 TextColumn::make('name')->label(__('Nomi'))->searchable()->sortable()->weight('medium')
                     ->description(fn (Workshop $record): string => (string) $record->city),
                 TextColumn::make('stir')->label(__('STIR'))->searchable()->fontFamily('mono')->toggleable(),
-                TextColumn::make('phone')->label(__('Telefon'))->fontFamily('mono')->toggleable(),
+                TextColumn::make('phone')->label(__('Telefon'))->formatStateUsing(fn (?string $state): string => PhoneNormalizer::display($state))->fontFamily('mono')->toggleable(),
                 TextColumn::make('status')
                     ->label(__('Holat'))
                     ->badge()

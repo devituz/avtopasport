@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Workshop\Pages\Auth;
 
+use App\Filament\Support\PhoneField;
 use App\Support\PasteTolerantPassword;
 use App\Support\PhoneNormalizer;
 use Filament\Auth\Pages\Login as BaseLogin;
-use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -30,16 +30,11 @@ final class Login extends BaseLogin
 
     protected function getEmailFormComponent(): Component
     {
-        return TextInput::make('phone')
+        return PhoneField::make()
             ->label(__('Telefon raqami'))
-            ->tel()
-            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
-            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
-            ->telRegex('/^[\s\S]*$/u')
             ->placeholder('+998 90 123 45 67')
             ->prefixIcon('heroicon-o-phone')
             ->required()
-            ->autocomplete('tel')
             ->autofocus();
     }
 

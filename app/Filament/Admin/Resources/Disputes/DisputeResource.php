@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Disputes\Pages\ViewDispute;
 use App\Filament\Admin\Resources\ServiceVisits\ServiceVisitResource;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\Dispute;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -127,7 +128,7 @@ final class DisputeResource extends Resource
                         TextEntry::make('visit.workshop.name')->label(__('Ustaxona'))->placeholder('—'),
                         TextEntry::make('opener.name')
                             ->label(__('Ochgan (ega)'))
-                            ->helperText(fn (Dispute $record): string => (string) $record->opener?->phone),
+                            ->helperText(fn (Dispute $record): string => PhoneNormalizer::display($record->opener?->phone)),
                         TextEntry::make('created_at')->label(__('Ochilgan'))->dateTime('d.m.Y H:i'),
                         TextEntry::make('resolved_at')->label(__('Hal qilingan'))->dateTime('d.m.Y H:i')->placeholder('—'),
                     ]),

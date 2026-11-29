@@ -8,16 +8,17 @@ use App\Actions\Workshops\ChangeMemberRole;
 use App\Actions\Workshops\InviteMember;
 use App\Actions\Workshops\SetMemberActive;
 use App\Enums\WorkshopRole;
+use App\Filament\Support\PhoneField;
 use App\Filament\Workshop\Resources\Members\Pages\ListMembers;
 use App\Filament\Workshop\Support\DomainGuard;
 use App\Models\User;
 use App\Models\Workshop;
 use App\Models\WorkshopMember;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontFamily;
@@ -117,10 +118,10 @@ final class MemberResource extends Resource
                     ->description(static fn (WorkshopMember $record): string => self::phoneOf($record))
                     ->searchable(query: static function (Builder $query, string $search): void {
                         $query->where(static fn (Builder $q) => $q
-                            ->where('invited_phone', 'like', '%'.$search.'%')
+                            ->where('invited_phone', 'like', '%'.(preg_replace('/\D+/', '', $search) ?: $search).'%')
                             ->orWhereHas('user', static fn (Builder $u) => $u
                                 ->where('name', 'like', '%'.$search.'%')
-                                ->orWhere('phone', 'like', '%'.$search.'%')));
+                                ->orWhere('phone', 'like', '%'.(preg_replace('/\D+/', '', $search) ?: $search).'%')));
                     }),
                 TextColumn::make('role')
                     ->label(__('Rol'))
@@ -165,12 +166,8 @@ final class MemberResource extends Resource
             ->modalDescription(__("Foydalanuvchi ro'yxatdan o'tgan bo'lsa — darhol qo'shiladi, aks holda ro'yxatdan o'tganda avtomatik ulanadi."))
             ->modalSubmitActionLabel(__('Taklif qilish'))
             ->schema([
-                TextInput::make('phone')
+                PhoneField::make()
                     ->label(__('Telefon raqami'))
-                    ->tel()
-            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
-            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
-                    ->telRegex('/^[\s\S]*$/u')
                     ->placeholder('+998 90 123 45 67')
                     ->required(),
                 Select::make('role')
@@ -280,7 +277,7 @@ final class MemberResource extends Resource
     {
         $user = $record->user;
 
-        return (string) ($user !== null ? $user->phone : $record->getAttribute('invited_phone'));
+        return PhoneNormalizer::display($user !== null ? $user->phone : $record->getAttribute('invited_phone'));
     }
 
     private static function isTenantAdmin(): bool

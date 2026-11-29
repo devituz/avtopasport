@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Vehicles\RelationManagers\VisitsRelationManager
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\Vehicle;
 use App\Models\VehiclePlate;
+use App\Support\PhoneNormalizer;
 use App\Support\VehiclePhoto;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -142,7 +143,7 @@ final class VehicleResource extends Resource
                         TextEntry::make('owner')
                             ->label(__('Joriy egasi'))
                             ->state(fn (Vehicle $record): ?string => ($o = $record->currentOwnership) !== null && $o->user !== null
-                                ? "{$o->user->name} ({$o->user->phone})"
+                                ? $o->user->name.' ('.PhoneNormalizer::display($o->user->phone).')'
                                 : null)
                             ->helperText(fn (Vehicle $record): ?string => AdminUi::label($record->currentOwnership?->status))
                             ->placeholder(__('Egasi yo‘q')),

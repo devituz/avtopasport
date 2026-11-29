@@ -61,7 +61,7 @@ final class InitiateTransfer
                 if ($pending->to_phone !== $toPhone) {
                     throw new DomainException(__(
                         'Bu mashina uchun :phone raqamiga yuborilgan faol taklif bor. Boshqa raqamga yuborish uchun avval uni bekor qiling.',
-                        ['phone' => $pending->to_phone],
+                        ['phone' => PhoneNormalizer::display($pending->to_phone)],
                     ));
                 }
 

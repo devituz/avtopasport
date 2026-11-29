@@ -8,6 +8,7 @@ use App\Filament\Admin\Resources\AuditLogs\Pages\ListAuditLogs;
 use App\Filament\Admin\Resources\AuditLogs\Pages\ViewAuditLog;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\AuditLog;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -124,7 +125,7 @@ final class AuditLogResource extends Resource
                         TextEntry::make('created_at')->label(__('Vaqt'))->dateTime('d.m.Y H:i:s'),
                         TextEntry::make('actor.name')
                             ->label(__('Bajaruvchi'))
-                            ->helperText(fn (AuditLog $record): string => (string) $record->actor?->phone)
+                            ->helperText(fn (AuditLog $record): string => PhoneNormalizer::display($record->actor?->phone))
                             ->placeholder(__('Tizim')),
                         TextEntry::make('ip')->label(__('IP'))->fontFamily('mono')->placeholder('—'),
                         TextEntry::make('user_agent')->label(__('Brauzer'))->limit(80)->placeholder('—')

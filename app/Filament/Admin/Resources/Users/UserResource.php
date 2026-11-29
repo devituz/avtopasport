@@ -10,6 +10,7 @@ use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Filament\Admin\Resources\Users\Pages\ViewUser;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\User;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -69,7 +70,7 @@ final class UserResource extends Resource
     {
         /** @var User $record */
         return [
-            __('Telefon') => (string) $record->phone,
+            __('Telefon') => PhoneNormalizer::display($record->phone),
             __('Rol') => (string) AdminUi::label($record->platform_role),
         ];
     }
@@ -88,7 +89,7 @@ final class UserResource extends Resource
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
                         TextEntry::make('name')->label(__('Ism')),
-                        TextEntry::make('phone')->label(__('Telefon'))->copyable()->fontFamily('mono'),
+                        TextEntry::make('phone')->label(__('Telefon'))->formatStateUsing(fn (?string $state): string => PhoneNormalizer::display($state))->copyable()->copyableState(fn (?string $state): string => (string) $state)->fontFamily('mono'),
                         TextEntry::make('platform_role')
                             ->label(__('Platforma roli'))
                             ->badge()
@@ -109,7 +110,10 @@ final class UserResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label(__('Ism'))->searchable()->sortable(),
-                TextColumn::make('phone')->label(__('Telefon'))->searchable()->copyable()->fontFamily('mono'),
+                TextColumn::make('phone')->label(__('Telefon'))->formatStateUsing(fn (?string $state): string => PhoneNormalizer::display($state))
+                    // "90 123", "+998 (90) 123" ham topilsin: qidiruvdagi raqamlar bo'yicha (bazada +998XXXXXXXXX).
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('phone', 'like', '%'.(preg_replace('/\D+/', '', $search) ?: $search).'%'))
+                    ->copyable()->copyableState(fn (?string $state): string => (string) $state)->fontFamily('mono'),
                 TextColumn::make('platform_role')
                     ->label(__('Rol'))
                     ->badge()

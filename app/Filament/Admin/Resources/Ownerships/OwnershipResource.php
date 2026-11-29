@@ -11,6 +11,7 @@ use App\Filament\Admin\Resources\Ownerships\Pages\ViewOwnership;
 use App\Filament\Admin\Resources\Vehicles\VehicleResource;
 use App\Filament\Admin\Support\AdminUi;
 use App\Models\Ownership;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -123,7 +124,7 @@ final class OwnershipResource extends Resource
                                 : null),
                         TextEntry::make('user.name')
                             ->label(__('Da‘vogar'))
-                            ->helperText(fn (Ownership $record): string => (string) $record->user?->phone),
+                            ->helperText(fn (Ownership $record): string => PhoneNormalizer::display($record->user?->phone)),
                         TextEntry::make('started_at')->label(__('Boshlangan'))->dateTime('d.m.Y H:i'),
                         TextEntry::make('ended_at')->label(__('Tugagan'))->dateTime('d.m.Y H:i')->placeholder('—'),
                         TextEntry::make('verification_doc_path')
@@ -153,7 +154,7 @@ final class OwnershipResource extends Resource
                 TextColumn::make('user.name')
                     ->label(__('Da‘vogar'))
                     ->searchable()
-                    ->description(fn (Ownership $record): string => (string) $record->user?->phone),
+                    ->description(fn (Ownership $record): string => PhoneNormalizer::display($record->user?->phone)),
                 TextColumn::make('status')
                     ->label(__('Holat'))
                     ->badge()

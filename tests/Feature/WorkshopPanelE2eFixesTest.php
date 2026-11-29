@@ -359,5 +359,5 @@ it('Xodimlar jadvali: kutilayotgan taklif qatorida taklif qilingan telefon ko\'r
     Livewire::test(ListMembers::class)
         ->loadTable()
         ->assertSee("Taklif yuborilgan (ro'yxatdan o'tmagan)")
-        ->assertSee('+998937654321');
+        ->assertSee('+998 93 765 43 21');
 });

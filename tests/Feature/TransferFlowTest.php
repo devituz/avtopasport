@@ -232,7 +232,7 @@ it('taklifni yangilash: qabul qiluvchi hali ro\'yxatdan o\'tmagan bo\'lsa faqat 
 it('faol taklif bor paytda BOSHQA raqamga yuborib bo\'lmaydi, begona yangilay olmaydi', function (): void {
     initiate($this, '+998977654321');
 
-    expect(fn () => initiate($this, '+998901112233'))->toThrow(DomainException::class, '+998977654321')
+    expect(fn () => initiate($this, '+998901112233'))->toThrow(DomainException::class, '+998 97 765 43 21')
         ->and(fn () => app(InitiateTransfer::class)->handle($this->buyer, $this->vehicle, '+998977654321'))->toThrow(DomainException::class)
         ->and(OwnershipTransfer::query()->count())->toBe(1);
 });

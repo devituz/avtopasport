@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Workshop\Tenancy;
 
+use App\Filament\Support\PhoneField;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -39,12 +40,8 @@ final class WorkshopForm
                             ->mask('999999999')
                             ->regex('/^\d{9}$/')
                             ->validationMessages(['regex' => __("STIR 9 ta raqamdan iborat bo'lishi kerak.")]),
-                        TextInput::make('phone')
+                        PhoneField::make()
                             ->label(__('Telefon'))
-                            ->tel()
-            // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
-            // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
-                            ->telRegex('/^[\s\S]*$/u')
                             ->required()
                             ->placeholder('+998 71 123 45 67'),
                         TextInput::make('city')

@@ -13,6 +13,7 @@ use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Support\PhoneNormalizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,13 +40,13 @@ final class TransferController extends Controller
 
         if ($transfer->wasRecentlyCreated) {
             return back()->with('success', $linked
-                ? __('Topshirish taklifi :phone raqamiga yuborildi. U 72 soat ichida garajida qabul qilishi kerak.', ['phone' => $transfer->to_phone])
-                : __("Taklif yaratildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, shu sahifada \"Taklifni yangilash\" tugmasini bosing — shundan keyin u taklifni qabul qila oladi.", ['phone' => $transfer->to_phone]));
+                ? __('Topshirish taklifi :phone raqamiga yuborildi. U 72 soat ichida garajida qabul qilishi kerak.', ['phone' => PhoneNormalizer::display($transfer->to_phone)])
+                : __("Taklif yaratildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, shu sahifada \"Taklifni yangilash\" tugmasini bosing — shundan keyin u taklifni qabul qila oladi.", ['phone' => PhoneNormalizer::display($transfer->to_phone)]));
         }
 
         return back()->with('success', $linked
-            ? __("Taklif yangilandi: :phone raqami egasi endi uni garajida ko'radi va 72 soat ichida qabul qila oladi.", ['phone' => $transfer->to_phone])
-            : __("Taklif muddati uzaytirildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, taklifni yana bir marta yangilang.", ['phone' => $transfer->to_phone]));
+            ? __("Taklif yangilandi: :phone raqami egasi endi uni garajida ko'radi va 72 soat ichida qabul qila oladi.", ['phone' => PhoneNormalizer::display($transfer->to_phone)])
+            : __("Taklif muddati uzaytirildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, taklifni yana bir marta yangilang.", ['phone' => PhoneNormalizer::display($transfer->to_phone)]));
     }
 
     public function accept(Request $request, OwnershipTransfer $transfer, AcceptTransfer $accept): RedirectResponse
