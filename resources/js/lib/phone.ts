@@ -10,15 +10,18 @@ export function phoneLocalDigits(raw: string): string {
     return splitPhoneDigits(raw).local;
 }
 
-function splitPhoneDigits(raw: string): { local: string; stripped: number } {
+function splitPhoneDigits(raw: string): { all: string; local: string; stripped: number } {
     let digits = raw.replace(/\D/g, '');
     let stripped = 0;
-    // "+998" ikki marta kelgan bo'lsa ham (prefiks + to'liq raqam) hammasini olib tashlaymiz.
-    while (digits.length > PHONE_LOCAL_LENGTH && digits.startsWith('998')) {
+    // Mamlakat kodi faqat TO'LIQ raqam kelganda olib tashlanadi (998 + 9 raqam = 12+), ya'ni paste/autofill.
+    // Avval "> 9" edi: "99 8xx xx xx" (Beeline) raqamining mahalliy qismi o'zi "998…" bilan boshlanadi va to'la
+    // maydonga bitta raqam qo'shilganda uni mamlakat kodi deb kesib tashlardi — raqamni tahrirlab bo'lmasdi.
+    // "+998" ikki marta kelgan bo'lsa ham (prefiks + to'liq raqam) hammasi olib tashlanadi.
+    while (digits.length >= PHONE_LOCAL_LENGTH + 3 && digits.startsWith('998')) {
         digits = digits.slice(3);
         stripped += 3;
     }
-    return { local: digits.slice(0, PHONE_LOCAL_LENGTH), stripped };
+    return { all: digits, local: digits.slice(0, PHONE_LOCAL_LENGTH), stripped };
 }
 
 /** 9 ta mahalliy raqam -> "90 123 45 67" (to'liq bo'lmasa — borini). */
@@ -48,9 +51,24 @@ export function caretAfterDigits(formatted: string, count: number): number {
  * Kursor "o'zidan oldingi raqamlar soni" bo'yicha saqlanadi — formatlashda sakramaydi.
  */
 export function applyPhoneInput(raw: string, caret: number | null = null): { digits: string; formatted: string; caret: number } {
-    const { local, stripped } = splitPhoneDigits(raw);
+    const split = splitPhoneDigits(raw);
+    let all = split.all;
+    let before = caret === null ? Number.POSITIVE_INFINITY : raw.slice(0, caret).replace(/\D/g, '').length - split.stripped;
+    // "998 90 …" ni raqamma-raqam OXIRIGA yozayotgan odam: 10–11-raqamda "998" — mamlakat kodi.
+    // O'rtadan tahrir qilinganda esa bu raqamning o'z qismi (99 8xx…), olib tashlanmaydi.
+    if (all.length > PHONE_LOCAL_LENGTH && all.startsWith('998') && before >= all.length) {
+        all = all.slice(3);
+        before -= 3;
+    }
+    let local = all;
+    // To'la maydonga o'rtadan raqam yozilsa — "ustidan yozish": kursordan keyingi ortiqcha raqam(lar) o'chadi,
+    // oxirgi raqam emas. Foydalanuvchi bitta raqamni tuzatmoqchi, qolganlari surilib ketmasin.
+    if (all.length > PHONE_LOCAL_LENGTH && Number.isFinite(before) && before > 0 && before < all.length) {
+        const excess = all.length - PHONE_LOCAL_LENGTH;
+        local = all.slice(0, before) + all.slice(before + excess);
+    }
+    local = local.slice(0, PHONE_LOCAL_LENGTH);
     const formatted = formatPhoneLocal(local);
-    const before = caret === null ? Number.POSITIVE_INFINITY : raw.slice(0, caret).replace(/\D/g, '').length - stripped;
     const count = Math.max(0, Math.min(local.length, before));
     return { digits: local, formatted, caret: caretAfterDigits(formatted, count) };
 }

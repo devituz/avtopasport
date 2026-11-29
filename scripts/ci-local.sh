@@ -77,6 +77,7 @@ docker run --rm -v "$WORK":/app -w /app -e npm_config_cache=/tmp/npm-cache "$NOD
     echo "--- npm ci";        npm ci --no-audit --no-fund --loglevel=error
     echo "--- npm run build"; npm run build
     echo "--- tsc --noEmit";  npx --no-install tsc --noEmit && echo "tsc: 0 xato"
+    echo "--- telefon maydoni"; node --experimental-strip-types --no-warnings tests/js/phone-input.check.ts
 '
 
 printf '\n\033[1;32mLOKAL CI: HAMMASI O'"'"'TDI\033[0m (%s)\n' "$(git rev-parse --short "$REF")"
