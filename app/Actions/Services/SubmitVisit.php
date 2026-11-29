@@ -28,18 +28,18 @@ final class SubmitVisit
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $locked->status->canTransitionTo(VisitStatus::Submitted)) {
-                throw new DomainException('Faqat qoralama holatidagi tashrifni yuborish mumkin.');
+                throw new DomainException(__('Faqat qoralama holatidagi tashrifni yuborish mumkin.'));
             }
 
             /** @var Workshop $workshop */
             $workshop = $locked->workshop()->firstOrFail();
 
             if (! $workshop->isOperational()) {
-                throw new DomainException("Ustaxona to'xtatilgan yoki bloklangan — tashrifni yuborib bo'lmaydi.");
+                throw new DomainException(__("Ustaxona to'xtatilgan yoki bloklangan — tashrifni yuborib bo'lmaydi."));
             }
 
             if (! $locked->items()->exists()) {
-                throw new DomainException('Kamida bitta bajarilgan ishni kiriting.');
+                throw new DomainException(__('Kamida bitta bajarilgan ishni kiriting.'));
             }
 
             /** @var Vehicle $vehicle */

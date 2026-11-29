@@ -20,7 +20,7 @@ final class PhoneNormalizer
         }
 
         if (preg_match('/^998\d{9}$/', $digits) !== 1) {
-            throw new InvalidArgumentException("Telefon raqami noto'g'ri. Format: +998XXXXXXXXX");
+            throw new InvalidArgumentException(__("Telefon raqami noto'g'ri. Format: +998XXXXXXXXX"));
         }
 
         return '+'.$digits;

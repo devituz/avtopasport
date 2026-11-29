@@ -36,7 +36,7 @@ final class OwnershipDocumentController extends Controller
         $disk = Storage::disk($diskName);
 
         if ($path === '' || ! $disk->exists($path)) {
-            abort(Response::HTTP_NOT_FOUND, 'Hujjat topilmadi.');
+            abort(Response::HTTP_NOT_FOUND, __('Hujjat topilmadi.'));
         }
 
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));

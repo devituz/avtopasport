@@ -1,18 +1,20 @@
 import type { OdometerPoint, Visit } from '../../types';
 
-// Landingdagi namuna (haqiqiy ma'lumot emas).
-export const SAMPLE_VISITS: Visit[] = [
+type Translate = (key: string) => string;
+
+// Landingdagi namuna (haqiqiy ma'lumot emas). Matnlar joriy tilda (ustaxona va usta nomlari tarjima qilinmaydi).
+export const sampleVisits = (t: Translate): Visit[] => [
     {
         public_id: 'demo-3',
         visit_date: '2026-09-14',
         odometer_km: 86_400,
         status: 'confirmed',
-        workshop: { name: 'Turbo Servis', city: 'Toshkent', verified: true },
+        workshop: { name: 'Turbo Servis', city: t('Toshkent'), verified: true },
         mechanic_name: 'Aziz K.',
         confirmed_by_name: 'Bekzod R.',
         items: [
-            { category: 'engine_oil', category_label: 'Motor moyi', action: 'replaced', action_label: 'Almashtirildi', description: '5W-30 sintetik moy va moy filtri', part_name: 'Moy filtri' },
-            { category: 'brakes', category_label: 'Tormoz tizimi', action: 'inspected', action_label: 'Tekshirildi', description: 'Old kolodkalar 60% qolgan', part_name: null },
+            { category: 'engine_oil', category_label: t('Motor moyi'), action: 'replaced', action_label: t('Almashtirildi'), description: t('5W-30 sintetik moy va moy filtri'), part_name: t('Moy filtri') },
+            { category: 'brakes', category_label: t('Tormoz tizimi'), action: 'inspected', action_label: t('Tekshirildi'), description: t('Old kolodkalar 60% qolgan'), part_name: null },
         ],
         evidence: [],
         trust: { score: 85, level: 'high', flags: ['no_evidence'] },
@@ -26,10 +28,10 @@ export const SAMPLE_VISITS: Visit[] = [
         visit_date: '2026-03-02',
         odometer_km: 71_900,
         status: 'confirmed',
-        workshop: { name: 'Avto Usta Pro', city: 'Samarqand', verified: false },
+        workshop: { name: 'Avto Usta Pro', city: t('Samarqand'), verified: false },
         mechanic_name: 'Sardor M.',
         confirmed_by_name: 'Sardor M.',
-        items: [{ category: 'suspension', category_label: 'Osma (hodovoy)', action: 'replaced', action_label: 'Almashtirildi', description: 'Old amortizatorlar', part_name: 'Amortizator' }],
+        items: [{ category: 'suspension', category_label: t('Osma (hodovoy)'), action: 'replaced', action_label: t('Almashtirildi'), description: t('Old amortizatorlar'), part_name: t('Amortizator') }],
         evidence: [],
         trust: { score: 45, level: 'medium', flags: ['workshop_unverified', 'self_confirmed', 'no_evidence'] },
         owner_ack: true,
@@ -42,10 +44,10 @@ export const SAMPLE_VISITS: Visit[] = [
         visit_date: '2025-11-20',
         odometer_km: 58_300,
         status: 'confirmed',
-        workshop: { name: 'Turbo Servis', city: 'Toshkent', verified: true },
+        workshop: { name: 'Turbo Servis', city: t('Toshkent'), verified: true },
         mechanic_name: 'Aziz K.',
         confirmed_by_name: 'Bekzod R.',
-        items: [{ category: 'diagnostics', category_label: 'Diagnostika', action: 'inspected', action_label: 'Tekshirildi', description: 'Kompyuter diagnostikasi', part_name: null }],
+        items: [{ category: 'diagnostics', category_label: t('Diagnostika'), action: 'inspected', action_label: t('Tekshirildi'), description: t('Kompyuter diagnostikasi'), part_name: null }],
         evidence: [],
         trust: { score: 39, level: 'low', flags: ['odometer_anomaly', 'no_evidence'] },
         owner_ack: false,
@@ -55,6 +57,9 @@ export const SAMPLE_VISITS: Visit[] = [
         entered_at: '2025-11-20T15:00:00+05:00',
     },
 ];
+
+/** Namunadagi ustaxonalar soni (tilga bog'liq emas). */
+export const SAMPLE_WORKSHOPS = 2;
 
 export const SAMPLE_CHART: OdometerPoint[] = [
     { date: '2024-06-10', km: 32_100, anomaly: false },

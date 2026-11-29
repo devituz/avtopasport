@@ -82,7 +82,7 @@ final class VehicleController extends Controller
                 ->withInput()
                 ->with('vin_conflict', $conflict)
                 ->with('error', $existing->isUnclaimed()
-                    ? "Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?"
+                    ? __("Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?")
                     : SupportContact::vinTakenMessage());
         }
 
@@ -90,14 +90,14 @@ final class VehicleController extends Controller
         $plate = (string) ($data['plate'] ?? '');
 
         if ($plate !== '' && PlateNormalizer::isTakenByAnother($plate)) {
-            throw ValidationException::withMessages(['plate' => PlateNormalizer::TAKEN_MESSAGE]);
+            throw ValidationException::withMessages(['plate' => PlateNormalizer::takenMessage()]);
         }
 
         $vehicle = $register->handle($user, $data);
 
-        $message = "Mashina garajingizga qo'shildi.";
+        $message = __("Mashina garajingizga qo'shildi.");
         if (VinValidator::checkDigitWarning($vehicle->vin)) {
-            $message .= ' Diqqat: VIN nazorat belgisi mos kelmadi — texpasportdagi VIN bilan solishtirib chiqing.';
+            $message .= ' '.__('Diqqat: VIN nazorat belgisi mos kelmadi — texpasportdagi VIN bilan solishtirib chiqing.');
         }
 
         return redirect()->route('vehicles.show', $vehicle)->with('success', $message);
@@ -112,7 +112,7 @@ final class VehicleController extends Controller
         $claim->handle($user, $vehicle);
 
         return redirect()->route('vehicles.show', $vehicle)
-            ->with('success', "Mashina sizga biriktirildi. Egalik moderator tomonidan tekshiriladi, tarix esa hozirdan ko'rinadi.");
+            ->with('success', __("Mashina sizga biriktirildi. Egalik moderator tomonidan tekshiriladi, tarix esa hozirdan ko'rinadi."));
     }
 
     public function show(Request $request, Vehicle $vehicle): Response
@@ -230,7 +230,7 @@ final class VehicleController extends Controller
             throw ValidationException::withMessages(['plate' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Davlat raqami yangilandi. Eski raqam tarixda saqlanadi.');
+        return back()->with('success', __('Davlat raqami yangilandi. Eski raqam tarixda saqlanadi.'));
     }
 
     /**
@@ -243,10 +243,10 @@ final class VehicleController extends Controller
         $request->validate([
             'document' => ['required', 'file', 'max:10240'],
         ], [
-            'document.required' => 'Texpasport suratini tanlang.',
-            'document.file' => 'Fayl yuklanmadi, qaytadan urinib ko\'ring.',
-            'document.uploaded' => 'Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.',
-            'document.max' => 'Fayl hajmi 10 MB dan oshmasin.',
+            'document.required' => __('Texpasport suratini tanlang.'),
+            'document.file' => __('Fayl yuklanmadi, qaytadan urinib ko\'ring.'),
+            'document.uploaded' => __('Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.'),
+            'document.max' => __('Fayl hajmi 10 MB dan oshmasin.'),
         ]);
 
         /** @var User $user */
@@ -258,15 +258,15 @@ final class VehicleController extends Controller
         $ownership = $vehicle->currentOwnership()->where('user_id', $user->getKey())->first();
 
         if ($ownership === null) {
-            throw new DomainException('Faqat mashinaning joriy egasi hujjat yuklay oladi.');
+            throw new DomainException(__('Faqat mashinaning joriy egasi hujjat yuklay oladi.'));
         }
 
         $replaced = filled($ownership->verification_doc_path);
         $upload->handle($user, $ownership, $file);
 
         return back()->with('success', $replaced
-            ? 'Texpasport surati yangilandi. Moderator tekshirgach egalik tasdiqlanadi.'
-            : 'Texpasport surati yuklandi. Moderator tekshirgach egalik tasdiqlanadi.');
+            ? __('Texpasport surati yangilandi. Moderator tekshirgach egalik tasdiqlanadi.')
+            : __('Texpasport surati yuklandi. Moderator tekshirgach egalik tasdiqlanadi.'));
     }
 
     /**
@@ -279,10 +279,10 @@ final class VehicleController extends Controller
         $request->validate([
             'photo' => ['required', 'file', 'max:10240'],
         ], [
-            'photo.required' => 'Rasmni tanlang.',
-            'photo.file' => 'Fayl yuklanmadi, qaytadan urinib ko\'ring.',
-            'photo.uploaded' => 'Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.',
-            'photo.max' => 'Fayl hajmi 10 MB dan oshmasin.',
+            'photo.required' => __('Rasmni tanlang.'),
+            'photo.file' => __('Fayl yuklanmadi, qaytadan urinib ko\'ring.'),
+            'photo.uploaded' => __('Fayl yuklanmadi. Hajmi 10 MB dan oshmasin.'),
+            'photo.max' => __('Fayl hajmi 10 MB dan oshmasin.'),
         ]);
 
         /** @var User $user */
@@ -297,7 +297,7 @@ final class VehicleController extends Controller
             throw ValidationException::withMessages(['photo' => $e->getMessage()]);
         }
 
-        return back()->with('success', $replaced ? 'Mashina rasmi almashtirildi.' : 'Mashina rasmi qo‘shildi.');
+        return back()->with('success', $replaced ? __('Mashina rasmi almashtirildi.') : __('Mashina rasmi qo‘shildi.'));
     }
 
     public function removePhoto(Request $request, Vehicle $vehicle, RemoveVehiclePhoto $remove): RedirectResponse
@@ -313,7 +313,7 @@ final class VehicleController extends Controller
             throw ValidationException::withMessages(['photo' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Mashina rasmi o‘chirildi.');
+        return back()->with('success', __('Mashina rasmi o‘chirildi.'));
     }
 
     private static function date(mixed $value): ?string

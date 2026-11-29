@@ -22,14 +22,14 @@ final class DisputeResolved extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'E‘tiroz ko‘rib chiqildi';
+        return __('E‘tiroz ko‘rib chiqildi');
     }
 
     protected function body(object $notifiable): string
     {
         $note = trim((string) $this->dispute->resolution_note);
 
-        return sprintf('Moderator qarori: %s.', $this->dispute->status->label()).($note !== '' ? ' '.$note : '');
+        return __('Moderator qarori: :status.', ['status' => $this->dispute->status->label()]).($note !== '' ? ' '.$note : '');
     }
 
     protected function icon(): string

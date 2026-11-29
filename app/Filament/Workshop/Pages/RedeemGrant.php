@@ -25,7 +25,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use UnitEnum;
 
 /**
  * Egasi bergan 6 xonali kod bilan 24 soatlik tarixni ko'rish ruxsatini olish (FR-6.2).
@@ -36,13 +35,22 @@ final class RedeemGrant extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ish';
+    public static function getNavigationGroup(): string
+    {
+        return __('Ish');
+    }
 
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $navigationLabel = 'Ruxsat kodi';
+    public static function getNavigationLabel(): string
+    {
+        return __('Ruxsat kodi');
+    }
 
-    protected static ?string $title = 'Ruxsat kodini kiritish';
+    public function getTitle(): string
+    {
+        return __('Ruxsat kodini kiritish');
+    }
 
     protected static ?string $slug = 'redeem-grant';
 
@@ -64,7 +72,7 @@ final class RedeemGrant extends Page
 
     public function getSubheading(): string
     {
-        return 'Egasi AvtoPasport ilovasida "Ustaga ruxsat berish" tugmasini bosadi va 6 xonali kodni aytadi. Kod 10 daqiqa amal qiladi, ruxsat esa 24 soat.';
+        return __('Egasi AvtoPasport ilovasida "Ustaga ruxsat berish" tugmasini bosadi va 6 xonali kodni aytadi. Kod 10 daqiqa amal qiladi, ruxsat esa 24 soat.');
     }
 
     public function form(Schema $schema): Schema
@@ -75,13 +83,13 @@ final class RedeemGrant extends Page
                 Section::make()
                     ->schema([
                         TextInput::make('vehicle')
-                            ->label('VIN yoki davlat raqami')
+                            ->label(__('VIN yoki davlat raqami'))
                             ->required()
                             ->maxLength(32)
                             ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;'])
                             ->placeholder('XWBJA69V9KA123456'),
                         OneTimeCodeInput::make('code')
-                            ->label('6 xonali kod')
+                            ->label(__('6 xonali kod'))
                             ->length(6)
                             ->required(),
                     ]),
@@ -97,7 +105,7 @@ final class RedeemGrant extends Page
                 ->footer([
                     Actions::make([
                         Action::make('redeem')
-                            ->label('Ruxsat olish')
+                            ->label(__('Ruxsat olish'))
                             ->icon('heroicon-o-lock-open')
                             ->submit('redeem'),
                     ])->fullWidth(),
@@ -122,8 +130,8 @@ final class RedeemGrant extends Page
 
             Notification::make()
                 ->danger()
-                ->title("Urinishlar ko'p")
-                ->body("{$minutes} daqiqadan keyin qayta urinib ko'ring.")
+                ->title(__("Urinishlar ko'p"))
+                ->body(__(":minutes daqiqadan keyin qayta urinib ko'ring.", ['minutes' => $minutes]))
                 ->send();
 
             return;
@@ -135,7 +143,7 @@ final class RedeemGrant extends Page
             $vehicle = app(FindVehicleAction::class)->handle((string) $data['vehicle']);
 
             if ($vehicle === null) {
-                throw new DomainException('Bu VIN yoki raqam bilan mashina topilmadi.');
+                throw new DomainException(__('Bu VIN yoki raqam bilan mashina topilmadi.'));
             }
 
             return app(RedeemGrantCode::class)->handle($user, $workshop, $vehicle, (string) $data['code']);
@@ -153,8 +161,11 @@ final class RedeemGrant extends Page
 
         Notification::make()
             ->success()
-            ->title('Ruxsat berildi')
-            ->body(sprintf('%s %s tarixini %s gacha ko\'rishingiz mumkin.', $vehicle->brand, $vehicle->model, $grant->expires_at?->format('d.m.Y H:i') ?? '24 soat'))
+            ->title(__('Ruxsat berildi'))
+            ->body(__(':vehicle tarixini :until gacha ko\'rishingiz mumkin.', [
+                'vehicle' => $vehicle->brand.' '.$vehicle->model,
+                'until' => $grant->expires_at?->format('d.m.Y H:i') ?? __('24 soat'),
+            ]))
             ->send();
 
         $this->redirect(FindVehicle::getUrl(['q' => $vehicle->vin]), navigate: true);

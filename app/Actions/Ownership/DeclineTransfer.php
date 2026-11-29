@@ -23,11 +23,11 @@ final class DeclineTransfer
             $transfer = OwnershipTransfer::query()->whereKey($t->getKey())->lockForUpdate()->firstOrFail();
 
             if ($transfer->status !== TransferStatus::Initiated) {
-                throw new DomainException('Bu taklif allaqachon yopilgan.');
+                throw new DomainException(__('Bu taklif allaqachon yopilgan.'));
             }
 
             if ($transfer->to_phone !== $u->phone) {
-                throw new DomainException('Bu taklif sizga yuborilmagan.');
+                throw new DomainException(__('Bu taklif sizga yuborilmagan.'));
             }
 
             $transfer->update([

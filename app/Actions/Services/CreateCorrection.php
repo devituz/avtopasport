@@ -30,18 +30,18 @@ final class CreateCorrection
             $locked = ServiceVisit::query()->whereKey($original->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $locked->isImmutable()) {
-                throw new DomainException("Tuzatish faqat tasdiqlangan yoki e'tirozli yozuv uchun yaratiladi. Qoralamani to'g'ridan-to'g'ri tahrirlang.");
+                throw new DomainException(__("Tuzatish faqat tasdiqlangan yoki e'tirozli yozuv uchun yaratiladi. Qoralamani to'g'ridan-to'g'ri tahrirlang."));
             }
 
             if ($locked->correction()->exists()) {
-                throw new DomainException('Bu yozuv uchun tuzatish allaqachon yaratilgan.');
+                throw new DomainException(__('Bu yozuv uchun tuzatish allaqachon yaratilgan.'));
             }
 
             /** @var Workshop $workshop */
             $workshop = $locked->workshop()->firstOrFail();
 
             if ($admin->roleIn($workshop) !== WorkshopRole::Admin) {
-                throw new DomainException('Tuzatishni faqat ustaxona admini yarata oladi.');
+                throw new DomainException(__('Tuzatishni faqat ustaxona admini yarata oladi.'));
             }
 
             /** @var Vehicle $vehicle */

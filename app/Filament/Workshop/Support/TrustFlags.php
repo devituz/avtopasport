@@ -9,24 +9,23 @@ namespace App\Filament\Workshop\Support;
  */
 final class TrustFlags
 {
-    private const LABELS = [
-        'workshop_unverified' => 'Ustaxona tasdiqlanmagan',
-        'workshop_blocked' => 'Ustaxona bloklangan',
-        'self_confirmed' => "Yaratuvchining o'zi tasdiqlagan",
-        'not_confirmed' => 'Hali tasdiqlanmagan',
-        'no_owner_ack' => 'Egasi tasdiqlamagan',
-        'no_evidence' => "Dalil (surat/chek) yo'q",
-        'entered_late' => 'Kech kiritilgan (30 kundan keyin)',
-        'odometer_anomaly' => 'Probeg anomaliyasi',
-        'open_dispute' => 'Ochiq nizo bor',
-        'dispute_rejected' => "Nizo rad etilgan (yozuv to'g'ri)",
-        'dispute_upheld' => 'Nizo qanoatlantirilgan',
-        'corrected' => 'Tuzatish kiritilgan',
-    ];
-
     public static function label(string $flag): string
     {
-        return self::LABELS[$flag] ?? $flag;
+        return match ($flag) {
+            'workshop_unverified' => __('Ustaxona tasdiqlanmagan'),
+            'workshop_blocked' => __('Ustaxona bloklangan'),
+            'self_confirmed' => __("Yaratuvchining o'zi tasdiqlagan"),
+            'not_confirmed' => __('Hali tasdiqlanmagan'),
+            'no_owner_ack' => __('Egasi tasdiqlamagan'),
+            'no_evidence' => __("Dalil (surat/chek) yo'q"),
+            'entered_late' => __('Kech kiritilgan (30 kundan keyin)'),
+            'odometer_anomaly' => __('Probeg anomaliyasi'),
+            'open_dispute' => __('Ochiq nizo bor'),
+            'dispute_rejected' => __("Nizo rad etilgan (yozuv to'g'ri)"),
+            'dispute_upheld' => __('Nizo qanoatlantirilgan'),
+            'corrected' => __('Tuzatish kiritilgan'),
+            default => $flag,
+        };
     }
 
     /**

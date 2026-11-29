@@ -14,10 +14,10 @@ enum WorkshopStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Tasdiq kutilmoqda',
-            self::Verified => 'Tasdiqlangan',
-            self::Suspended => 'To‘xtatilgan',
-            self::Blocked => 'Bloklangan',
+            self::Pending => __('Tasdiq kutilmoqda'),
+            self::Verified => __('Tasdiqlangan'),
+            self::Suspended => __('To‘xtatilgan'),
+            self::Blocked => __('Bloklangan'),
         };
     }
 

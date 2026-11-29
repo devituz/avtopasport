@@ -32,7 +32,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
-use UnitEnum;
 
 /**
  * Usta telefonda: VIN / davlat raqami / QR (html5-qrcode) bo'yicha mashinani topish.
@@ -47,13 +46,22 @@ final class FindVehicle extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-qr-code';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ish';
+    public static function getNavigationGroup(): string
+    {
+        return __('Ish');
+    }
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Mashinani topish';
+    public static function getNavigationLabel(): string
+    {
+        return __('Mashinani topish');
+    }
 
-    protected static ?string $title = 'Mashinani topish';
+    public function getTitle(): string
+    {
+        return __('Mashinani topish');
+    }
 
     protected static ?string $slug = 'find-vehicle';
 
@@ -61,6 +69,7 @@ final class FindVehicle extends Page
 
     private const SEARCHES_PER_MINUTE = 30;
 
+    /** O'zbekcha matn (testlar uchun); foydalanuvchiga `__()` orqali tarjimada ko'rsatiladi. */
     public const VIN_TAKEN_MESSAGE = 'Bu VIN band — bu mashinaning pasporti platformada allaqachon mavjud. Uni yuqoridagi qidiruv orqali toping.';
 
     /** QR stikerdagi havola: /v/{public_id} (ULID). */
@@ -100,7 +109,7 @@ final class FindVehicle extends Page
         $key = 'workshop-find:'.$user->getKey();
 
         if (RateLimiter::tooManyAttempts($key, self::SEARCHES_PER_MINUTE)) {
-            Notification::make()->danger()->title("Qidiruv juda ko'p")->body("Bir daqiqadan keyin qayta urinib ko'ring.")->send();
+            Notification::make()->danger()->title(__("Qidiruv juda ko'p"))->body(__("Bir daqiqadan keyin qayta urinib ko'ring."))->send();
 
             return;
         }
@@ -247,27 +256,27 @@ final class FindVehicle extends Page
     public function createVehicleAction(): Action
     {
         return Action::make('createVehicle')
-            ->label('Yangi pasport yaratish')
+            ->label(__('Yangi pasport yaratish'))
             ->icon('heroicon-o-document-plus')
             ->size('lg')
             ->visible(fn (): bool => $this->searched
                 && $this->vehicle === null
                 && ($this->workshop()?->isOperational() ?? false))
-            ->modalHeading('Yangi avtomobil pasporti')
-            ->modalDescription("Pasport egasiz (unclaimed) holatda yaratiladi. Egasi keyinchalik o'ziga biriktiradi.")
-            ->modalSubmitActionLabel('Yaratish')
+            ->modalHeading(__('Yangi avtomobil pasporti'))
+            ->modalDescription(__("Pasport egasiz (unclaimed) holatda yaratiladi. Egasi keyinchalik o'ziga biriktiradi."))
+            ->modalSubmitActionLabel(__('Yaratish'))
             ->fillForm(fn (): array => $this->prefill())
             ->schema([
                 Grid::make(['default' => 1, 'sm' => 2])->schema([
                     TextInput::make('vin')
-                        ->label('VIN')
+                        ->label(__('VIN'))
                         ->required()
                         // I/O/Q → 1/0, bo'shliq va tire olib tashlanadi (garaj formasi bilan bir xil qoida).
                         ->live(onBlur: true)
                         ->afterStateUpdated(static fn (?string $state, Set $set) => $set('vin', VinValidator::normalize((string) $state)))
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (! VinValidator::isValid((string) $value)) {
-                                $fail('VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.');
+                                $fail(__('VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.'));
                             }
                         })
                         // Band VIN — umumiy "Amal bajarilmadi" emas, maydon ostida aniq xabar (FR-2.2, ARCHITECTURE §14.4).
@@ -275,47 +284,47 @@ final class FindVehicle extends Page
                             $vin = VinValidator::normalize((string) $value);
 
                             if (VinValidator::isValid($vin) && Vehicle::query()->where('vin', $vin)->exists()) {
-                                $fail(self::VIN_TAKEN_MESSAGE);
+                                $fail(__('Bu VIN band — bu mashinaning pasporti platformada allaqachon mavjud. Uni yuqoridagi qidiruv orqali toping.'));
                             }
                         })
                         ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace; letter-spacing: .08em;'])
                         ->dehydrateStateUsing(static fn (?string $state): string => VinValidator::normalize((string) $state))
                         ->columnSpanFull(),
                     TextInput::make('plate')
-                        ->label('Davlat raqami (ixtiyoriy)')
+                        ->label(__('Davlat raqami (ixtiyoriy)'))
                         ->maxLength(32)
                         ->placeholder('01 A 123 BC')
                         // Inertia formalari bilan bir xil qoida (kirill harf jim tashlanmaydi — xato beriladi).
                         ->rule(new LicensePlate)
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (filled($value) && PlateNormalizer::isTakenByAnother(PlateNormalizer::normalize((string) $value))) {
-                                $fail(PlateNormalizer::TAKEN_MESSAGE);
+                                $fail(PlateNormalizer::takenMessage());
                             }
                         })
                         ->dehydrateStateUsing(static fn (?string $state): ?string => filled($state) ? PlateNormalizer::normalize((string) $state) : null)
                         ->extraInputAttributes(['style' => 'text-transform: uppercase; font-family: ui-monospace, monospace;']),
                     TextInput::make('brand')
-                        ->label('Marka')
+                        ->label(__('Marka'))
                         ->required()
                         ->maxLength(60)
                         ->datalist(['Chevrolet', 'Ravon', 'Daewoo', 'Kia', 'Hyundai', 'BYD', 'Toyota', 'Lada', 'Chery', 'Haval']),
                     TextInput::make('model')
-                        ->label('Model')
+                        ->label(__('Model'))
                         ->required()
                         ->maxLength(60),
                     TextInput::make('year')
-                        ->label('Yil')
+                        ->label(__('Yil'))
                         ->numeric()
                         ->integer()
                         ->minValue(1980)
                         ->maxValue((int) now()->year + 1)
                         ->required(),
                     TextInput::make('color')
-                        ->label('Rang')
+                        ->label(__('Rang'))
                         ->required()
                         ->maxLength(40),
                     TextInput::make('engine')
-                        ->label('Dvigatel (ixtiyoriy)')
+                        ->label(__('Dvigatel (ixtiyoriy)'))
                         ->maxLength(60),
                 ]),
             ])
@@ -341,12 +350,12 @@ final class FindVehicle extends Page
                 if (VinValidator::checkDigitWarning($vehicle->vin)) {
                     Notification::make()
                         ->warning()
-                        ->title('Pasport yaratildi — VIN ni tekshiring')
-                        ->body("Diqqat: VIN nazorat belgisi (9-belgi) mos kelmadi. Texpasportdagi VIN bilan solishtirib chiqing; xato bo'lsa moderatorga murojaat qiling.")
+                        ->title(__('Pasport yaratildi — VIN ni tekshiring'))
+                        ->body(__("Diqqat: VIN nazorat belgisi (9-belgi) mos kelmadi. Texpasportdagi VIN bilan solishtirib chiqing; xato bo'lsa moderatorga murojaat qiling."))
                         ->persistent()
                         ->send();
                 } else {
-                    Notification::make()->success()->title('Pasport yaratildi')->body('Endi tashrif ochishingiz mumkin.')->send();
+                    Notification::make()->success()->title(__('Pasport yaratildi'))->body(__('Endi tashrif ochishingiz mumkin.'))->send();
                 }
 
                 $this->q = $vehicle->vin;

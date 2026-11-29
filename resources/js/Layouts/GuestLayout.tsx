@@ -6,6 +6,7 @@ import { useIsDark } from '@/lib/theme';
 import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
 import { ThemeToggle } from '@/Components/ThemeToggle';
+import { LocaleSwitcher } from '@/Components/LocaleSwitcher';
 
 export default function GuestLayout({
     title,
@@ -34,7 +35,10 @@ export default function GuestLayout({
             />
             <header className="mx-auto flex w-full max-w-md items-center justify-between py-2">
                 <Brand />
-                <ThemeToggle />
+                <div className="flex items-center gap-1">
+                    <LocaleSwitcher />
+                    <ThemeToggle />
+                </div>
             </header>
 
             <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">

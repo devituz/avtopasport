@@ -1,19 +1,21 @@
 import { Car, Search, Store } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useT } from '@/lib/i18n';
 
 /** Hero ostidagi tezkor yo'nalish: har rol "Qanday ishlaydi"dagi o'z qadamiga o'tadi. */
 export function AudienceNav() {
+    const { t } = useT();
     return (
-        <nav aria-label="Kimlar uchun" className="flex flex-wrap items-center gap-2 pt-6 sm:pt-8">
-            <span className="w-full text-sm text-slate-500 sm:mr-1 sm:w-auto dark:text-slate-400">Siz kimsiz?</span>
+        <nav aria-label={t('Kimlar uchun')} className="flex flex-wrap items-center gap-2 pt-6 sm:pt-8">
+            <span className="w-full text-sm text-slate-500 sm:mr-1 sm:w-auto dark:text-slate-400">{t('Siz kimsiz?')}</span>
             <Chip href="#ega" icon={<Car />}>
-                Mashina egasi
+                {t('Mashina egasi')}
             </Chip>
             <Chip href="#ustaxona" icon={<Store />}>
-                Ustaxona
+                {t('Ustaxona')}
             </Chip>
             <Chip href="#xaridor" icon={<Search />}>
-                Xaridor
+                {t('Xaridor')}
             </Chip>
         </nav>
     );

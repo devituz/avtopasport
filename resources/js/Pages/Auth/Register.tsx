@@ -5,8 +5,10 @@ import { Button, Input, PhoneInput } from '@/Components/ui';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { route } from '@/lib/route';
 import { PasswordInput } from '@/lib/PasswordInput';
+import { useT } from '@/lib/i18n';
 
 export default function Register() {
+    const { t } = useT();
     const form = useForm({ name: '', phone: '', password: '', password_confirmation: '' });
 
     const submit = (e: FormEvent) => {
@@ -19,52 +21,60 @@ export default function Register() {
 
     return (
         <GuestLayout
-            title="Ro‘yxatdan o‘tish"
-            heading="Hisob yaratish"
-            subheading="Mashinangiz tarixini bir joyda saqlang, ustaga vaqtinchalik ruxsat bering va xaridorga ishonchli hisobot ulashing."
+            title={t('Ro‘yxatdan o‘tish')}
+            heading={t('Hisob yaratish')}
+            subheading={t('Mashinangiz tarixini bir joyda saqlang, ustaga vaqtinchalik ruxsat bering va xaridorga ishonchli hisobot ulashing.')}
             footer={
                 <>
-                    Hisobingiz bormi?{' '}
+                    {t('Hisobingiz bormi?')}{' '}
                     <Link href={route('login')} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-                        Kirish
+                        {t('Kirish')}
                     </Link>
                 </>
             }
         >
             <form onSubmit={submit} className="space-y-4" noValidate>
                 <Input
-                    label="Ism va familiya"
+                    label={t('Ism va familiya')}
+                    name="name"
+                    enterKeyHint="next"
                     autoComplete="name"
                     autoFocus
                     value={form.data.name}
                     onChange={(e) => form.setData('name', e.target.value)}
                     error={form.errors.name}
-                    placeholder="Aziz Karimov"
+                    placeholder={t('Aziz Karimov')}
                 />
                 <PhoneInput
-                    label="Telefon raqami"
+                    label={t('Telefon raqami')}
+                    name="phone"
+                    enterKeyHint="next"
                     value={form.data.phone}
                     onChange={(phone) => form.setData('phone', phone)}
                     error={form.errors.phone}
-                    hint="Ustaxona sizni shu raqam orqali taklif qilgan bo‘lsa, avtomatik ulanasiz."
+                    hint={t('Ustaxona sizni shu raqam orqali taklif qilgan bo‘lsa, avtomatik ulanasiz.')}
                 />
                 <PasswordInput
-                    label="Parol"
+                    label={t('Parol')}
+                    name="password"
+                    enterKeyHint="next"
                     autoComplete="new-password"
                     value={form.data.password}
                     onChange={(e) => form.setData('password', e.target.value)}
-                    error={form.errors.password ?? (tooShort ? 'Kamida 8 ta belgi.' : undefined)}
-                    hint="Kamida 8 ta belgi."
+                    error={form.errors.password ?? (tooShort ? t('Kamida 8 ta belgi.') : undefined)}
+                    hint={t('Kamida 8 ta belgi.')}
                 />
                 <PasswordInput
-                    label="Parolni takrorlang"
+                    label={t('Parolni takrorlang')}
+                    name="password_confirmation"
+                    enterKeyHint="go"
                     autoComplete="new-password"
                     value={form.data.password_confirmation}
                     onChange={(e) => form.setData('password_confirmation', e.target.value)}
-                    error={mismatch ? 'Parollar bir xil emas.' : undefined}
+                    error={mismatch ? t('Parollar bir xil emas.') : undefined}
                 />
                 <Button type="submit" size="lg" className="w-full" disabled={form.processing} icon={<UserPlus className="size-4" />}>
-                    {form.processing ? 'Yaratilmoqda…' : 'Ro‘yxatdan o‘tish'}
+                    {form.processing ? t('Yaratilmoqda…') : t('Ro‘yxatdan o‘tish')}
                 </Button>
             </form>
         </GuestLayout>

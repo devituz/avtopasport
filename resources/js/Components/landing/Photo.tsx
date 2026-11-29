@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n';
 import { cn } from '../cn';
 import type { LandingPhoto } from './photos';
 
@@ -23,6 +24,7 @@ export function Photo({
     imgClassName?: string;
     alt?: string;
 }) {
+    const { t } = useT();
     return (
         <picture className={cn('block', className)}>
             <source type="image/avif" srcSet={srcSet(photo.name, 'avif')} sizes={sizes} />
@@ -33,7 +35,7 @@ export function Photo({
                 sizes={sizes}
                 width={photo.width}
                 height={photo.height}
-                alt={alt ?? photo.alt}
+                alt={alt ?? t(photo.alt)}
                 loading={priority ? 'eager' : 'lazy'}
                 decoding={priority ? 'auto' : 'async'}
                 fetchPriority={priority ? 'high' : 'auto'}

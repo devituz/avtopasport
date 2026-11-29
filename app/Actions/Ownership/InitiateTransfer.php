@@ -32,7 +32,7 @@ final class InitiateTransfer
         }
 
         if ($toPhone === $owner->phone) {
-            throw new DomainException("Egalikni o'zingizga topshirib bo'lmaydi.");
+            throw new DomainException(__("Egalikni o'zingizga topshirib bo'lmaydi."));
         }
 
         return DB::transaction(static function () use ($owner, $v, $toPhone): OwnershipTransfer {
@@ -42,7 +42,7 @@ final class InitiateTransfer
             $current = $v->currentOwnership()->first();
 
             if ($current === null || (int) $current->user_id !== (int) $owner->getKey()) {
-                throw new DomainException('Faqat mashinaning joriy egasi egalikni topshira oladi.');
+                throw new DomainException(__('Faqat mashinaning joriy egasi egalikni topshira oladi.'));
             }
 
             /** @var OwnershipTransfer|null $pending */
@@ -59,9 +59,9 @@ final class InitiateTransfer
 
             if ($pending !== null) {
                 if ($pending->to_phone !== $toPhone) {
-                    throw new DomainException(sprintf(
-                        'Bu mashina uchun %s raqamiga yuborilgan faol taklif bor. Boshqa raqamga yuborish uchun avval uni bekor qiling.',
-                        $pending->to_phone,
+                    throw new DomainException(__(
+                        'Bu mashina uchun :phone raqamiga yuborilgan faol taklif bor. Boshqa raqamga yuborish uchun avval uni bekor qiling.',
+                        ['phone' => $pending->to_phone],
                     ));
                 }
 

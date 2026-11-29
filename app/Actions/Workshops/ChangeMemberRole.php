@@ -34,11 +34,11 @@ final class ChangeMemberRole
             $workshop = Workshop::query()->findOrFail($locked->workshop_id);
 
             if ($admin->roleIn($workshop) !== WorkshopRole::Admin) {
-                throw new DomainException("Rolni faqat ustaxona admini o'zgartira oladi.");
+                throw new DomainException(__("Rolni faqat ustaxona admini o'zgartira oladi."));
             }
 
             if ($locked->user_id !== null && (int) $locked->user_id === (int) $admin->getKey()) {
-                throw new DomainException("O'z rolingizni o'zgartira olmaysiz.");
+                throw new DomainException(__("O'z rolingizni o'zgartira olmaysiz."));
             }
 
             $old = $locked->role;
@@ -58,7 +58,7 @@ final class ChangeMemberRole
                     ->exists();
 
             if ($isLastAdmin) {
-                throw new DomainException("Ustaxonaning oxirgi adminini usta qilib bo'lmaydi.");
+                throw new DomainException(__("Ustaxonaning oxirgi adminini usta qilib bo'lmaydi."));
             }
 
             $locked->update(['role' => $role]);

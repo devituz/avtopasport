@@ -24,15 +24,15 @@ final class RedeemGrantCode
         $code = (string) preg_replace('/\D+/', '', $code);
 
         if (strlen($code) !== 6) {
-            throw new DomainException("Kod 6 ta raqamdan iborat bo'lishi kerak.");
+            throw new DomainException(__("Kod 6 ta raqamdan iborat bo'lishi kerak."));
         }
 
         if (! $w->isOperational()) {
-            throw new DomainException("Ustaxona to'xtatilgan yoki bloklangan.");
+            throw new DomainException(__("Ustaxona to'xtatilgan yoki bloklangan."));
         }
 
         if ($mechanic->roleIn($w) === null) {
-            throw new DomainException("Siz bu ustaxonaning faol a'zosi emassiz.");
+            throw new DomainException(__("Siz bu ustaxonaning faol a'zosi emassiz."));
         }
 
         return DB::transaction(static function () use ($mechanic, $w, $v, $code): VehicleAccessGrant {
@@ -49,7 +49,7 @@ final class RedeemGrantCode
             $owner = $v->currentOwner();
 
             if ($grant === null || $owner === null || (int) $grant->getAttribute('granted_by_user_id') !== (int) $owner->getKey()) {
-                throw new DomainException("Kod noto'g'ri yoki muddati o'tgan.");
+                throw new DomainException(__("Kod noto'g'ri yoki muddati o'tgan."));
             }
 
             $grant->update([

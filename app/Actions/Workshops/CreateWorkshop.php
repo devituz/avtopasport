@@ -31,16 +31,16 @@ final class CreateWorkshop
         $stir = (string) preg_replace('/\D+/', '', (string) ($data['stir'] ?? ''));
 
         if ($name === '') {
-            throw new DomainException('Ustaxona nomini kiriting.');
+            throw new DomainException(__('Ustaxona nomini kiriting.'));
         }
 
         if (strlen($stir) !== 9) {
-            throw new DomainException("STIR 9 ta raqamdan iborat bo'lishi kerak.");
+            throw new DomainException(__("STIR 9 ta raqamdan iborat bo'lishi kerak."));
         }
 
-        foreach (['address' => 'Manzil', 'city' => 'Shahar'] as $field => $label) {
+        foreach (['address' => __('Manzil'), 'city' => __('Shahar')] as $field => $label) {
             if (trim((string) ($data[$field] ?? '')) === '') {
-                throw new DomainException("{$label} kiritilishi shart.");
+                throw new DomainException(__(':field kiritilishi shart.', ['field' => $label]));
             }
         }
 
@@ -53,7 +53,7 @@ final class CreateWorkshop
         try {
             return DB::transaction(function () use ($creator, $data, $name, $stir, $phone): Workshop {
                 if (Workshop::query()->where('stir', $stir)->exists()) {
-                    throw new DomainException("Bu STIR bilan ustaxona allaqachon ro'yxatdan o'tgan.");
+                    throw new DomainException(__("Bu STIR bilan ustaxona allaqachon ro'yxatdan o'tgan."));
                 }
 
                 $workshop = Workshop::query()->create([
@@ -93,7 +93,7 @@ final class CreateWorkshop
                 return $workshop;
             });
         } catch (UniqueConstraintViolationException) {
-            throw new DomainException("Bu STIR yoki nom bilan ustaxona allaqachon ro'yxatdan o'tgan.");
+            throw new DomainException(__("Bu STIR yoki nom bilan ustaxona allaqachon ro'yxatdan o'tgan."));
         }
     }
 

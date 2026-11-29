@@ -31,21 +31,21 @@ final class AcceptTransfer
             $transfer = OwnershipTransfer::query()->whereKey($t->getKey())->lockForUpdate()->firstOrFail();
 
             if ($transfer->status !== TransferStatus::Initiated) {
-                throw new DomainException('Bu taklif allaqachon yopilgan.');
+                throw new DomainException(__('Bu taklif allaqachon yopilgan.'));
             }
 
             if ($transfer->isExpired()) {
-                throw new DomainException("Taklif muddati o'tgan.");
+                throw new DomainException(__("Taklif muddati o'tgan."));
             }
 
             if ($transfer->to_phone !== $newOwner->phone) {
-                throw new DomainException('Bu taklif sizga yuborilmagan.');
+                throw new DomainException(__('Bu taklif sizga yuborilmagan.'));
             }
 
             // Telefon OTP bilan tasdiqlanmaguncha (P2), taklif yuborilganda hali ro'yxatdan
             // o'tmagan raqam egasi uni faqat telefoni tasdiqlangandan keyin qabul qila oladi.
             if (! $transfer->recipientIsTrusted($newOwner)) {
-                throw new DomainException("Bu taklifni qabul qilish uchun telefon raqamingiz tasdiqlangan bo'lishi kerak.");
+                throw new DomainException(__("Bu taklifni qabul qilish uchun telefon raqamingiz tasdiqlangan bo'lishi kerak."));
             }
 
             /** @var Vehicle $vehicle */
@@ -55,7 +55,7 @@ final class AcceptTransfer
             $old = $vehicle->currentOwnership()->lockForUpdate()->first();
 
             if ($old === null || (int) $old->user_id !== (int) $transfer->getAttribute('from_user_id')) {
-                throw new DomainException('Taklif yuborgan foydalanuvchi endi bu mashinaning egasi emas.');
+                throw new DomainException(__('Taklif yuborgan foydalanuvchi endi bu mashinaning egasi emas.'));
             }
 
             $now = now();

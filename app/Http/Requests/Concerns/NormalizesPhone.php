@@ -25,7 +25,7 @@ trait NormalizesPhone
     {
         return static function (string $attribute, mixed $value, Closure $fail): void {
             if (! is_string($value) || ! PhoneNormalizer::isValid($value)) {
-                $fail("Telefon raqami noto'g'ri. Format: +998 90 123 45 67");
+                $fail(__("Telefon raqami noto'g'ri. Format: +998 90 123 45 67"));
             }
         };
     }

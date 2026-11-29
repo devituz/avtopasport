@@ -27,14 +27,14 @@ final class VisitActions
     public static function submit(bool $redirectToView = false): Action
     {
         return Action::make('submit')
-            ->label('Tasdiqqa yuborish')
+            ->label(__('Tasdiqqa yuborish'))
             ->icon('heroicon-o-paper-airplane')
             ->color('primary')
             ->authorize('submit')
             ->requiresConfirmation()
-            ->modalHeading('Tashrifni tasdiqqa yuborasizmi?')
-            ->modalDescription("Yuborilgandan keyin ishlarni o'zgartirib bo'lmaydi. Ustaxona admini tasdiqlaydi yoki sabab bilan qaytaradi.")
-            ->modalSubmitActionLabel('Yuborish')
+            ->modalHeading(__('Tashrifni tasdiqqa yuborasizmi?'))
+            ->modalDescription(__("Yuborilgandan keyin ishlarni o'zgartirib bo'lmaydi. Ustaxona admini tasdiqlaydi yoki sabab bilan qaytaradi."))
+            ->modalSubmitActionLabel(__('Yuborish'))
             ->action(static function (ServiceVisit $record, Action $action) use ($redirectToView): void {
                 $user = self::user();
                 Gate::authorize('submit', $record);
@@ -43,12 +43,12 @@ final class VisitActions
 
                 $record->refresh();
 
-                $notification = Notification::make()->success()->title('Tashrif tasdiqqa yuborildi');
+                $notification = Notification::make()->success()->title(__('Tashrif tasdiqqa yuborildi'));
 
                 if ($visit->odometer_anomaly) {
-                    $notification->warning()->body('Diqqat: probeg oldingi tasdiqlangan yozuvdan kam — yozuv anomaliya belgisi bilan saqlandi.');
+                    $notification->warning()->body(__('Diqqat: probeg oldingi tasdiqlangan yozuvdan kam — yozuv anomaliya belgisi bilan saqlandi.'));
                 } elseif ($visit->entered_late) {
-                    $notification->body('Yozuv 30 kundan kech kiritilgani belgilandi.');
+                    $notification->body(__('Yozuv 30 kundan kech kiritilgani belgilandi.'));
                 }
 
                 $notification->send();
@@ -62,16 +62,16 @@ final class VisitActions
     public static function confirm(): Action
     {
         return Action::make('confirm')
-            ->label('Tasdiqlash')
+            ->label(__('Tasdiqlash'))
             ->icon('heroicon-o-check-badge')
             ->color('success')
             ->authorize('confirm')
             ->requiresConfirmation()
-            ->modalHeading('Tashrifni tasdiqlaysizmi?')
+            ->modalHeading(__('Tashrifni tasdiqlaysizmi?'))
             ->modalDescription(static fn (ServiceVisit $record): string => (int) $record->created_by_user_id === (int) Auth::id()
-                ? "Bu tashrifni o'zingiz yaratgansiz — yozuv \"o'zi tasdiqlagan\" belgisi bilan saqlanadi. Tasdiqlangan yozuvni o'zgartirib bo'lmaydi."
-                : "Tasdiqlangan yozuv mashina tarixiga qo'shiladi va o'zgartirilmaydi. Egasiga xabar boradi.")
-            ->modalSubmitActionLabel('Tasdiqlash')
+                ? __("Bu tashrifni o'zingiz yaratgansiz — yozuv \"o'zi tasdiqlagan\" belgisi bilan saqlanadi. Tasdiqlangan yozuvni o'zgartirib bo'lmaydi.")
+                : __("Tasdiqlangan yozuv mashina tarixiga qo'shiladi va o'zgartirilmaydi. Egasiga xabar boradi."))
+            ->modalSubmitActionLabel(__('Tasdiqlash'))
             ->action(static function (ServiceVisit $record): void {
                 $user = self::user();
                 Gate::authorize('confirm', $record);
@@ -80,29 +80,29 @@ final class VisitActions
 
                 $record->refresh();
 
-                Notification::make()->success()->title('Tashrif tasdiqlandi')->send();
+                Notification::make()->success()->title(__('Tashrif tasdiqlandi'))->send();
             });
     }
 
     public static function reject(): Action
     {
         return Action::make('reject')
-            ->label('Qaytarish')
+            ->label(__('Qaytarish'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('danger')
             ->authorize('reject')
-            ->modalHeading('Tashrifni ustaga qaytarish')
-            ->modalDescription('Tashrif qoralamaga qaytadi, usta tuzatib qayta yuboradi.')
-            ->modalSubmitActionLabel('Qaytarish')
+            ->modalHeading(__('Tashrifni ustaga qaytarish'))
+            ->modalDescription(__('Tashrif qoralamaga qaytadi, usta tuzatib qayta yuboradi.'))
+            ->modalSubmitActionLabel(__('Qaytarish'))
             ->modalWidth(Width::Large)
             ->schema([
                 Textarea::make('reason')
-                    ->label('Sabab')
+                    ->label(__('Sabab'))
                     ->required()
                     ->minLength(5)
                     ->maxLength(1000)
                     ->rows(3)
-                    ->placeholder("Masalan: probeg noto'g'ri kiritilgan, chek surati yo'q"),
+                    ->placeholder(__("Masalan: probeg noto'g'ri kiritilgan, chek surati yo'q")),
             ])
             ->action(static function (ServiceVisit $record, array $data): void {
                 $user = self::user();
@@ -112,22 +112,22 @@ final class VisitActions
 
                 $record->refresh();
 
-                Notification::make()->success()->title('Tashrif qoralamaga qaytarildi')->send();
+                Notification::make()->success()->title(__('Tashrif qoralamaga qaytarildi'))->send();
             });
     }
 
     public static function correction(): Action
     {
         return Action::make('createCorrection')
-            ->label('Tuzatish kiritish')
+            ->label(__('Tuzatish kiritish'))
             ->icon('heroicon-o-pencil-square')
             ->color('warning')
             ->authorize('createCorrection')
             // Bir yozuvga bitta tuzatish (CreateCorrection): tuzatish bor bo'lsa — ishlamaydigan tugma ko'rsatilmaydi (§14.4).
             ->visible(static fn (ServiceVisit $record): bool => ! $record->correction()->exists())
-            ->modalHeading('Tuzatish yozuvi')
-            ->modalDescription("Asl yozuv o'zgarmaydi — \"tuzatilgan\" belgisi bilan qoladi. Yangi qoralama yaratiladi, uni yuborib tasdiqlaysiz.")
-            ->modalSubmitActionLabel('Qoralama yaratish')
+            ->modalHeading(__('Tuzatish yozuvi'))
+            ->modalDescription(__("Asl yozuv o'zgarmaydi — \"tuzatilgan\" belgisi bilan qoladi. Yangi qoralama yaratiladi, uni yuborib tasdiqlaysiz."))
+            ->modalSubmitActionLabel(__('Qoralama yaratish'))
             ->modalWidth(Width::FourExtraLarge)
             ->fillForm(static fn (ServiceVisit $record): array => [
                 'visit_date' => $record->visit_date->toDateString(),
@@ -147,8 +147,8 @@ final class VisitActions
 
                 Notification::make()
                     ->success()
-                    ->title('Tuzatish qoralamasi yaratildi')
-                    ->body('Tekshirib, tasdiqqa yuboring.')
+                    ->title(__('Tuzatish qoralamasi yaratildi'))
+                    ->body(__('Tekshirib, tasdiqqa yuboring.'))
                     ->send();
 
                 $action->redirect(ServiceVisitResource::getUrl('view', ['record' => $correction]));

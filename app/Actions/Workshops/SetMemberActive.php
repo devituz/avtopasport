@@ -29,7 +29,7 @@ final class SetMemberActive
 
             if (! $active) {
                 if ($locked->user_id !== null && (int) $locked->user_id === (int) $admin->getKey()) {
-                    throw new DomainException("O'zingizni faolsizlantira olmaysiz.");
+                    throw new DomainException(__("O'zingizni faolsizlantira olmaysiz."));
                 }
 
                 $isLastAdmin = $locked->role === WorkshopRole::Admin
@@ -42,7 +42,7 @@ final class SetMemberActive
                         ->exists();
 
                 if ($isLastAdmin) {
-                    throw new DomainException("Ustaxonaning oxirgi adminini faolsizlantirib bo'lmaydi.");
+                    throw new DomainException(__("Ustaxonaning oxirgi adminini faolsizlantirib bo'lmaydi."));
                 }
             }
 

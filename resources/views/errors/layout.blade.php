@@ -1,6 +1,10 @@
 {{-- Mustaqil xato sahifasi: Vite'siz, inline CSS. Filament panellari (/admin, /workshop) va Inertia'siz so'rovlarda ko'rinadi. --}}
+@php
+    // Panel/Inertia'siz xato: til middleware'dan oldin aniqlanmagan bo'lishi mumkin.
+    \App\Http\Middleware\SetLocale::applyFromRequest(request());
+@endphp
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -47,7 +51,7 @@
 <body>
     <header>
         <div class="bar">
-            <a class="logo" href="/" aria-label="AvtoPasport bosh sahifa">
+            <a class="logo" href="/" aria-label="{{ __('AvtoPasport bosh sahifa') }}">
                 <svg viewBox="0 0 512 512" aria-hidden="true">
                     <path d="M256 34c58 34 122 52 178 58 13 1 22 12 22 25v128c0 118-80 200-188 240a36 36 0 0 1-24 0C136 445 56 363 56 245V117c0-13 9-24 22-25 56-6 120-24 178-58z" fill="#fff" stroke="#059669" stroke-width="30" stroke-linejoin="round"/>
                       <path d="M124.8 269.4A138 138 0 0 1 387.2 269.4" fill="none" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
@@ -78,19 +82,19 @@
                     }
                 @endphp
                 @if ($panelHome !== null)
-                    <a class="btn btn-primary" href="{{ $panelHome }}">Panelga qaytish</a>
-                    <a class="btn btn-secondary" href="/">Bosh sahifa</a>
+                    <a class="btn btn-primary" href="{{ $panelHome }}">{{ __('Panelga qaytish') }}</a>
+                    <a class="btn btn-secondary" href="{{ app()->getLocale() === 'ru' ? '/ru' : '/' }}">{{ __('Bosh sahifa') }}</a>
                 @else
-                    <a class="btn btn-primary" href="/">Bosh sahifa</a>
+                    <a class="btn btn-primary" href="{{ app()->getLocale() === 'ru' ? '/ru' : '/' }}">{{ __('Bosh sahifa') }}</a>
                     @hasSection('retry')
-                        <button type="button" class="btn btn-secondary" onclick="window.location.reload()">Sahifani yangilash</button>
+                        <button type="button" class="btn btn-secondary" onclick="window.location.reload()">{{ __('Sahifani yangilash') }}</button>
                     @else
-                        <a class="btn btn-secondary" href="/garage">Garajga qaytish</a>
+                        <a class="btn btn-secondary" href="/garage">{{ __('Garajga qaytish') }}</a>
                     @endif
                 @endif
             </div>
         </div>
     </main>
-    <footer>Avtomobil xizmat tarixining raqamli pasporti · © {{ date('Y') }}</footer>
+    <footer>{{ __('Avtomobil xizmat tarixining raqamli pasporti') }} · © {{ date('Y') }}</footer>
 </body>
 </html>

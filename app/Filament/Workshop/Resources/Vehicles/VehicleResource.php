@@ -33,7 +33,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
 
 /**
  * Faqat o'qish: ustaxonaga ruxsat etilgan mashinalar (AllowedVehicles). Tarix — joriy tenant uchun VehiclePolicy::viewHistoryIn bilan.
@@ -42,17 +41,29 @@ final class VehicleResource extends Resource
 {
     protected static ?string $model = Vehicle::class;
 
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static bool $isScopedToTenant = false;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-truck';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ish';
+    public static function getNavigationGroup(): string
+    {
+        return __('Ish');
+    }
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'mashina';
+    public static function getModelLabel(): string
+    {
+        return __('mashina');
+    }
 
-    protected static ?string $pluralModelLabel = 'Mashinalar';
+    public static function getPluralModelLabel(): string
+    {
+        return __('Mashinalar');
+    }
 
     protected static ?string $recordTitleAttribute = 'vin';
 
@@ -115,20 +126,20 @@ final class VehicleResource extends Resource
         /** @var Vehicle $record */
         $plate = self::plateOf($record);
 
-        return $plate !== null ? ['Raqam' => $plate] : [];
+        return $plate !== null ? [__('Raqam') => $plate] : [];
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Pasport')
+            Section::make(__('Pasport'))
                 ->icon('heroicon-o-identification')
                 ->columns(['default' => 1, 'sm' => 2, 'lg' => 4])
                 ->columnSpanFull()
                 ->schema([
                     // Mashina rasmi — faqat tarixga ruxsati bor ustaxonaga (grant / egasiz + verified), imzolangan URL.
                     ImageEntry::make('photo_thumb')
-                        ->label('Rasm')
+                        ->label(__('Rasm'))
                         ->visible(static fn (Vehicle $record): bool => filled($record->photo_path) && VehicleHistory::allowed($record))
                         ->state(static fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['thumb'] ?? null)
                         ->url(static fn (Vehicle $record): ?string => VehiclePhoto::urls($record)['full'] ?? null)
@@ -136,71 +147,71 @@ final class VehicleResource extends Resource
                         ->checkFileExistence(false)
                         ->imageHeight(160)
                         ->extraImgAttributes(static fn (Vehicle $record): array => [
-                            'alt' => $record->brand.' '.$record->model.' '.$record->year.' rasmi',
+                            'alt' => __(':vehicle rasmi', ['vehicle' => $record->brand.' '.$record->model.' '.$record->year]),
                             'style' => 'border-radius: .75rem; object-fit: cover; aspect-ratio: 4 / 3;',
                         ])
                         ->columnSpanFull(),
                     TextEntry::make('brand')
-                        ->label('Marka / model')
+                        ->label(__('Marka / model'))
                         ->formatStateUsing(static fn (Vehicle $record): string => $record->brand.' '.$record->model),
-                    TextEntry::make('year')->label('Yil'),
-                    TextEntry::make('color')->label('Rang'),
+                    TextEntry::make('year')->label(__('Yil')),
+                    TextEntry::make('color')->label(__('Rang')),
                     TextEntry::make('status')
-                        ->label('Holat')
+                        ->label(__('Holat'))
                         ->badge()
                         ->formatStateUsing(static fn (VehicleStatus $state): string => $state->label())
                         ->color(static fn (VehicleStatus $state): string => $state->color()),
                     TextEntry::make('vin')
-                        ->label('VIN')
+                        ->label(__('VIN'))
                         ->fontFamily(FontFamily::Mono)
                         ->copyable()
-                        ->copyMessage('Nusxalandi')
+                        ->copyMessage(__('Nusxalandi'))
                         ->columnSpan(['sm' => 2]),
                     TextEntry::make('plate')
-                        ->label('Davlat raqami')
+                        ->label(__('Davlat raqami'))
                         ->state(static fn (Vehicle $record): ?string => self::plateOf($record))
                         ->fontFamily(FontFamily::Mono)
                         ->placeholder('—'),
                     TextEntry::make('last_km_entry')
-                        ->label('Oxirgi tasdiqlangan probeg')
+                        ->label(__('Oxirgi tasdiqlangan probeg'))
                         ->state(static fn (Vehicle $record): ?int => VehicleHistory::allowed($record)
                             ? VehicleHistory::lastConfirmedKm($record)
                             : VehicleHistory::lastConfirmedKm($record, self::tenant()))
-                        ->helperText(static fn (Vehicle $record): ?string => VehicleHistory::allowed($record) ? null : 'Faqat sizning ustaxonangizdagi yozuvlar bo\'yicha')
+                        ->helperText(static fn (Vehicle $record): ?string => VehicleHistory::allowed($record) ? null : __('Faqat sizning ustaxonangizdagi yozuvlar bo\'yicha'))
                         ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
-                        ->suffix(' km')
+                        ->suffix(__(' km'))
                         ->placeholder('—'),
                 ]),
-            Section::make('Xizmat tarixi')
+            Section::make(__('Xizmat tarixi'))
                 ->icon('heroicon-o-clock')
                 ->columnSpanFull()
                 ->visible(static fn (Vehicle $record): bool => VehicleHistory::allowed($record))
                 ->schema([
                     RepeatableEntry::make('history')
-                        ->label('Xizmat tarixi')
+                        ->label(__('Xizmat tarixi'))
                         ->hiddenLabel()
                         ->state(static fn (Vehicle $record): array => VehicleHistory::visits($record, self::tenant())->all())
-                        ->placeholder("Tasdiqlangan tashriflar yo'q")
+                        ->placeholder(__("Tasdiqlangan tashriflar yo'q"))
                         ->columns(['default' => 1, 'sm' => 2, 'lg' => 5])
                         ->schema(self::historyEntrySchema()),
                 ]),
-            Section::make('Tarix yopiq')
+            Section::make(__('Tarix yopiq'))
                 ->icon('heroicon-o-lock-closed')
                 ->columnSpanFull()
                 ->visible(static fn (Vehicle $record): bool => ! VehicleHistory::allowed($record))
-                ->description("Boshqa ustaxonalardagi tarixni ko'rish uchun egasidan 6 xonali ruxsat kodini oling va \"Ruxsat kodi\" sahifasida kiriting. Kod 24 soatlik ruxsat beradi.")
+                ->description(__("Boshqa ustaxonalardagi tarixni ko'rish uchun egasidan 6 xonali ruxsat kodini oling va \"Ruxsat kodi\" sahifasida kiriting. Kod 24 soatlik ruxsat beradi."))
                 ->schema([]),
             // FR-6.3: o'z ustaxonasi yaratgan tashriflar grant'siz ham ko'rinadi (faqat shu ustaxonaniki).
-            Section::make('Bizning yozuvlar')
+            Section::make(__('Bizning yozuvlar'))
                 ->icon('heroicon-o-building-storefront')
-                ->description('Faqat shu ustaxonada kiritilgan tashriflar')
+                ->description(__('Faqat shu ustaxonada kiritilgan tashriflar'))
                 ->columnSpanFull()
                 ->visible(static fn (Vehicle $record): bool => ! VehicleHistory::allowed($record)
                     && self::tenant() !== null
                     && VehicleHistory::ownVisits($record, self::tenant(), 1)->isNotEmpty())
                 ->schema([
                     RepeatableEntry::make('own_history')
-                        ->label('Bizning yozuvlar')
+                        ->label(__('Bizning yozuvlar'))
                         ->hiddenLabel()
                         ->state(static fn (Vehicle $record): array => self::tenant() !== null
                             ? VehicleHistory::ownVisits($record, self::tenant())->all()
@@ -218,7 +229,7 @@ final class VehicleResource extends Resource
     {
         return [
             TextEntry::make('visit_date')
-                ->label('Sana')
+                ->label(__('Sana'))
                 ->date('d.m.Y')
                 // O'z ustaxonasining yozuvi — tashrif sahifasiga havola (boshqa ustaxonaniki ochilmaydi).
                 ->url(static fn (ServiceVisit $record): ?string => (int) $record->workshop_id === (int) self::tenant()?->getKey()
@@ -226,29 +237,29 @@ final class VehicleResource extends Resource
                     : null)
                 ->color(static fn (ServiceVisit $record): ?string => (int) $record->workshop_id === (int) self::tenant()?->getKey() ? 'primary' : null),
             TextEntry::make('workshop.name')
-                ->label('Ustaxona')
+                ->label(__('Ustaxona'))
                 ->formatStateUsing(static fn (ServiceVisit $record): string => $record->workshop->name.', '.$record->workshop->city)
                 ->icon(static fn (ServiceVisit $record): ?string => $record->workshop->isVerified() ? 'heroicon-s-check-badge' : null)
                 ->iconColor('success'),
             TextEntry::make('odometer_km')
-                ->label('Probeg')
+                ->label(__('Probeg'))
                 ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
-                ->suffix(' km')
+                ->suffix(__(' km'))
                 ->color(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'danger' : null)
                 ->icon(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'heroicon-o-exclamation-triangle' : null),
             TextEntry::make('status')
-                ->label('Holat')
+                ->label(__('Holat'))
                 ->badge()
                 ->formatStateUsing(static fn (VisitStatus $state): string => $state->label())
                 ->color(static fn (VisitStatus $state): string => $state->color()),
             TextEntry::make('trust')
-                ->label('Ishonch')
+                ->label(__('Ishonch'))
                 ->state(static fn (ServiceVisit $record): ?string => $record->status === VisitStatus::Draft ? null : ServiceVisitResource::trustOf($record)->score.' · '.ServiceVisitResource::trustOf($record)->level->label())
                 ->badge()
                 ->color(static fn (ServiceVisit $record): string => $record->status === VisitStatus::Draft ? 'gray' : ServiceVisitResource::trustOf($record)->level->color())
                 ->placeholder('—'),
             TextEntry::make('works')
-                ->label('Ishlar')
+                ->label(__('Ishlar'))
                 ->state(static fn (ServiceVisit $record): array => $record->items
                     ->map(static fn (ServiceItem $i): string => $i->category->label().': '.$i->description)
                     ->all())
@@ -266,14 +277,14 @@ final class VehicleResource extends Resource
             ->defaultSort('id', 'desc')
             ->deferLoading()
             ->striped()
-            ->searchPlaceholder('VIN yoki davlat raqami')
+            ->searchPlaceholder(__('VIN yoki davlat raqami'))
             ->columns([
                 TextColumn::make('brand')
-                    ->label('Mashina')
+                    ->label(__('Mashina'))
                     ->formatStateUsing(static fn (Vehicle $record): string => $record->brand.' '.$record->model)
                     ->description(static fn (Vehicle $record): string => $record->year.' · '.$record->color),
                 TextColumn::make('vin')
-                    ->label('VIN')
+                    ->label(__('VIN'))
                     ->fontFamily(FontFamily::Mono)
                     ->copyable()
                     ->searchable(query: static function (Builder $query, string $search): void {
@@ -283,36 +294,36 @@ final class VehicleResource extends Resource
                             ->orWhereHas('plates', static fn (Builder $p) => $p->where('plate', 'like', '%'.$term.'%')));
                     }),
                 TextColumn::make('plate')
-                    ->label('Raqam')
+                    ->label(__('Raqam'))
                     ->state(static fn (Vehicle $record): ?string => self::plateOf($record))
                     ->fontFamily(FontFamily::Mono)
                     ->placeholder('—'),
                 TextColumn::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->badge()
                     ->formatStateUsing(static fn (VehicleStatus $state): string => $state->label())
                     ->color(static fn (VehicleStatus $state): string => $state->color()),
                 TextColumn::make('workshop_visits_count')
-                    ->label('Bizdagi tashriflar')
+                    ->label(__('Bizdagi tashriflar'))
                     ->alignEnd(),
                 TextColumn::make('last_km')
-                    ->label('Bizdagi oxirgi probeg')
+                    ->label(__('Bizdagi oxirgi probeg'))
                     ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
-                    ->suffix(' km')
+                    ->suffix(__(' km'))
                     ->placeholder('—')
                     ->alignEnd()
                     ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->options(VehicleStatus::options()),
             ])
             ->recordActions([
-                ViewAction::make()->label("Ko'rish"),
+                ViewAction::make()->label(__("Ko'rish")),
             ])
-            ->emptyStateHeading("Hali mashina yo'q")
-            ->emptyStateDescription("Bu yerda siz tashrif ochgan, pasport yaratgan yoki egasi ruxsat bergan mashinalar ko'rinadi.")
+            ->emptyStateHeading(__("Hali mashina yo'q"))
+            ->emptyStateDescription(__("Bu yerda siz tashrif ochgan, pasport yaratgan yoki egasi ruxsat bergan mashinalar ko'rinadi."))
             ->emptyStateIcon('heroicon-o-truck');
     }
 

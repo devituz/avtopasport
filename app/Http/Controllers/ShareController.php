@@ -40,7 +40,7 @@ final class ShareController extends Controller
 
         // To'liq URL faqat bir marta ko'rsatiladi (FR-7.2).
         return back()
-            ->with('success', 'Havola yaratildi. Uni hozir nusxalab oling — keyin qayta ko\'rsatilmaydi.')
+            ->with('success', __('Havola yaratildi. Uni hozir nusxalab oling — keyin qayta ko\'rsatilmaydi.'))
             ->with('share', [
                 'vehicle' => $vehicle->public_id,
                 'public_id' => $result['link']->public_id,
@@ -58,7 +58,7 @@ final class ShareController extends Controller
         $user = $request->user();
         $revoke->handle($user, $share);
 
-        return back()->with('success', 'Havola bekor qilindi. Endi u orqali tarixni ko\'rib bo\'lmaydi.');
+        return back()->with('success', __('Havola bekor qilindi. Endi u orqali tarixni ko\'rib bo\'lmaydi.'));
     }
 
     /**

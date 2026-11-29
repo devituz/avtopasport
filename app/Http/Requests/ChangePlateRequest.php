@@ -39,8 +39,8 @@ final class ChangePlateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'plate.required' => 'Davlat raqamini kiriting.',
-            'plate.max' => PlateNormalizer::FORMAT_MESSAGE,
+            'plate.required' => __('Davlat raqamini kiriting.'),
+            'plate.max' => PlateNormalizer::formatMessage(),
         ];
     }
 
@@ -49,6 +49,6 @@ final class ChangePlateRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['plate' => 'davlat raqami'];
+        return ['plate' => __('davlat raqami')];
     }
 }

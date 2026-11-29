@@ -1,38 +1,62 @@
+@php
+    // SEO va havola oldindan ko'rinishi (Telegram, WhatsApp, Facebook, X, Google) — App\Support\Seo.
+    // Controller withViewData(['meta' => …]) bersa o'sha (landing, /s/{token}), aks holda sahifa komponenti bo'yicha.
+    // Crawler JS'ni bajarmaydi: bu teglar faqat birinchi HTML javobida, Inertia ularga tegmaydi (inertia atributi yo'q).
+    /** @var array<string, mixed> $seo */
+    $seo = isset($meta) && is_array($meta) ? $meta : \App\Support\Seo::forPage(request(), $page ?? []);
+    $seoImage = $seo['image'];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full scroll-smooth">
+<html lang="{{ $seo['lang'] }}" class="h-full scroll-smooth">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#059669" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
-        @php
-            // Ijtimoiy tarmoq (Telegram/WhatsApp/X) oldindan ko'rinishi — global. Shaxsiy ma'lumot YO'Q: /s/{token} sahifalarida ham shu umumiy matn.
-            $siteUrl = rtrim((string) config('app.url'), '/');
-            $isShare = request()->is('s/*');
-            $metaTitle = 'AvtoPasport — mashina tarixi so‘zda emas, ustaxona yozuvida';
-            $metaDescription = 'Ustaxonalar VIN bo‘yicha qayd etgan va tasdiqlagan, o‘zgartirib bo‘lmaydigan xizmat tarixi: probeg grafigi, ishonch bali, ta’mirlar. Sotayotganda xaridorga bitta havola yuborasiz.';
-        @endphp
-        <title inertia>{{ $metaTitle }}</title>
-        <meta name="description" content="{{ $metaDescription }}">
-        @unless ($isShare)
-            {{-- Xaridor havolasida (/s/{token}) token URL'da — canonical/og:url qo'yilmaydi, sahifa noindex. --}}
-            <link rel="canonical" href="{{ $siteUrl.(request()->path() === '/' ? '/' : '/'.request()->path()) }}">
-            <meta property="og:url" content="{{ $siteUrl.(request()->path() === '/' ? '/' : '/'.request()->path()) }}">
-        @endunless
-        <meta property="og:type" content="website">
+        <meta name="application-name" content="AvtoPasport">
+        <meta name="apple-mobile-web-app-title" content="AvtoPasport">
+        <meta name="format-detection" content="telephone=no">
+
+        <title inertia>{{ $seo['title'] }}</title>
+        <meta name="description" content="{{ $seo['description'] }}">
+        <meta name="robots" content="{{ $seo['robots'] }}">
+        @if ($seo['referrer'])
+            <meta name="referrer" content="{{ $seo['referrer'] }}">
+        @endif
+        @if ($seo['canonical'])
+            <link rel="canonical" href="{{ $seo['canonical'] }}">
+        @endif
+        @foreach ($seo['alternates'] as $hreflang => $href)
+            <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+        @endforeach
+
+        <meta property="og:type" content="{{ $seo['og_type'] }}">
         <meta property="og:site_name" content="AvtoPasport">
-        <meta property="og:locale" content="uz_UZ">
-        <meta property="og:title" content="{{ $metaTitle }}">
-        <meta property="og:description" content="{{ $metaDescription }}">
-        <meta property="og:image" content="{{ $siteUrl }}/images/og/avtopasport-og.jpg">
-        <meta property="og:image:type" content="image/jpeg">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
-        <meta property="og:image:alt" content="Ustaxona: kapoti ochiq mashina. Yozuv: Mashina tarixi — so‘zda emas, ustaxona yozuvida. AvtoPasport">
+        <meta property="og:locale" content="{{ $seo['og_locale'] }}">
+        @foreach ($seo['og_locale_alternate'] as $ogLocale)
+            <meta property="og:locale:alternate" content="{{ $ogLocale }}">
+        @endforeach
+        @if ($seo['url'])
+            <meta property="og:url" content="{{ $seo['url'] }}">
+        @endif
+        <meta property="og:title" content="{{ $seo['og_title'] }}">
+        <meta property="og:description" content="{{ $seo['og_description'] }}">
+        <meta property="og:image" content="{{ $seoImage['url'] }}">
+        @if (str_starts_with($seoImage['url'], 'https://'))
+            <meta property="og:image:secure_url" content="{{ $seoImage['url'] }}">
+        @endif
+        <meta property="og:image:type" content="{{ $seoImage['type'] }}">
+        <meta property="og:image:width" content="{{ $seoImage['width'] }}">
+        <meta property="og:image:height" content="{{ $seoImage['height'] }}">
+        <meta property="og:image:alt" content="{{ $seoImage['alt'] }}">
         <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:title" content="{{ $metaTitle }}">
-        <meta name="twitter:description" content="{{ $metaDescription }}">
-        <meta name="twitter:image" content="{{ $siteUrl }}/images/og/avtopasport-og.jpg">
+        <meta name="twitter:title" content="{{ $seo['og_title'] }}">
+        <meta name="twitter:description" content="{{ $seo['og_description'] }}">
+        <meta name="twitter:image" content="{{ $seoImage['url'] }}">
+        <meta name="twitter:image:alt" content="{{ $seoImage['alt'] }}">
+        @foreach ($seo['json_ld'] as $jsonLd)
+            <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+        @endforeach
 
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" type="image/svg+xml" href="/icon.svg">

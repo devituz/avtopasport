@@ -48,6 +48,10 @@ final class HandleInertiaRequests extends Middleware
             'notifications' => static fn (): array => $user === null
                 ? ['unread' => 0, 'items' => []]
                 : self::notificationsPayload($user),
+            'locale' => static fn (): string => app()->getLocale(),
+            'locales' => static fn (): array => SetLocale::supported(),
+            'translations' => static fn (): array => self::translations(app()->getLocale()),
+            'localeUrls' => static fn (): array => self::localeUrls($request),
         ];
     }
 
@@ -102,7 +106,7 @@ final class HandleInertiaRequests extends Middleware
 
                 return [
                     'id' => (string) $notification->getKey(),
-                    'title' => (string) ($data['title'] ?? 'Bildirishnoma'),
+                    'title' => (string) ($data['title'] ?? __('Bildirishnoma')),
                     'body' => (string) ($data['body'] ?? $data['message'] ?? ''),
                     'url' => is_string($url) && str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null,
                     'color' => isset($data['iconColor']) ? (string) $data['iconColor'] : null,
@@ -117,6 +121,49 @@ final class HandleInertiaRequests extends Middleware
             'unread' => $user->unreadNotifications()->count(),
             'items' => $items,
         ];
+    }
+
+    /**
+     * Joriy tilning JSON lug'ati (`lang/{locale}.json`). Kalit — o'zbekcha matnning o'zi, shuning uchun `uz` deyarli bo'sh.
+     *
+     * @return array<string, string>
+     */
+    public static function translations(string $locale): array
+    {
+        /** @var array<string, array<string, string>> $cache */
+        static $cache = [];
+
+        if (! isset($cache[$locale])) {
+            $path = lang_path($locale.'.json');
+            $decoded = is_file($path) ? json_decode((string) file_get_contents($path), true) : [];
+            $cache[$locale] = is_array($decoded) ? array_filter($decoded, 'is_string') : [];
+        }
+
+        return $cache[$locale];
+    }
+
+    /**
+     * Joriy sahifaning til almashtirish havolalari: landing'da `/` va `/ru`, qolganida `?lang=`.
+     *
+     * @return array<string, string>
+     */
+    public static function localeUrls(Request $request): array
+    {
+        $urls = [];
+
+        foreach (SetLocale::supported() as $locale) {
+            if ($request->is('/') || $request->is('ru')) {
+                $urls[$locale] = $locale === 'ru' ? '/ru' : '/';
+
+                continue;
+            }
+
+            $query = $request->query();
+            $query['lang'] = $locale;
+            $urls[$locale] = '/'.ltrim($request->path(), '/').'?'.http_build_query($query);
+        }
+
+        return $urls;
     }
 
     private static function pendingTransfersCount(User $user): int

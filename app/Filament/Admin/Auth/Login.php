@@ -31,18 +31,18 @@ final class Login extends BaseLogin
 
     public function getHeading(): string
     {
-        return 'AvtoPasport boshqaruvi';
+        return __('AvtoPasport boshqaruvi');
     }
 
     public function getSubheading(): string
     {
-        return 'Moderatorlar uchun kirish';
+        return __('Moderatorlar uchun kirish');
     }
 
     protected function getPhoneFormComponent(): Component
     {
         return TextInput::make('phone')
-            ->label('Telefon raqami')
+            ->label(__('Telefon raqami'))
             ->tel()
             // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
             // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
@@ -65,7 +65,7 @@ final class Login extends BaseLogin
             $phone = PhoneNormalizer::normalize((string) ($data['phone'] ?? ''));
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages([
-                'data.phone' => "Telefon raqami noto'g'ri. Format: +998XXXXXXXXX",
+                'data.phone' => __("Telefon raqami noto'g'ri. Format: +998XXXXXXXXX"),
             ]);
         }
 
@@ -79,7 +79,7 @@ final class Login extends BaseLogin
     protected function throwFailureValidationException(): never
     {
         throw ValidationException::withMessages([
-            'data.phone' => "Telefon raqami yoki parol noto'g'ri.",
+            'data.phone' => __("Telefon raqami yoki parol noto'g'ri."),
         ]);
     }
 

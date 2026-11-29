@@ -39,19 +39,19 @@ final class UploadOwnershipDocument
                 $ownership = Ownership::query()->whereKey($o->getKey())->lockForUpdate()->firstOrFail();
 
                 if ((int) $ownership->user_id !== (int) $owner->getKey()) {
-                    throw new DomainException('Hujjatni faqat mashina egasi yuklay oladi.');
+                    throw new DomainException(__('Hujjatni faqat mashina egasi yuklay oladi.'));
                 }
 
                 if ($ownership->status !== OwnershipStatus::PendingVerification || $ownership->ended_at !== null) {
                     throw new DomainException($ownership->status === OwnershipStatus::Active
-                        ? 'Egalik allaqachon tasdiqlangan — hujjat yuklash shart emas.'
-                        : 'Hujjatni faqat tasdiq kutilayotgan egalik uchun yuklash mumkin.');
+                        ? __('Egalik allaqachon tasdiqlangan — hujjat yuklash shart emas.')
+                        : __('Hujjatni faqat tasdiq kutilayotgan egalik uchun yuklash mumkin.'));
                 }
 
                 $oldPath = $ownership->verification_doc_path;
 
                 if (! $disk->put($storedPath, $upload->bytes)) {
-                    throw new DomainException('Faylni saqlab bo\'lmadi.');
+                    throw new DomainException(__('Faylni saqlab bo\'lmadi.'));
                 }
 
                 $ownership->update(['verification_doc_path' => $storedPath]);

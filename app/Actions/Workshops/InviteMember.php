@@ -49,8 +49,8 @@ final class InviteMember
 
             if ($existing !== null && $existing->active) {
                 throw new DomainException($existing->isPendingInvite()
-                    ? 'Bu raqamga taklif allaqachon yuborilgan.'
-                    : "Bu foydalanuvchi allaqachon ustaxona a'zosi.");
+                    ? __('Bu raqamga taklif allaqachon yuborilgan.')
+                    : __("Bu foydalanuvchi allaqachon ustaxona a'zosi."));
             }
 
             if ($existing !== null) {

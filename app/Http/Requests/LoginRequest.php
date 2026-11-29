@@ -38,6 +38,6 @@ final class LoginRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['phone' => 'telefon', 'password' => 'parol'];
+        return ['phone' => __('telefon'), 'password' => __('parol')];
     }
 }

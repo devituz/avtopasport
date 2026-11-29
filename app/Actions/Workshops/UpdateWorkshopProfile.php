@@ -27,11 +27,11 @@ final class UpdateWorkshopProfile
     {
         $changes = array_intersect_key($data, array_flip(self::EDITABLE));
 
-        foreach (['name' => 'Nomi', 'address' => 'Manzil', 'city' => 'Shahar'] as $field => $label) {
+        foreach (['name' => __('Nomi'), 'address' => __('Manzil'), 'city' => __('Shahar')] as $field => $label) {
             $value = trim((string) ($changes[$field] ?? ''));
 
             if ($value === '') {
-                throw new DomainException("{$label} kiritilishi shart.");
+                throw new DomainException(__(':field kiritilishi shart.', ['field' => $label]));
             }
 
             $changes[$field] = $value;
@@ -43,8 +43,8 @@ final class UpdateWorkshopProfile
             throw new DomainException($e->getMessage());
         }
 
-        $changes['lat'] = self::coordinate($changes['lat'] ?? null, 90, 'Kenglik');
-        $changes['lng'] = self::coordinate($changes['lng'] ?? null, 180, 'Uzunlik');
+        $changes['lat'] = self::coordinate($changes['lat'] ?? null, 90, __('Kenglik'));
+        $changes['lng'] = self::coordinate($changes['lng'] ?? null, 180, __('Uzunlik'));
 
         return DB::transaction(static function () use ($admin, $w, $changes): Workshop {
             /** @var Workshop $workshop */
@@ -81,7 +81,7 @@ final class UpdateWorkshopProfile
         }
 
         if (! is_numeric($value) || abs((float) $value) > $limit) {
-            throw new DomainException("{$label} noto'g'ri: -{$limit} dan {$limit} gacha bo'lishi kerak.");
+            throw new DomainException(__(":field noto'g'ri: -:limit dan :limit gacha bo'lishi kerak.", ['field' => $label, 'limit' => $limit]));
         }
 
         return (float) $value;

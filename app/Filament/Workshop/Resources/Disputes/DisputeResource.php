@@ -31,7 +31,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use UnitEnum;
 
 /**
  * Ustaxona tashriflariga ochilgan nizolar. Admin javob yozadi (RespondDispute), hal qilish — moderatorda.
@@ -40,17 +39,29 @@ final class DisputeResource extends Resource
 {
     protected static ?string $model = Dispute::class;
 
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static bool $isScopedToTenant = false;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-scale';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ish';
+    public static function getNavigationGroup(): string
+    {
+        return __('Ish');
+    }
 
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $modelLabel = 'nizo';
+    public static function getModelLabel(): string
+    {
+        return __('nizo');
+    }
 
-    protected static ?string $pluralModelLabel = 'Nizolar';
+    public static function getPluralModelLabel(): string
+    {
+        return __('Nizolar');
+    }
 
     public static function canCreate(): bool
     {
@@ -94,48 +105,48 @@ final class DisputeResource extends Resource
 
     public static function getNavigationBadgeTooltip(): string
     {
-        return 'Javob kutayotgan nizolar';
+        return __('Javob kutayotgan nizolar');
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Nizo')
+            Section::make(__('Nizo'))
                 ->icon('heroicon-o-scale')
                 ->columns(['default' => 1, 'sm' => 2])
                 ->columnSpanFull()
                 ->schema([
                     TextEntry::make('status')
-                        ->label('Holat')
+                        ->label(__('Holat'))
                         ->badge()
                         ->formatStateUsing(static fn (DisputeStatus $state): string => $state->label())
                         ->color(static fn (DisputeStatus $state): string => $state->color()),
                     TextEntry::make('created_at')
-                        ->label('Ochilgan')
+                        ->label(__('Ochilgan'))
                         ->dateTime('d.m.Y H:i'),
                     TextEntry::make('visit.visit_date')
-                        ->label('Tashrif')
+                        ->label(__('Tashrif'))
                         ->date('d.m.Y')
                         ->icon('heroicon-o-arrow-top-right-on-square')
                         ->url(static fn (Dispute $record): string => ServiceVisitResource::getUrl('view', ['record' => $record->visit]))
                         ->color('primary'),
                     TextEntry::make('visit.vehicle.vin')
-                        ->label('Mashina')
+                        ->label(__('Mashina'))
                         ->formatStateUsing(static fn (Dispute $record): string => $record->visit->vehicle->brand.' '.$record->visit->vehicle->model.' · '.$record->visit->vehicle->vin)
                         ->fontFamily(FontFamily::Mono),
                     TextEntry::make('reason')
-                        ->label("Egasining e'tirozi")
+                        ->label(__("Egasining e'tirozi"))
                         ->columnSpanFull(),
                     TextEntry::make('workshop_response')
-                        ->label('Ustaxona javobi')
-                        ->placeholder('Hali javob yozilmagan')
+                        ->label(__('Ustaxona javobi'))
+                        ->placeholder(__('Hali javob yozilmagan'))
                         ->columnSpanFull(),
                     TextEntry::make('resolution_note')
-                        ->label('Moderator qarori')
+                        ->label(__('Moderator qarori'))
                         ->placeholder('—')
                         ->columnSpanFull(),
                     TextEntry::make('resolved_at')
-                        ->label('Hal qilingan')
+                        ->label(__('Hal qilingan'))
                         ->dateTime('d.m.Y H:i')
                         ->placeholder('—'),
                 ]),
@@ -149,54 +160,54 @@ final class DisputeResource extends Resource
             ->striped()
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Ochilgan')
+                    ->label(__('Ochilgan'))
                     ->date('d.m.Y')
                     ->sortable(),
                 TextColumn::make('visit.vehicle.vin')
-                    ->label('Mashina')
+                    ->label(__('Mashina'))
                     ->formatStateUsing(static fn (Dispute $record): string => $record->visit->vehicle->brand.' '.$record->visit->vehicle->model)
                     ->description(static fn (Dispute $record): string => $record->visit->vehicle->vin),
                 TextColumn::make('visit.visit_date')
-                    ->label('Tashrif sanasi')
+                    ->label(__('Tashrif sanasi'))
                     ->date('d.m.Y'),
                 TextColumn::make('reason')
-                    ->label("E'tiroz")
+                    ->label(__("E'tiroz"))
                     ->limit(60)
                     ->wrap()
                     ->tooltip(static fn (Dispute $record): string => (string) $record->reason),
                 TextColumn::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->badge()
                     ->formatStateUsing(static fn (DisputeStatus $state): string => $state->label())
                     ->color(static fn (DisputeStatus $state): string => $state->color()),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->options(DisputeStatus::options()),
             ])
             ->recordActions([
-                ViewAction::make()->label("Ko'rish"),
+                ViewAction::make()->label(__("Ko'rish")),
                 self::respondAction(),
             ])
-            ->emptyStateHeading("Nizo yo'q")
-            ->emptyStateDescription("Egalar tasdiqlangan yozuvga 30 kun ichida e'tiroz bildirsa, shu yerda ko'rinadi.")
+            ->emptyStateHeading(__("Nizo yo'q"))
+            ->emptyStateDescription(__("Egalar tasdiqlangan yozuvga 30 kun ichida e'tiroz bildirsa, shu yerda ko'rinadi."))
             ->emptyStateIcon('heroicon-o-scale');
     }
 
     public static function respondAction(): Action
     {
         return Action::make('respond')
-            ->label('Javob yozish')
+            ->label(__('Javob yozish'))
             ->icon('heroicon-o-chat-bubble-left-right')
             ->color('primary')
             ->authorize('respond')
-            ->modalHeading('Nizoga ustaxona javobi')
-            ->modalDescription('Javob egasiga va moderatorga ko\'rinadi. Moderator yakuniy qaror chiqaradi.')
-            ->modalSubmitActionLabel('Yuborish')
+            ->modalHeading(__('Nizoga ustaxona javobi'))
+            ->modalDescription(__('Javob egasiga va moderatorga ko\'rinadi. Moderator yakuniy qaror chiqaradi.'))
+            ->modalSubmitActionLabel(__('Yuborish'))
             ->schema([
                 Textarea::make('response')
-                    ->label('Javob')
+                    ->label(__('Javob'))
                     ->required()
                     ->minLength(10)
                     ->maxLength(5000)
@@ -212,7 +223,7 @@ final class DisputeResource extends Resource
 
                 $record->refresh();
 
-                Notification::make()->success()->title('Javob yuborildi')->send();
+                Notification::make()->success()->title(__('Javob yuborildi'))->send();
             });
     }
 

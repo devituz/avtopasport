@@ -25,13 +25,13 @@ final class RemoveVehiclePhoto
             $vehicle = Vehicle::query()->whereKey($v->getKey())->lockForUpdate()->firstOrFail();
 
             if (Gate::forUser($owner)->denies('manage', $vehicle)) {
-                throw new DomainException('Rasmni faqat mashinaning joriy egasi o‘chira oladi.');
+                throw new DomainException(__('Rasmni faqat mashinaning joriy egasi o‘chira oladi.'));
             }
 
             $oldPath = $vehicle->photo_path;
 
             if (! is_string($oldPath) || $oldPath === '') {
-                throw new DomainException('Mashinada rasm yo‘q.');
+                throw new DomainException(__('Mashinada rasm yo‘q.'));
             }
 
             $vehicle->forceFill(['photo_path' => null])->save();

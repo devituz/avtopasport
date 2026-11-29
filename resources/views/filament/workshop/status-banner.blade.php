@@ -6,20 +6,20 @@
         \App\Enums\WorkshopStatus::Pending => [
             'color' => 'warning',
             'icon' => 'heroicon-o-clock',
-            'title' => 'Ustaxona tekshiruvda — tasdiq kutilmoqda',
-            'body' => "Moderator ustaxonangizni tekshirmoqda. Ishlashda davom etishingiz mumkin, lekin hozircha yozuvlaringiz ishonch balida «tasdiqlanmagan ustaxona» belgisi bilan chiqadi, egasiz mashinalar tarixi esa faqat tasdiqlangan ustaxonalarga ochiq.",
+            'title' => __('Ustaxona tekshiruvda — tasdiq kutilmoqda'),
+            'body' => __("Moderator ustaxonangizni tekshirmoqda. Ishlashda davom etishingiz mumkin, lekin hozircha yozuvlaringiz ishonch balida «tasdiqlanmagan ustaxona» belgisi bilan chiqadi, egasiz mashinalar tarixi esa faqat tasdiqlangan ustaxonalarga ochiq."),
         ],
         \App\Enums\WorkshopStatus::Suspended => [
             'color' => 'gray',
             'icon' => 'heroicon-o-pause-circle',
-            'title' => "Ustaxona faoliyati to'xtatilgan",
-            'body' => "Yangi tashrif va pasport yaratib bo'lmaydi. Oldingi yozuvlar ko'rinishda qoladi. Sababini bilish uchun moderatorga murojaat qiling.",
+            'title' => __("Ustaxona faoliyati to'xtatilgan"),
+            'body' => __("Yangi tashrif va pasport yaratib bo'lmaydi. Oldingi yozuvlar ko'rinishda qoladi. Sababini bilish uchun moderatorga murojaat qiling."),
         ],
         \App\Enums\WorkshopStatus::Blocked => [
             'color' => 'danger',
             'icon' => 'heroicon-o-no-symbol',
-            'title' => 'Ustaxona bloklangan',
-            'body' => "Yangi tashrif va pasport yaratib bo'lmaydi. Oldingi yozuvlaringiz ogohlantirish belgisi bilan ko'rinadi. Batafsil ma'lumot uchun moderatorga murojaat qiling.",
+            'title' => __('Ustaxona bloklangan'),
+            'body' => __("Yangi tashrif va pasport yaratib bo'lmaydi. Oldingi yozuvlaringiz ogohlantirish belgisi bilan ko'rinadi. Batafsil ma'lumot uchun moderatorga murojaat qiling."),
         ],
         default => null,
     };

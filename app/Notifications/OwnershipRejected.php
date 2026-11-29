@@ -21,20 +21,19 @@ final class OwnershipRejected extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Egalik da‘vosi rad etildi';
+        return __('Egalik da‘vosi rad etildi');
     }
 
     protected function body(object $notifiable): string
     {
         $vehicle = $this->ownership->vehicle;
 
-        return sprintf(
-            '%s %s (VIN %s) bo‘yicha da‘vongiz rad etildi. Sabab: %s',
-            $vehicle->brand,
-            $vehicle->model,
-            $vehicle->vin,
-            (string) $this->ownership->rejection_reason,
-        );
+        return __(':brand :model (VIN :vin) bo‘yicha da‘vongiz rad etildi. Sabab: :reason', [
+            'brand' => $vehicle->brand,
+            'model' => $vehicle->model,
+            'vin' => $vehicle->vin,
+            'reason' => (string) $this->ownership->rejection_reason,
+        ]);
     }
 
     protected function icon(): string

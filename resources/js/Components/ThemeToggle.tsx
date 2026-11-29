@@ -1,6 +1,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/lib/theme';
 import { cn } from './cn';
+import { useT } from '@/lib/i18n';
 
 /**
  * Yagona mavzu almashtirgich (ommaviy sahifalar, kabinet va kirish sahifalari — hammasi shuni ishlatadi).
@@ -9,8 +10,9 @@ import { cn } from './cn';
  */
 export function ThemeToggle({ className }: { className?: string }) {
     const { dark, toggle } = useTheme();
-    const current = dark ? 'Qorong‘i rejim' : 'Yorug‘ rejim';
-    const next = dark ? 'Yorug‘ rejimga o‘tish' : 'Qorong‘i rejimga o‘tish';
+    const { t } = useT();
+    const current = dark ? t('Qorong‘i rejim') : t('Yorug‘ rejim');
+    const next = dark ? t('Yorug‘ rejimga o‘tish') : t('Qorong‘i rejimga o‘tish');
 
     return (
         <button

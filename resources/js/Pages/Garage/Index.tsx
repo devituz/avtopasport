@@ -10,6 +10,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { formatPlate } from '@/lib/phone';
 import { VehicleStatusBadge } from '@/lib/VehicleStatusBadge';
 import { route } from '@/lib/route';
+import { useT } from '@/lib/i18n';
 import type { GarageVehicle, IncomingTransfer, RejectedClaim } from '@/types';
 
 export default function GarageIndex({
@@ -22,21 +23,22 @@ export default function GarageIndex({
     rejectedClaims?: RejectedClaim[];
 }) {
     const reduce = useReducedMotion();
+    const { t, tChoice } = useT();
 
     return (
-        <AppLayout title="Garaj">
+        <AppLayout title={t('Garaj')}>
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">Garajim</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">{t('Garajim')}</h1>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                         {vehicles.length > 0
-                            ? `${vehicles.length} ta mashina · platformada qayd etilgan xizmat tarixi`
-                            : 'Mashinangizni qo‘shing va uning xizmat tarixini kuzating'}
+                            ? `${tChoice(':count ta mashina', vehicles.length)} · ${t('platformada qayd etilgan xizmat tarixi')}`
+                            : t('Mashinangizni qo‘shing va uning xizmat tarixini kuzating')}
                     </p>
                 </div>
                 {vehicles.length > 0 && (
                     <LinkButton href={route('vehicles.create')} icon={<Plus className="size-4" />} className="hidden sm:inline-flex">
-                        Mashina qo‘shish
+                        {t('Mashina qo‘shish')}
                     </LinkButton>
                 )}
             </div>
@@ -44,10 +46,10 @@ export default function GarageIndex({
             {incomingTransfers.length > 0 && (
                 <section aria-labelledby="incoming-title" className="mt-6 space-y-3">
                     <h2 id="incoming-title" className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
-                        <Inbox className="size-4" /> Sizga topshirilayotgan mashinalar
+                        <Inbox className="size-4" /> {t('Sizga topshirilayotgan mashinalar')}
                     </h2>
-                    {incomingTransfers.map((t) => (
-                        <IncomingTransferCard key={t.public_id} transfer={t} />
+                    {incomingTransfers.map((tr) => (
+                        <IncomingTransferCard key={tr.public_id} transfer={tr} />
                     ))}
                 </section>
             )}
@@ -55,7 +57,7 @@ export default function GarageIndex({
             {rejectedClaims.length > 0 && (
                 <section id="rejected-claims" aria-labelledby="rejected-title" className="mt-6 scroll-mt-24 space-y-3">
                     <h2 id="rejected-title" className="flex items-center gap-2 text-sm font-semibold text-rose-800 dark:text-rose-300">
-                        <CircleX className="size-4" /> Rad etilgan da‘volar
+                        <CircleX className="size-4" /> {t('Rad etilgan da‘volar')}
                     </h2>
                     {rejectedClaims.map((c) => (
                         <RejectedClaimCard key={c.id} claim={c} />
@@ -67,7 +69,7 @@ export default function GarageIndex({
                 <Onboarding />
             ) : (
                 <motion.ul
-                    className="mt-6 grid gap-4 sm:grid-cols-2"
+                    className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2"
                     initial={reduce ? false : 'hidden'}
                     animate="show"
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
@@ -75,6 +77,7 @@ export default function GarageIndex({
                     {vehicles.map((v) => (
                         <motion.li
                             key={v.public_id}
+                            className="min-w-0"
                             variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.2 } } }}
                         >
                             <VehicleCard vehicle={v} />
@@ -87,6 +90,7 @@ export default function GarageIndex({
 }
 
 function VehicleCard({ vehicle: v }: { vehicle: GarageVehicle }) {
+    const { t, tChoice } = useT();
     const risky = v.anomalies_count > 0 || v.disputed_count > 0;
 
     return (
@@ -127,9 +131,9 @@ function VehicleCard({ vehicle: v }: { vehicle: GarageVehicle }) {
                 </div>
 
                 <dl className="mt-4 grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
-                    <MiniStat label="Tashriflar" value={String(v.visits_count)} />
-                    <MiniStat label="Oxirgi probeg" value={formatKm(v.last_km)} />
-                    <MiniStat label="Oxirgi tashrif" value={formatDate(v.last_visit_date)} />
+                    <MiniStat label={t('Tashriflar')} value={String(v.visits_count)} />
+                    <MiniStat label={t('Oxirgi probeg')} value={formatKm(v.last_km)} />
+                    <MiniStat label={t('Oxirgi tashrif')} value={formatDate(v.last_visit_date)} />
                 </dl>
 
                 <div
@@ -146,14 +150,14 @@ function VehicleCard({ vehicle: v }: { vehicle: GarageVehicle }) {
                         {risky ? <TriangleAlert className="size-4" /> : <ShieldCheck className="size-4" />}
                         {risky
                             ? [
-                                  v.anomalies_count > 0 && `${v.anomalies_count} ta probeg anomaliyasi`,
-                                  v.disputed_count > 0 && `${v.disputed_count} ta e'tirozdagi yozuv`,
+                                  v.anomalies_count > 0 && tChoice(':count ta probeg anomaliyasi', v.anomalies_count),
+                                  v.disputed_count > 0 && tChoice(':count ta e‘tirozdagi yozuv', v.disputed_count),
                               ]
                                   .filter(Boolean)
                                   .join(' · ')
                             : v.visits_count > 0
-                              ? 'Ogohlantirishlar yo‘q'
-                              : 'Hali tasdiqlangan tashrif yo‘q'}
+                              ? t('Ogohlantirishlar yo‘q')
+                              : t('Hali tasdiqlangan tashrif yo‘q')}
                     </span>
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -165,18 +169,19 @@ function VehicleCard({ vehicle: v }: { vehicle: GarageVehicle }) {
 function MiniStat({ label, value }: { label: string; value: string }) {
     return (
         <div className="px-3 py-3 text-center">
-            <dt className="text-[11px] text-slate-500 dark:text-slate-400">{label}</dt>
+            <dt className="truncate text-xs text-slate-500 dark:text-slate-400">{label}</dt>
             <dd className="mt-0.5 truncate text-sm font-semibold text-slate-900 tabular-nums dark:text-slate-100">{value}</dd>
         </div>
     );
 }
 
-function IncomingTransferCard({ transfer: t }: { transfer: IncomingTransfer }) {
+function IncomingTransferCard({ transfer: tr }: { transfer: IncomingTransfer }) {
+    const { t } = useT();
     const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
 
     const act = (kind: 'accept' | 'decline') => {
         router.post(
-            route(kind === 'accept' ? 'transfers.accept' : 'transfers.decline', t.public_id),
+            route(kind === 'accept' ? 'transfers.accept' : 'transfers.decline', tr.public_id),
             {},
             { preserveScroll: true, onStart: () => setBusy(kind), onFinish: () => setBusy(null) },
         );
@@ -190,18 +195,18 @@ function IncomingTransferCard({ transfer: t }: { transfer: IncomingTransfer }) {
                 </span>
                 <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white">
-                        {t.vehicle.brand} {t.vehicle.model} · {t.vehicle.year}
+                        {tr.vehicle.brand} {tr.vehicle.model} · {tr.vehicle.year}
                     </div>
-                    <div className="truncate font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">{t.vehicle.vin}</div>
-                    {t.expires_at && <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">Amal qiladi: {formatDate(t.expires_at)} gacha</div>}
+                    <div className="truncate font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">{tr.vehicle.vin}</div>
+                    {tr.expires_at && <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{t('Amal qiladi: :date gacha', { date: formatDate(tr.expires_at) })}</div>}
                 </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex">
                 <Button variant="secondary" onClick={() => act('decline')} disabled={busy !== null} icon={<X className="size-4" />}>
-                    {busy === 'decline' ? 'Rad etilmoqda…' : 'Rad etish'}
+                    {busy === 'decline' ? t('Rad etilmoqda…') : t('Rad etish')}
                 </Button>
                 <Button onClick={() => act('accept')} disabled={busy !== null} icon={<Check className="size-4" />}>
-                    {busy === 'accept' ? 'Qabul qilinmoqda…' : 'Qabul qilish'}
+                    {busy === 'accept' ? t('Qabul qilinmoqda…') : t('Qabul qilish')}
                 </Button>
             </div>
         </Card>
@@ -209,6 +214,7 @@ function IncomingTransferCard({ transfer: t }: { transfer: IncomingTransfer }) {
 }
 
 function RejectedClaimCard({ claim: c }: { claim: RejectedClaim }) {
+    const { t } = useT();
     return (
         <Card className="p-4 ring-rose-300/70 dark:ring-rose-500/30" data-testid="rejected-claim">
             <div className="flex items-start gap-3">
@@ -224,14 +230,14 @@ function RejectedClaimCard({ claim: c }: { claim: RejectedClaim }) {
                     </div>
                     <div className="truncate font-mono text-xs tracking-wider text-slate-500 dark:text-slate-400">{c.vehicle.vin}</div>
                     <p className="mt-2 text-sm text-slate-800 dark:text-slate-200">
-                        <span className="font-medium">Sabab:</span> {c.reason}
+                        <span className="font-medium">{t('Sabab:')}</span> {c.reason}
                     </p>
                     <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                        Qayta urinish: VIN’ni qayta qo‘shing yoki qo‘llab-quvvatlashga murojaat qiling.
+                        {t('Qayta urinish: VIN’ni qayta qo‘shing yoki qo‘llab-quvvatlashga murojaat qiling.')}
                     </p>
                     <div className="mt-3">
                         <LinkButton href={route('vehicles.create')} variant="secondary" size="sm" icon={<Plus className="size-4" />}>
-                            VIN’ni qayta qo‘shish
+                            {t('VIN’ni qayta qo‘shish')}
                         </LinkButton>
                     </div>
                 </div>
@@ -241,21 +247,22 @@ function RejectedClaimCard({ claim: c }: { claim: RejectedClaim }) {
 }
 
 function Onboarding() {
+    const { t } = useT();
     const steps = [
-        { icon: <Car className="size-5" />, title: 'Mashinani qo‘shing', text: 'VIN kodini kiriting. Ustaxona avval qayd etgan bo‘lsa — tarixni o‘zingizga biriktirasiz.' },
-        { icon: <Gauge className="size-5" />, title: 'Tarix yig‘iladi', text: 'Har tashrifni ustaxona kiritadi va tasdiqlaydi. Probeg avtomatik nazorat qilinadi.' },
-        { icon: <QrCode className="size-5" />, title: 'Xaridorga ulashing', text: 'Muddatli havola yoki QR orqali ishonchli hisobot — shaxsiy ma’lumotlaringizsiz.' },
+        { icon: <Car className="size-5" />, title: t('Mashinani qo‘shing'), text: t('VIN kodini kiriting. Ustaxona avval qayd etgan bo‘lsa — tarixni o‘zingizga biriktirasiz.') },
+        { icon: <Gauge className="size-5" />, title: t('Tarix yig‘iladi'), text: t('Har tashrifni ustaxona kiritadi va tasdiqlaydi. Probeg avtomatik nazorat qilinadi.') },
+        { icon: <QrCode className="size-5" />, title: t('Xaridorga ulashing'), text: t('Muddatli havola yoki QR orqali ishonchli hisobot — shaxsiy ma’lumotlaringizsiz.') },
     ];
 
     return (
         <div className="mt-6 space-y-6">
             <EmptyState
                 icon={<Car className="size-6" />}
-                title="Garajingiz hozircha bo‘sh"
-                description="Birinchi mashinangizni qo‘shing — uning ustaxonalarda qayd etilgan xizmat tarixi shu yerda paydo bo‘ladi."
+                title={t('Garajingiz hozircha bo‘sh')}
+                description={t('Birinchi mashinangizni qo‘shing — uning ustaxonalarda qayd etilgan xizmat tarixi shu yerda paydo bo‘ladi.')}
                 action={
                     <LinkButton href={route('vehicles.create')} size="lg" icon={<Plus className="size-4" />}>
-                        Mashina qo‘shish
+                        {t('Mashina qo‘shish')}
                     </LinkButton>
                 }
                 className="bg-white/60 dark:bg-slate-900/40"

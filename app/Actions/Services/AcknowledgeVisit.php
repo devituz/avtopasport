@@ -24,18 +24,18 @@ final class AcknowledgeVisit
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== VisitStatus::Confirmed) {
-                throw new DomainException('Faqat tasdiqlangan yozuvni belgilash mumkin.');
+                throw new DomainException(__('Faqat tasdiqlangan yozuvni belgilash mumkin.'));
             }
 
             /** @var Vehicle $vehicle */
             $vehicle = $locked->vehicle()->firstOrFail();
 
             if ($vehicle->currentOwner()?->getKey() !== $owner->getKey()) {
-                throw new DomainException('Faqat mashinaning joriy egasi yozuvni tasdiqlay oladi.');
+                throw new DomainException(__('Faqat mashinaning joriy egasi yozuvni tasdiqlay oladi.'));
             }
 
             if ($locked->owner_ack_at !== null) {
-                throw new DomainException('Siz bu yozuvni allaqachon tasdiqlagansiz.');
+                throw new DomainException(__('Siz bu yozuvni allaqachon tasdiqlagansiz.'));
             }
 
             $locked->update(['owner_ack_at' => now()]);

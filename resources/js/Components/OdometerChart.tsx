@@ -2,6 +2,7 @@ import { Gauge } from 'lucide-react';
 import { useId } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { OdometerPoint } from '../types';
+import { useT } from '@/lib/i18n';
 import { cn } from './cn';
 import { formatDate, formatKm, formatNumber } from './format';
 import { EmptyState } from './ui/EmptyState';
@@ -22,13 +23,14 @@ function PointDot({ cx, cy, payload }: DotProps) {
 }
 
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: ReadonlyArray<{ payload: OdometerPoint }> }) {
+    const { t } = useT();
     if (!active || !payload?.length) return null;
     const point = payload[0].payload;
     return (
         <div className="rounded-xl bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
             <p className="text-xs text-slate-500 dark:text-slate-400">{formatDate(point.date)}</p>
             <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-50">{formatKm(point.km)}</p>
-            {point.anomaly && <p className="mt-0.5 text-xs font-medium text-rose-600 dark:text-rose-400">Probeg kamaygan — anomaliya</p>}
+            {point.anomaly && <p className="mt-0.5 text-xs font-medium text-rose-600 dark:text-rose-400">{t('Probeg kamaygan — anomaliya')}</p>}
         </div>
     );
 }
@@ -36,14 +38,15 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Readonl
 /** Probeg grafigi: gradient area, anomaliya nuqtalari qizil. */
 export function OdometerChart({ points, className, height = 240 }: { points: OdometerPoint[]; className?: string; height?: number }) {
     const gradientId = useId().replace(/:/g, '');
+    const { t, tChoice, locale } = useT();
 
     if (points.length === 0) {
         return (
             <EmptyState
                 className={className}
                 icon={<Gauge className="size-6" />}
-                title="Probeg ma’lumoti yo‘q"
-                description="Tasdiqlangan tashriflar paydo bo‘lgach, grafik shu yerda chiziladi."
+                title={t('Probeg ma’lumoti yo‘q')}
+                description={t('Tasdiqlangan tashriflar paydo bo‘lgach, grafik shu yerda chiziladi.')}
             />
         );
     }
@@ -56,7 +59,10 @@ export function OdometerChart({ points, className, height = 240 }: { points: Odo
                 className="text-slate-200 dark:text-slate-800"
                 style={{ height }}
                 role="img"
-                aria-label={`Probeg grafigi: ${points.length} ta nuqta, oxirgisi ${formatKm(points[points.length - 1].km)}${anomalies ? `, ${anomalies} ta anomaliya` : ''}`}
+                aria-label={
+                    t('Probeg grafigi: :points, oxirgisi :km', { points: tChoice(':count ta nuqta', points.length), km: formatKm(points[points.length - 1].km) }) +
+                    (anomalies ? `, ${tChoice(':count ta anomaliya', anomalies)}` : '')
+                }
             >
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
@@ -76,11 +82,11 @@ export function OdometerChart({ points, className, height = 240 }: { points: Odo
                             minTickGap={24}
                         />
                         <YAxis
-                            tickFormatter={(v: number) => (v >= 1000 ? `${formatNumber(Math.round(v / 1000))}k` : String(v))}
+                            tickFormatter={(v: number) => (v >= 1000 ? `${formatNumber(Math.round(v / 1000))}${t('k')}`.replace(/ /g, '\u00a0') : String(v))}
                             tick={{ fontSize: 11, fill: '#94a3b8' }}
                             tickLine={false}
                             axisLine={false}
-                            width={44}
+                            width={locale === 'ru' ? 62 : 44}
                         />
                         <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#94a3b8', strokeDasharray: '4 4' }} />
                         <Area
@@ -98,10 +104,10 @@ export function OdometerChart({ points, className, height = 240 }: { points: Odo
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-emerald-500" /> Qayd etilgan probeg
+                    <span className="size-2.5 rounded-full bg-emerald-500" /> {t('Qayd etilgan probeg')}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-rose-500" /> Anomaliya (oldingi yozuvdan kam)
+                    <span className="size-2.5 rounded-full bg-rose-500" /> {t('Anomaliya (oldingi yozuvdan kam)')}
                 </span>
             </div>
         </div>

@@ -20,20 +20,19 @@ final class VisitConfirmed extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Yangi xizmat yozuvi tasdiqlandi';
+        return __('Yangi xizmat yozuvi tasdiqlandi');
     }
 
     protected function body(object $notifiable): string
     {
         $vehicle = $this->visit->vehicle;
 
-        return sprintf(
-            '%s %s: %s ustaxonasida %s sanadagi tashrif tasdiqlandi.',
-            $vehicle->brand,
-            $vehicle->model,
-            $this->visit->workshop->name,
-            $this->visit->visit_date->format('d.m.Y'),
-        );
+        return __(':brand :model: :workshop ustaxonasida :date sanadagi tashrif tasdiqlandi.', [
+            'brand' => $vehicle->brand,
+            'model' => $vehicle->model,
+            'workshop' => $this->visit->workshop->name,
+            'date' => $this->visit->visit_date->format('d.m.Y'),
+        ]);
     }
 
     protected function icon(): string

@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { History } from 'lucide-react';
 import type { Visit, VisitVariant } from '../types';
+import { useT } from '@/lib/i18n';
 import { cn } from './cn';
 import { TRUST_LEVEL_STYLE } from './trust';
 import { EmptyState } from './ui/EmptyState';
@@ -19,20 +20,21 @@ export interface TimelineProps {
 /** Vertikal xizmat tarixi: har tashrif — ochiladigan VisitCard, nuqta rangi ishonch darajasiga mos. */
 export function Timeline({ visits, variant, onAcknowledge, onDispute, emptyTitle, emptyDescription, className }: TimelineProps) {
     const reduce = useReducedMotion();
+    const { t } = useT();
 
     if (visits.length === 0) {
         return (
             <EmptyState
                 className={className}
                 icon={<History className="size-6" />}
-                title={emptyTitle ?? 'Hali tashriflar yo‘q'}
-                description={emptyDescription ?? 'Ustaxona tashrifni qayd etib, tasdiqlagach u shu yerda paydo bo‘ladi.'}
+                title={emptyTitle ?? t('Hali tashriflar yo‘q')}
+                description={emptyDescription ?? t('Ustaxona tashrifni qayd etib, tasdiqlagach u shu yerda paydo bo‘ladi.')}
             />
         );
     }
 
     return (
-        <ol className={cn('relative space-y-4', className)} aria-label="Xizmat tarixi">
+        <ol className={cn('relative space-y-4', className)} aria-label={t('Xizmat tarixi')}>
             <span aria-hidden className="absolute top-3 bottom-3 left-[11px] w-px bg-slate-200 dark:bg-slate-800" />
             {visits.map((visit, i) => (
                 <motion.li

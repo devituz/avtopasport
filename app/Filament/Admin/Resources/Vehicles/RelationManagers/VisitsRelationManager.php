@@ -11,6 +11,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Mashinaning xizmat tarixi — faqat o'qish.
@@ -19,11 +20,20 @@ final class VisitsRelationManager extends RelationManager
 {
     protected static string $relationship = 'visits';
 
-    protected static ?string $title = 'Xizmat tarixi';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Xizmat tarixi');
+    }
 
-    protected static ?string $modelLabel = 'tashrif';
+    protected static function getModelLabel(): string
+    {
+        return __('tashrif');
+    }
 
-    protected static ?string $pluralModelLabel = 'tashriflar';
+    protected static function getPluralModelLabel(): string
+    {
+        return __('tashriflar');
+    }
 
     public function isReadOnly(): bool
     {
@@ -39,7 +49,7 @@ final class VisitsRelationManager extends RelationManager
             ->headerActions([])
             ->recordActions([
                 Action::make('open')
-                    ->label('Ko‘rish')
+                    ->label(__('Ko‘rish'))
                     ->icon(Heroicon::OutlinedEye)
                     ->url(fn (ServiceVisit $record): string => ServiceVisitResource::getUrl('view', ['record' => $record])),
             ])
@@ -48,7 +58,7 @@ final class VisitsRelationManager extends RelationManager
             ->defaultSort('visit_date', 'desc')
             ->striped()
             ->emptyStateIcon(Heroicon::OutlinedClipboardDocumentList)
-            ->emptyStateHeading('Tashriflar yo‘q')
-            ->emptyStateDescription('Bu mashina bo‘yicha hali xizmat yozuvi kiritilmagan.');
+            ->emptyStateHeading(__('Tashriflar yo‘q'))
+            ->emptyStateDescription(__('Bu mashina bo‘yicha hali xizmat yozuvi kiritilmagan.'));
     }
 }

@@ -17,7 +17,7 @@ final class ListVehicles extends ListRecords
     {
         return [
             Action::make('find')
-                ->label('Mashinani topish')
+                ->label(__('Mashinani topish'))
                 ->icon('heroicon-o-qr-code')
                 ->url(FindVehicle::getUrl()),
         ];

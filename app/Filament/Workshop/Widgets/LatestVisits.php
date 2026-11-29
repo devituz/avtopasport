@@ -30,7 +30,7 @@ final class LatestVisits extends TableWidget
         $workshop = Filament::getTenant();
 
         return $table
-            ->heading("So'nggi 10 tashrif")
+            ->heading(__("So'nggi 10 tashrif"))
             ->query(
                 ServiceVisit::query()
                     ->where('workshop_id', $workshop?->getKey() ?? 0)
@@ -42,37 +42,37 @@ final class LatestVisits extends TableWidget
             ->striped()
             ->columns([
                 TextColumn::make('visit_date')
-                    ->label('Sana')
+                    ->label(__('Sana'))
                     ->date('d.m.Y'),
                 TextColumn::make('vehicle.vin')
-                    ->label('Mashina')
+                    ->label(__('Mashina'))
                     ->formatStateUsing(static fn (ServiceVisit $record): string => $record->vehicle->brand.' '.$record->vehicle->model)
                     ->description(static fn (ServiceVisit $record): string => $record->vehicle->vin)
                     ->fontFamily('mono'),
                 TextColumn::make('odometer_km')
-                    ->label('Probeg')
+                    ->label(__('Probeg'))
                     ->formatStateUsing(static fn (mixed $state): string => Fmt::number($state))
-                    ->suffix(' km')
+                    ->suffix(__(' km'))
                     ->color(static fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'danger' : null),
                 IconColumn::make('odometer_anomaly')
-                    ->label('Anomaliya')
+                    ->label(__('Anomaliya'))
                     ->boolean()
                     ->trueIcon('heroicon-o-exclamation-triangle')
                     ->falseIcon('heroicon-o-minus')
                     ->trueColor('danger')
                     ->falseColor('gray'),
                 TextColumn::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->badge()
                     ->formatStateUsing(static fn (VisitStatus $state): string => $state->label())
                     ->color(static fn (VisitStatus $state): string => $state->color()),
                 TextColumn::make('creator.name')
-                    ->label('Usta')
+                    ->label(__('Usta'))
                     ->toggleable(),
             ])
             ->recordUrl(static fn (ServiceVisit $record): string => ServiceVisitResource::getUrl('view', ['record' => $record]))
-            ->emptyStateHeading("Hali tashrif yo'q")
-            ->emptyStateDescription('Mashinani topib, birinchi tashrifni oching.')
+            ->emptyStateHeading(__("Hali tashrif yo'q"))
+            ->emptyStateDescription(__('Mashinani topib, birinchi tashrifni oching.'))
             ->emptyStateIcon('heroicon-o-wrench-screwdriver');
     }
 }

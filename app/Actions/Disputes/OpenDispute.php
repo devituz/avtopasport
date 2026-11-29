@@ -32,7 +32,7 @@ final class OpenDispute
         $reason = trim($reason);
 
         if (mb_strlen($reason) < self::MIN_REASON_LENGTH) {
-            throw new DomainException("E'tiroz sababi kamida 10 ta belgidan iborat bo'lsin.");
+            throw new DomainException(__("E'tiroz sababi kamida 10 ta belgidan iborat bo'lsin."));
         }
 
         return DB::transaction(static function () use ($owner, $visit, $reason): Dispute {
@@ -40,18 +40,18 @@ final class OpenDispute
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== VisitStatus::Confirmed || ! $locked->status->canTransitionTo(VisitStatus::Disputed)) {
-                throw new DomainException("Faqat tasdiqlangan yozuvga e'tiroz bildirish mumkin.");
+                throw new DomainException(__("Faqat tasdiqlangan yozuvga e'tiroz bildirish mumkin."));
             }
 
             if ($locked->confirmed_at === null || $locked->confirmed_at->copy()->addDays(self::WINDOW_DAYS)->isPast()) {
-                throw new DomainException("E'tiroz muddati (tasdiqlangandan keyin 30 kun) o'tgan.");
+                throw new DomainException(__("E'tiroz muddati (tasdiqlangandan keyin 30 kun) o'tgan."));
             }
 
             /** @var Vehicle $vehicle */
             $vehicle = $locked->vehicle()->firstOrFail();
 
             if ($vehicle->currentOwner()?->getKey() !== $owner->getKey()) {
-                throw new DomainException("Faqat mashinaning joriy egasi e'tiroz bildira oladi.");
+                throw new DomainException(__("Faqat mashinaning joriy egasi e'tiroz bildira oladi."));
             }
 
             $dispute = Dispute::query()->create([

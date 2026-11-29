@@ -33,11 +33,17 @@ final class AuthController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'phone' => "Telefon raqami yoki parol noto'g'ri.",
+                'phone' => __("Telefon raqami yoki parol noto'g'ri."),
             ]);
         }
 
         $request->session()->regenerate();
+
+        // Profilda til tanlanmagan bo'lsa — hozirgi (cookie/brauzer) tilini eslab qolamiz.
+        $user = $request->user();
+        if ($user instanceof User && $user->locale === null) {
+            $user->forceFill(['locale' => app()->getLocale()])->save();
+        }
 
         return redirect()->intended(route('garage'));
     }
@@ -56,6 +62,8 @@ final class AuthController extends Controller
                 'phone' => (string) $request->validated('phone'),
                 'password' => (string) $request->validated('password'),
             ]);
+            // Ro'yxatdan o'tgan paytdagi interfeys tili (SetLocale) profilga yoziladi.
+            $user->forceFill(['locale' => app()->getLocale()])->save();
 
             // FR-4.4: shu telefonga yuborilgan ustaxona takliflarini ulash.
             $linkInvites->handle($user);
@@ -66,13 +74,13 @@ final class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        $message = "Xush kelibsiz, {$user->name}! Hisobingiz yaratildi.";
+        $message = __('Xush kelibsiz, :name! Hisobingiz yaratildi.', ['name' => $user->name]);
 
         // FR-4.4: taklif orqali ustaxonaga ulangan yangi usta buni darhol bilsin (aks holda panel faqat profil varag'ida).
         $joined = $user->workshops()->wherePivot('active', true)->orderBy('workshops.name')->pluck('workshops.name');
 
         if ($joined->isNotEmpty()) {
-            $message .= ' Siz «'.$joined->implode('», «').'» ustaxonasiga xodim sifatida qo‘shildingiz — ustaxona paneli: Profil → Panellar.';
+            $message .= ' '.__('Siz «:workshops» ustaxonasiga xodim sifatida qo‘shildingiz — ustaxona paneli: Profil → Panellar.', ['workshops' => $joined->implode('», «')]);
         }
 
         return redirect()->route('garage')->with('success', $message);

@@ -23,7 +23,7 @@ final class RejectVisit
         $reason = trim($reason);
 
         if ($reason === '') {
-            throw new DomainException('Qaytarish sababini kiriting.');
+            throw new DomainException(__('Qaytarish sababini kiriting.'));
         }
 
         return DB::transaction(static function () use ($admin, $visit, $reason): ServiceVisit {
@@ -31,14 +31,14 @@ final class RejectVisit
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== VisitStatus::Submitted || ! $locked->status->canTransitionTo(VisitStatus::Draft)) {
-                throw new DomainException('Faqat yuborilgan tashrifni qaytarish mumkin.');
+                throw new DomainException(__('Faqat yuborilgan tashrifni qaytarish mumkin.'));
             }
 
             /** @var Workshop $workshop */
             $workshop = $locked->workshop()->firstOrFail();
 
             if ($admin->roleIn($workshop) !== WorkshopRole::Admin) {
-                throw new DomainException('Tashrifni faqat ustaxona admini qaytara oladi.');
+                throw new DomainException(__('Tashrifni faqat ustaxona admini qaytara oladi.'));
             }
 
             $locked->update([

@@ -32,30 +32,30 @@ final class RegisterVehicle
         $vin = VinValidator::normalize((string) ($data['vin'] ?? ''));
 
         if (! VinValidator::isValid($vin)) {
-            throw new DomainException("VIN noto'g'ri: 17 ta belgi, faqat lotin harflari va raqamlar bo'lishi kerak.");
+            throw new DomainException(__("VIN noto'g'ri: 17 ta belgi, faqat lotin harflari va raqamlar bo'lishi kerak."));
         }
 
         $year = (int) ($data['year'] ?? 0);
         $maxYear = (int) now()->year + 1;
 
         if ($year < 1980 || $year > $maxYear) {
-            throw new DomainException(sprintf("Ishlab chiqarilgan yil 1980 dan %d gacha bo'lishi kerak.", $maxYear));
+            throw new DomainException(__("Ishlab chiqarilgan yil 1980 dan :max gacha bo'lishi kerak.", ['max' => $maxYear]));
         }
 
-        foreach (['brand' => 'Marka', 'model' => 'Model', 'color' => 'Rang'] as $field => $label) {
+        foreach (['brand' => __('Marka'), 'model' => __('Model'), 'color' => __('Rang')] as $field => $label) {
             if (trim((string) ($data[$field] ?? '')) === '') {
-                throw new DomainException("{$label} kiritilishi shart.");
+                throw new DomainException(__(':field kiritilishi shart.', ['field' => $label]));
             }
         }
 
         if ($workshop !== null && ! $workshop->isOperational()) {
-            throw new DomainException('Ustaxona faol emas, yangi pasport yarata olmaydi.');
+            throw new DomainException(__('Ustaxona faol emas, yangi pasport yarata olmaydi.'));
         }
 
         $plate = PlateNormalizer::normalize((string) ($data['plate'] ?? ''));
 
         if ($plate !== '' && ! PlateNormalizer::isValid($plate)) {
-            throw new DomainException(PlateNormalizer::FORMAT_MESSAGE);
+            throw new DomainException(PlateNormalizer::formatMessage());
         }
 
         try {
@@ -64,7 +64,7 @@ final class RegisterVehicle
 
                 // Raqamni "egallash"ga yo'l qo'yilmaydi: joriy raqam butun tizimda bitta mashinaga tegishli.
                 if (PlateNormalizer::isTakenByAnother($plate)) {
-                    throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
+                    throw new DomainException(PlateNormalizer::takenMessage());
                 }
 
                 $vehicle = Vehicle::query()->create([
@@ -113,7 +113,7 @@ final class RegisterVehicle
                 return $vehicle;
             });
         } catch (UniqueConstraintViolationException $e) {
-            throw new DomainException(PlateNormalizer::isActivePlateViolation($e) ? PlateNormalizer::TAKEN_MESSAGE : 'Bu VIN band.');
+            throw new DomainException(PlateNormalizer::isActivePlateViolation($e) ? PlateNormalizer::takenMessage() : __('Bu VIN band.'));
         }
     }
 
@@ -127,7 +127,7 @@ final class RegisterVehicle
         }
 
         if ($existing->isUnclaimed()) {
-            throw new DomainException("Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?");
+            throw new DomainException(__("Bu mashinaning tarixi bor, o'zingizga biriktirasizmi?"));
         }
 
         throw new DomainException(SupportContact::vinTakenMessage());

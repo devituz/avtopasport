@@ -20,20 +20,19 @@ final class TransferInitiated extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Egalikni qabul qilish taklifi';
+        return __('Egalikni qabul qilish taklifi');
     }
 
     protected function body(object $notifiable): string
     {
         $vehicle = $this->transfer->vehicle;
 
-        return sprintf(
-            '%s %s (%d) egaligini sizga topshirish taklif qilindi. Muddat: %s gacha.',
-            $vehicle->brand,
-            $vehicle->model,
-            $vehicle->year,
-            $this->transfer->expires_at->timezone((string) config('app.timezone'))->format('d.m.Y H:i'),
-        );
+        return __(':brand :model (:year) egaligini sizga topshirish taklif qilindi. Muddat: :until gacha.', [
+            'brand' => $vehicle->brand,
+            'model' => $vehicle->model,
+            'year' => (int) $vehicle->year,
+            'until' => $this->transfer->expires_at->timezone((string) config('app.timezone'))->format('d.m.Y H:i'),
+        ]);
     }
 
     protected function icon(): string

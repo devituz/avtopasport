@@ -11,14 +11,14 @@ final class Dashboard extends BaseDashboard
 {
     public static function getNavigationLabel(): string
     {
-        return 'Bosh sahifa';
+        return __('Bosh sahifa');
     }
 
     public function getTitle(): string
     {
         $tenant = Filament::getTenant();
 
-        return $tenant !== null ? (string) $tenant->getAttribute('name') : 'Bosh sahifa';
+        return $tenant !== null ? (string) $tenant->getAttribute('name') : __('Bosh sahifa');
     }
 
     /**

@@ -14,10 +14,10 @@ enum VisitStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Qoralama',
-            self::Submitted => 'Yuborilgan',
-            self::Confirmed => 'Tasdiqlangan',
-            self::Disputed => 'E‘tiroz bildirilgan',
+            self::Draft => __('Qoralama'),
+            self::Submitted => __('Yuborilgan'),
+            self::Confirmed => __('Tasdiqlangan'),
+            self::Disputed => __('E‘tiroz bildirilgan'),
         };
     }
 

@@ -672,7 +672,7 @@ await b.step('E8 garaj: timeline (1 tashrif), probeg grafigi, ishonch bali; narx
     for (const k of ['Motor moyi va moy filtri almashtirildi', 'Old tormoz kolodkalari almashtirildi', W1.name, '45 200']) if (!arts[0].includes(k)) throw new Error('kartada yo\'q: ' + k);
     if (!chart) throw new Error('probeg grafigi yo\'q');
     if (!trust) throw new Error('ishonch bali yo\'q');
-    const img = await b.eval(`document.querySelectorAll('article button[aria-label$="ni kattalashtirish"] img').length`);
+    const img = await b.eval(`document.querySelectorAll('article button img[loading="lazy"]').length`);
     if (!img) throw new Error('surat dalil ko\'rinmadi');
     return `${chart} · ${trust}`;
 });

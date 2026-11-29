@@ -2,11 +2,12 @@ import { motion } from 'motion/react';
 import { Car, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { VehiclePhotoUrls } from '../types';
+import { t, useT } from '@/lib/i18n';
 import { cn } from './cn';
 
 /** `alt` matni: "Chevrolet Cobalt 2019 rasmi". */
 export function vehiclePhotoAlt(v: { brand: string; model: string; year: number }): string {
-    return `${v.brand} ${v.model} ${v.year} rasmi`;
+    return t(':vehicle rasmi', { vehicle: `${v.brand} ${v.model} ${v.year}` });
 }
 
 /**
@@ -56,6 +57,7 @@ export function VehicleThumb({
  * kadrlar to'xtab, yopilgan oyna sahifa ustida qolib ketmasin (Dialog'dagi kabi sabab).
  */
 export function PhotoLightbox({ src, alt, open, onClose }: { src: string | null | undefined; alt: string; open: boolean; onClose: () => void }) {
+    const { t } = useT();
     const closeRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);
     useEffect(() => {
@@ -97,7 +99,7 @@ export function PhotoLightbox({ src, alt, open, onClose }: { src: string | null 
                 ref={closeRef}
                 type="button"
                 onClick={onClose}
-                aria-label="Yopish"
+                aria-label={t('Yopish')}
                 className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
             >
                 <X className="size-5" />

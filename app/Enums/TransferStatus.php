@@ -15,11 +15,11 @@ enum TransferStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Initiated => 'Kutilmoqda',
-            self::Accepted => 'Qabul qilingan',
-            self::Declined => 'Rad etilgan',
-            self::Cancelled => 'Bekor qilingan',
-            self::Expired => 'Muddati o‘tgan',
+            self::Initiated => __('Kutilmoqda'),
+            self::Accepted => __('Qabul qilingan'),
+            self::Declined => __('Rad etilgan'),
+            self::Cancelled => __('Bekor qilingan'),
+            self::Expired => __('Muddati o‘tgan'),
         };
     }
 

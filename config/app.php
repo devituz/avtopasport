@@ -93,6 +93,9 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'uz'),
 
+    // Qo'llab-quvvatlanadigan tillar (SetLocale middleware). Birinchisi — standart.
+    'locales' => ['uz', 'ru'],
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

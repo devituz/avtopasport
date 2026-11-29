@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { Visit, VisitEvidence, VisitVariant } from '../types';
+import { t, useT } from '@/lib/i18n';
 import { cn } from './cn';
 import { daysBetween, formatDate, formatKm, formatNumber, formatSum } from './format';
 import { buildWorkChips, categoryMeta } from './serviceCategory';
@@ -39,6 +40,7 @@ export interface VisitCardProps {
 }
 
 export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpen = false, className }: VisitCardProps) {
+    const { t } = useT();
     const [open, setOpen] = useState(defaultOpen);
     const [lightbox, setLightbox] = useState<number | null>(null);
     const bodyId = useId();
@@ -90,9 +92,9 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                         </span>
                     </div>
                     <h3 className="mt-1.5 flex flex-wrap items-center gap-1.5 text-base font-semibold text-slate-900 dark:text-slate-50">
-                        <span className="min-w-0 break-words">{visit.workshop.name ?? 'Ustaxona'}</span>
+                        <span className="min-w-0 break-words">{visit.workshop.name ?? t('Ustaxona')}</span>
                         {visit.workshop.verified && (
-                            <BadgeCheck className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Tasdiqlangan ustaxona" />
+                            <BadgeCheck className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label={t('Tasdiqlangan ustaxona')} />
                         )}
                     </h3>
                     {visit.workshop.city && (
@@ -102,7 +104,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                         </p>
                     )}
                     {chips.length > 0 && (
-                        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Bajarilgan ishlar">
+                        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t('Bajarilgan ishlar')}>
                             {shownChips.map((chip) => {
                                 const meta = categoryMeta(chip.category);
                                 const Icon = meta.icon;
@@ -122,7 +124,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                             </span>
                                         )}
                                         {chip.count > 1 && (
-                                            <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400" aria-label={`${chip.count} marta`}>
+                                            <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400" aria-label={t(':count marta', { count: chip.count })}>
                                                 ×{chip.count}
                                             </span>
                                         )}
@@ -142,7 +144,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                     <button
                         type="button"
                         onClick={() => setOpen((v) => !v)}
-                        aria-label={open ? 'Yopish' : 'Batafsil'}
+                        aria-label={open ? t('Yopish') : t('Batafsil')}
                         className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none print:hidden dark:text-slate-400 dark:hover:bg-slate-800"
                     >
                         <ChevronDown className={cn('size-5 transition-transform duration-200', open && 'rotate-180')} aria-hidden />
@@ -164,7 +166,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                     >
                         <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5 dark:border-slate-800">
                             <section>
-                                <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Bajarilgan ishlar</h4>
+                                <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('Bajarilgan ishlar')}</h4>
                                 <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
                                     {visit.items.map((item, i) => (
                                         <li key={i} className="flex items-start justify-between gap-3 py-2.5">
@@ -177,7 +179,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                                 <p className="mt-0.5 text-sm break-words text-slate-600 dark:text-slate-400">{item.description}</p>
                                                 {item.part_name && (
                                                     <p className="mt-0.5 text-xs break-words text-slate-500 dark:text-slate-400">
-                                                        Qism: {item.part_name}
+                                                        {t('Qism:')} {item.part_name}
                                                         {isOwner && item.part_number ? (
                                                             <span className="font-mono tracking-wider"> · {item.part_number}</span>
                                                         ) : null}
@@ -190,7 +192,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                 </ul>
                                 {isOwner && visit.total_price != null && (
                                     <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-semibold dark:border-slate-700">
-                                        <span>Jami</span>
+                                        <span>{t('Jami')}</span>
                                         <span className="tabular-nums">{formatSum(visit.total_price)}</span>
                                     </p>
                                 )}
@@ -198,7 +200,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
 
                             {visit.evidence.length > 0 && (
                                 <section>
-                                    <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Dalillar</h4>
+                                    <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('Dalillar')}</h4>
                                     <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
                                         {visit.evidence.map((e) => (
                                             <li key={e.public_id}>
@@ -219,13 +221,13 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                 <section className="space-y-2 text-sm">
                                     {visit.workshop_note && (
                                         <p className="rounded-xl bg-slate-50 p-3 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">Ustaxona izohi</span>
+                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">{t('Ustaxona izohi')}</span>
                                             {visit.workshop_note}
                                         </p>
                                     )}
                                     {visit.owner_note && (
                                         <p className="rounded-xl bg-slate-50 p-3 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">Mening izohim</span>
+                                            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">{t('Mening izohim')}</span>
                                             {visit.owner_note}
                                         </p>
                                     )}
@@ -237,7 +239,7 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                     <p className="flex items-center justify-between gap-2 font-medium text-rose-800 dark:text-rose-300">
                                         <span className="inline-flex items-center gap-1.5">
                                             <MessageSquareWarning className="size-4" aria-hidden />
-                                            E‘tiroz
+                                            {t('E‘tiroz')}
                                         </span>
                                         <Badge tone={visit.dispute.is_open ? 'danger' : 'gray'}>{visit.dispute.status_label}</Badge>
                                     </p>
@@ -245,18 +247,18 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                                         <p className="mt-1.5 text-slate-700 dark:text-slate-300">{visit.dispute.reason}</p>
                                     ) : (
                                         <p className="mt-1.5 text-slate-500 italic dark:text-slate-400">
-                                            E‘tirozni oldingi egasi bildirgan — uning matni maxfiylik uchun ko‘rsatilmaydi.
+                                            {t('E‘tirozni oldingi egasi bildirgan — uning matni maxfiylik uchun ko‘rsatilmaydi.')}
                                         </p>
                                     )}
                                     {visit.dispute.workshop_response && (
                                         <p className="mt-2 text-slate-600 dark:text-slate-400">
-                                            <span className="font-medium">Ustaxona javobi: </span>
+                                            <span className="font-medium">{t('Ustaxona javobi:')} </span>
                                             {visit.dispute.workshop_response}
                                         </p>
                                     )}
                                     {visit.dispute.resolution_note && (
                                         <p className="mt-2 text-slate-600 dark:text-slate-400">
-                                            <span className="font-medium">Moderator qarori: </span>
+                                            <span className="font-medium">{t('Moderator qarori:')} </span>
                                             {visit.dispute.resolution_note}
                                         </p>
                                     )}
@@ -264,22 +266,22 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                             )}
 
                             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                                <Provenance icon={<UserRound className="size-4" />} label="Usta" value={visit.mechanic_name ?? '—'} />
-                                <Provenance icon={<CircleCheck className="size-4" />} label="Tasdiqlagan" value={visit.confirmed_by_name ?? '—'} />
-                                <Provenance icon={<CalendarDays className="size-4" />} label="Bajarilgan sana" value={formatDate(visit.visit_date)} />
-                                <Provenance icon={<PencilLine className="size-4" />} label="Kiritilgan sana" value={formatDate(visit.entered_at)} />
+                                <Provenance icon={<UserRound className="size-4" />} label={t('Usta')} value={visit.mechanic_name ?? '—'} />
+                                <Provenance icon={<CircleCheck className="size-4" />} label={t('Tasdiqlagan')} value={visit.confirmed_by_name ?? '—'} />
+                                <Provenance icon={<CalendarDays className="size-4" />} label={t('Bajarilgan sana')} value={formatDate(visit.visit_date)} />
+                                <Provenance icon={<PencilLine className="size-4" />} label={t('Kiritilgan sana')} value={formatDate(visit.entered_at)} />
                             </dl>
 
                             {(canAcknowledge || canDispute) && (
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     {canAcknowledge && (
                                         <Button onClick={() => onAcknowledge?.(visit.public_id)} icon={<CircleCheck className="size-4" />}>
-                                            Hammasi to‘g‘ri
+                                            {t('Hammasi to‘g‘ri')}
                                         </Button>
                                     )}
                                     {canDispute && (
                                         <Button variant="secondary" onClick={() => onDispute?.(visit.public_id)} icon={<MessageSquareWarning className="size-4" />}>
-                                            E‘tiroz bildirish
+                                            {t('E‘tiroz bildirish')}
                                         </Button>
                                     )}
                                 </div>
@@ -311,15 +313,15 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
 
 function StatusStrip({ visit, anomaly, openDispute }: { visit: Visit; anomaly: boolean; openDispute: boolean }) {
     const badges: { key: string; tone: 'danger' | 'warning' | 'info' | 'success' | 'gray'; icon?: ReactNode; text: string }[] = [];
-    if (anomaly) badges.push({ key: 'anomaly', tone: 'danger', icon: <TriangleAlert className="size-3.5" />, text: 'Probeg anomaliyasi' });
-    if (openDispute) badges.push({ key: 'dispute', tone: 'danger', icon: <MessageSquareWarning className="size-3.5" />, text: 'Ochiq nizo' });
-    else if (visit.disputed) badges.push({ key: 'disputed', tone: 'gray', text: 'Nizo ko‘rib chiqilgan' });
-    if (visit.workshop.blocked) badges.push({ key: 'blocked', tone: 'danger', icon: <Ban className="size-3.5" />, text: 'Ustaxona bloklangan' });
+    if (anomaly) badges.push({ key: 'anomaly', tone: 'danger', icon: <TriangleAlert className="size-3.5" />, text: t('Probeg anomaliyasi') });
+    if (openDispute) badges.push({ key: 'dispute', tone: 'danger', icon: <MessageSquareWarning className="size-3.5" />, text: t('Ochiq nizo') });
+    else if (visit.disputed) badges.push({ key: 'disputed', tone: 'gray', text: t('Nizo ko‘rib chiqilgan') });
+    if (visit.workshop.blocked) badges.push({ key: 'blocked', tone: 'danger', icon: <Ban className="size-3.5" />, text: t('Ustaxona bloklangan') });
     // Ochiq nizo va "Egasi tasdiqlagan" bir yozuvda birga ko'rinmaydi (e'tiroz tasdiqni bekor qiladi).
-    if (visit.owner_ack && !openDispute) badges.push({ key: 'ack', tone: 'success', icon: <CircleCheck className="size-3.5" />, text: 'Egasi tasdiqlagan' });
-    if (visit.is_correction) badges.push({ key: 'correction', tone: 'info', icon: <PencilLine className="size-3.5" />, text: 'Tuzatish yozuvi' });
-    if (visit.corrected_by) badges.push({ key: 'corrected', tone: 'info', text: 'Keyinroq tuzatilgan' });
-    if (visit.entered_late) badges.push({ key: 'late', tone: 'warning', text: 'Kech kiritilgan' });
+    if (visit.owner_ack && !openDispute) badges.push({ key: 'ack', tone: 'success', icon: <CircleCheck className="size-3.5" />, text: t('Egasi tasdiqlagan') });
+    if (visit.is_correction) badges.push({ key: 'correction', tone: 'info', icon: <PencilLine className="size-3.5" />, text: t('Tuzatish yozuvi') });
+    if (visit.corrected_by) badges.push({ key: 'corrected', tone: 'info', text: t('Keyinroq tuzatilgan') });
+    if (visit.entered_late) badges.push({ key: 'late', tone: 'warning', text: t('Kech kiritilgan') });
     if (visit.status === 'draft' || visit.status === 'submitted')
         badges.push({ key: 'status', tone: 'gray', text: visit.status_label ?? visit.status });
 
@@ -393,13 +395,13 @@ function Provenance({ icon, label, value }: { icon: ReactNode; label: string; va
 function EvidenceThumb({ evidence, onOpen }: { evidence: VisitEvidence; onOpen: () => void }) {
     const [failed, setFailed] = useState(false);
     const isImage = isImageEvidence(evidence);
-    const label = evidence.type_label ?? (evidence.type === 'receipt' ? 'Chek' : evidence.type === 'document' ? 'Hujjat' : 'Surat');
+    const label = evidence.type_label ?? (evidence.type === 'receipt' ? t('Chek') : evidence.type === 'document' ? t('Hujjat') : t('Surat'));
     const tile =
         'flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl bg-slate-100 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:ring-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700';
 
     if (!evidence.url) {
         return (
-            <div className={tile} aria-label={`${label} (mavjud emas)`}>
+            <div className={tile} aria-label={t(':label (mavjud emas)', { label })}>
                 <FileText className="size-5" aria-hidden />
                 {label}
             </div>
@@ -408,7 +410,7 @@ function EvidenceThumb({ evidence, onOpen }: { evidence: VisitEvidence; onOpen: 
 
     if (isImage && !failed) {
         return (
-            <button type="button" onClick={onOpen} className={tile} aria-label={`${label}ni kattalashtirish`}>
+            <button type="button" onClick={onOpen} className={tile} aria-label={t('Kattalashtirish: :label', { label })}>
                 <img src={evidence.url} alt={label} loading="lazy" className="size-full object-cover" onError={() => setFailed(true)} />
             </button>
         );
@@ -451,7 +453,7 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
                 <motion.div
                     role="dialog"
                     aria-modal="true"
-                    aria-label="Dalil surati"
+                    aria-label={t('Dalil surati')}
                     className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -461,14 +463,14 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
                 >
                     <img
                         src={current.url}
-                        alt="Dalil surati"
+                        alt={t('Dalil surati')}
                         className="max-h-full max-w-full rounded-xl object-contain"
                         onClick={(e) => e.stopPropagation()}
                     />
                     <button
                         type="button"
                         onClick={close}
-                        aria-label="Yopish"
+                        aria-label={t('Yopish')}
                         className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
                     >
                         <X className="size-5" />
@@ -481,7 +483,7 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
                                     e.stopPropagation();
                                     step(-1);
                                 }}
-                                aria-label="Oldingi"
+                                aria-label={t('Oldingi')}
                                 className="absolute left-3 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
                             >
                                 <ChevronLeft className="size-6" />
@@ -492,7 +494,7 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
                                     e.stopPropagation();
                                     step(1);
                                 }}
-                                aria-label="Keyingi"
+                                aria-label={t('Keyingi')}
                                 className="absolute right-3 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
                             >
                                 <ChevronRight className="size-6" />

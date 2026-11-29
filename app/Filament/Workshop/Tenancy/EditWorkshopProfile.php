@@ -21,7 +21,7 @@ final class EditWorkshopProfile extends EditTenantProfile
 {
     public static function getLabel(): string
     {
-        return 'Ustaxona profili';
+        return __('Ustaxona profili');
     }
 
     public function form(Schema $schema): Schema
@@ -45,6 +45,6 @@ final class EditWorkshopProfile extends EditTenantProfile
 
     protected function getSavedNotificationTitle(): string
     {
-        return 'Profil saqlandi';
+        return __('Profil saqlandi');
     }
 }

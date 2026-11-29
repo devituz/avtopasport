@@ -23,7 +23,7 @@ final class VisitController extends Controller
         $user = $request->user();
         $acknowledge->handle($user, $visit);
 
-        return back()->with('success', 'Rahmat! Yozuv siz tomondan tasdiqlandi — bu uning ishonch balini oshiradi.');
+        return back()->with('success', __('Rahmat! Yozuv siz tomondan tasdiqlandi — bu uning ishonch balini oshiradi.'));
     }
 
     public function dispute(DisputeVisitRequest $request, ServiceVisit $visit, OpenDispute $openDispute): RedirectResponse
@@ -34,6 +34,6 @@ final class VisitController extends Controller
         $user = $request->user();
         $openDispute->handle($user, $visit, (string) $request->validated('reason'));
 
-        return back()->with('success', "E'tiroz qabul qilindi. Ustaxona javob beradi, so'ng moderator hal qiladi.");
+        return back()->with('success', __("E'tiroz qabul qilindi. Ustaxona javob beradi, so'ng moderator hal qiladi."));
     }
 }

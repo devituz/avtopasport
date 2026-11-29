@@ -19,28 +19,28 @@ final class WorkshopForm
     public static function components(bool $stirEditable = true): array
     {
         return [
-            Section::make('Ustaxona ma\'lumotlari')
-                ->description('Mijozlar va xaridorlar ustaxona nomi va shahrini ko\'radi.')
+            Section::make(__('Ustaxona ma\'lumotlari'))
+                ->description(__('Mijozlar va xaridorlar ustaxona nomi va shahrini ko\'radi.'))
                 ->icon('heroicon-o-building-storefront')
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 2])->schema([
                         TextInput::make('name')
-                            ->label('Nomi')
+                            ->label(__('Nomi'))
                             ->required()
                             ->maxLength(120)
-                            ->placeholder('Turbo Servis'),
+                            ->placeholder(__('Turbo Servis')),
                         TextInput::make('stir')
-                            ->label('STIR')
-                            ->helperText('9 ta raqam')
+                            ->label(__('STIR'))
+                            ->helperText(__('9 ta raqam'))
                             ->required($stirEditable)
                             ->disabled(! $stirEditable)
                             ->dehydrated($stirEditable)
                             ->length(9)
                             ->mask('999999999')
                             ->regex('/^\d{9}$/')
-                            ->validationMessages(['regex' => "STIR 9 ta raqamdan iborat bo'lishi kerak."]),
+                            ->validationMessages(['regex' => __("STIR 9 ta raqamdan iborat bo'lishi kerak.")]),
                         TextInput::make('phone')
-                            ->label('Telefon')
+                            ->label(__('Telefon'))
                             ->tel()
             // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
             // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
@@ -48,22 +48,22 @@ final class WorkshopForm
                             ->required()
                             ->placeholder('+998 71 123 45 67'),
                         TextInput::make('city')
-                            ->label('Shahar')
+                            ->label(__('Shahar'))
                             ->required()
                             ->maxLength(80)
-                            ->placeholder('Toshkent'),
+                            ->placeholder(__('Toshkent')),
                         TextInput::make('address')
-                            ->label('Manzil')
+                            ->label(__('Manzil'))
                             ->required()
                             ->maxLength(255)
                             ->columnSpanFull(),
                         TextInput::make('lat')
-                            ->label('Kenglik (ixtiyoriy)')
+                            ->label(__('Kenglik (ixtiyoriy)'))
                             ->numeric()
                             ->minValue(-90)
                             ->maxValue(90),
                         TextInput::make('lng')
-                            ->label('Uzunlik (ixtiyoriy)')
+                            ->label(__('Uzunlik (ixtiyoriy)'))
                             ->numeric()
                             ->minValue(-180)
                             ->maxValue(180),

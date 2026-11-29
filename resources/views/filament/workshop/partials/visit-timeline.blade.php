@@ -14,15 +14,15 @@
                     <div class="ap-value">
                         {{ $visit->visit_date->format('d.m.Y') }}
                         ·
-                        <span @class(['ap-anomaly' => $visit->odometer_anomaly])>{{ number_format($visit->odometer_km, 0, '.', ' ') }} km</span>
+                        <span @class(['ap-anomaly' => $visit->odometer_anomaly])>{{ number_format($visit->odometer_km, 0, '.', ' ') }} {{ __('km') }}</span>
                         @if ($visit->odometer_anomaly)
-                            <x-filament::badge color="danger" icon="heroicon-o-exclamation-triangle" size="sm">Probeg anomaliyasi</x-filament::badge>
+                            <x-filament::badge color="danger" icon="heroicon-o-exclamation-triangle" size="sm">{{ __('Probeg anomaliyasi') }}</x-filament::badge>
                         @endif
                     </div>
                     <div class="ap-label" style="margin-top: .25rem;">
                         {{ $visit->workshop->name }}, {{ $visit->workshop->city }}
                         @if ($visit->workshop->isVerified())
-                            · tasdiqlangan ustaxona
+                            · {{ __('tasdiqlangan ustaxona') }}
                         @endif
                     </div>
                 </div>
@@ -32,10 +32,10 @@
                         <x-filament::badge :color="$trust->level->color()" icon="heroicon-o-shield-check">{{ $trust->score }} · {{ $trust->level->label() }}</x-filament::badge>
                     @endif
                     @if ($visit->amends_visit_id)
-                        <x-filament::badge color="warning">Tuzatish</x-filament::badge>
+                        <x-filament::badge color="warning">{{ __('Tuzatish') }}</x-filament::badge>
                     @endif
                     @if ($url)
-                        <x-filament::link :href="$url" icon="heroicon-o-arrow-top-right-on-square" size="sm">Ochish</x-filament::link>
+                        <x-filament::button tag="a" :href="$url" icon="heroicon-o-arrow-top-right-on-square" size="sm" color="gray" outlined style="min-height: 44px; min-width: 6rem;">{{ __('Ochish') }}</x-filament::button>
                     @endif
                 </div>
             </div>

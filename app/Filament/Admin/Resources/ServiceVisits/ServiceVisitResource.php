@@ -34,7 +34,6 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Route;
-use UnitEnum;
 
 /**
  * Xizmat tashriflari — admin panelda faqat o'qish uchun (create/edit/delete yo'q).
@@ -43,17 +42,29 @@ final class ServiceVisitResource extends Resource
 {
     protected static ?string $model = ServiceVisit::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Reyestr';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static ?int $navigationSort = 20;
 
-    protected static ?string $modelLabel = 'tashrif';
-
-    protected static ?string $pluralModelLabel = 'Xizmat tashriflari';
-
     protected static bool $isGloballySearchable = false;
+
+    public static function getNavigationGroup(): string
+    {
+        return __('Reyestr');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('tashrif');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Xizmat tashriflari');
+    }
 
     public static function canCreate(): bool
     {
@@ -78,158 +89,158 @@ final class ServiceVisitResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Tashrif')
+            Section::make(__('Tashrif'))
                 ->icon(Heroicon::OutlinedClipboardDocumentList)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 4])->schema([
                         TextEntry::make('status')
-                            ->label('Holat')
+                            ->label(__('Holat'))
                             ->badge()
                             ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                             ->color(fn (mixed $state): string => AdminUi::color($state)),
-                        TextEntry::make('visit_date')->label('Sana')->date('d.m.Y'),
+                        TextEntry::make('visit_date')->label(__('Sana'))->date('d.m.Y'),
                         TextEntry::make('odometer_km')
-                            ->label('Probeg')
-                            ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' km')
+                            ->label(__('Probeg'))
+                            ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' '.__('km'))
                             ->color(fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'danger' : null)
                             ->weight('bold'),
-                        TextEntry::make('public_id')->label('ID')->fontFamily('mono')->copyable(),
+                        TextEntry::make('public_id')->label(__('ID'))->fontFamily('mono')->copyable(),
                         TextEntry::make('vehicle.vin')
-                            ->label('Mashina')
+                            ->label(__('Mashina'))
                             ->fontFamily('mono')
                             ->helperText(fn (ServiceVisit $record): string => trim("{$record->vehicle?->brand} {$record->vehicle?->model} {$record->vehicle?->year}"))
                             ->url(fn (ServiceVisit $record): ?string => $record->vehicle !== null
                                 ? VehicleResource::getUrl('view', ['record' => $record->vehicle])
                                 : null),
                         TextEntry::make('workshop.name')
-                            ->label('Ustaxona')
+                            ->label(__('Ustaxona'))
                             ->helperText(fn (ServiceVisit $record): string => (string) AdminUi::label($record->workshop?->status))
                             ->url(fn (ServiceVisit $record): ?string => $record->workshop !== null
                                 ? WorkshopResource::getUrl('view', ['record' => $record->workshop])
                                 : null),
-                        TextEntry::make('creator.name')->label('Usta')->placeholder('—'),
-                        TextEntry::make('confirmer.name')->label('Tasdiqlagan')->placeholder('—'),
+                        TextEntry::make('creator.name')->label(__('Usta'))->placeholder('—'),
+                        TextEntry::make('confirmer.name')->label(__('Tasdiqlagan'))->placeholder('—'),
                     ]),
                 ]),
-            Section::make('Ishonch')
+            Section::make(__('Ishonch'))
                 ->icon(Heroicon::OutlinedShieldCheck)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 2, 'md' => 4])->schema([
                         TextEntry::make('trust_score')
-                            ->label('Ishonch bali')
+                            ->label(__('Ishonch bali'))
                             ->state(fn (ServiceVisit $record): int => AdminUi::trust($record)->score)
                             ->badge()
                             ->color(fn (ServiceVisit $record): string => AdminUi::trust($record)->level->color()),
                         TextEntry::make('trust_level')
-                            ->label('Daraja')
+                            ->label(__('Daraja'))
                             ->state(fn (ServiceVisit $record): string => AdminUi::trust($record)->level->label())
                             ->badge()
                             ->color(fn (ServiceVisit $record): string => AdminUi::trust($record)->level->color()),
-                        IconEntry::make('odometer_anomaly')->label('Probeg anomaliyasi')->boolean()
+                        IconEntry::make('odometer_anomaly')->label(__('Probeg anomaliyasi'))->boolean()
                             ->trueIcon(Heroicon::OutlinedExclamationTriangle)->trueColor('danger')
                             ->falseIcon(Heroicon::OutlinedCheckCircle)->falseColor('success'),
-                        IconEntry::make('entered_late')->label('Kech kiritilgan')->boolean()
+                        IconEntry::make('entered_late')->label(__('Kech kiritilgan'))->boolean()
                             ->trueIcon(Heroicon::OutlinedClock)->trueColor('warning')
                             ->falseIcon(Heroicon::OutlinedCheckCircle)->falseColor('success'),
-                        IconEntry::make('self_confirmed')->label('O‘zi tasdiqlagan')->boolean()
+                        IconEntry::make('self_confirmed')->label(__('O‘zi tasdiqlagan'))->boolean()
                             ->trueColor('warning')->falseColor('success'),
-                        TextEntry::make('owner_ack_at')->label('Ega tasdiqladi')->dateTime('d.m.Y H:i')->placeholder('Yo‘q'),
+                        TextEntry::make('owner_ack_at')->label(__('Ega tasdiqladi'))->dateTime('d.m.Y H:i')->placeholder(__('Yo‘q')),
                         TextEntry::make('trust_flags')
-                            ->label('Omillar')
+                            ->label(__('Omillar'))
                             ->state(fn (ServiceVisit $record): array => array_map(
                                 static fn (string $flag): string => AdminUi::flagLabel($flag),
                                 AdminUi::trust($record)->flags,
                             ))
                             ->badge()
                             ->color('gray')
-                            ->placeholder('Ogohlantirish yo‘q')
+                            ->placeholder(__('Ogohlantirish yo‘q'))
                             ->columnSpan(['default' => 2, 'md' => 2]),
                     ]),
                 ]),
-            Section::make('Bajarilgan ishlar')
+            Section::make(__('Bajarilgan ishlar'))
                 ->icon(Heroicon::OutlinedWrench)
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('items')
-                        ->label('Bajarilgan ishlar')
+                        ->label(__('Bajarilgan ishlar'))
                         ->hiddenLabel()
                         ->schema([
-                            TextEntry::make('category')->label('Kategoriya')
+                            TextEntry::make('category')->label(__('Kategoriya'))
                                 ->badge()
                                 ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                                 ->color('info'),
-                            TextEntry::make('action')->label('Amal')
+                            TextEntry::make('action')->label(__('Amal'))
                                 ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state)),
-                            TextEntry::make('description')->label('Tavsif')->columnSpan(2),
-                            TextEntry::make('part_name')->label('Detal')->placeholder('—'),
-                            TextEntry::make('part_number')->label('Detal raqami')->fontFamily('mono')->placeholder('—'),
-                            TextEntry::make('quantity')->label('Soni')
+                            TextEntry::make('description')->label(__('Tavsif'))->columnSpan(2),
+                            TextEntry::make('part_name')->label(__('Detal'))->placeholder('—'),
+                            TextEntry::make('part_number')->label(__('Detal raqami'))->fontFamily('mono')->placeholder('—'),
+                            TextEntry::make('quantity')->label(__('Soni'))
                                 ->formatStateUsing(fn (mixed $state): string => rtrim(rtrim(number_format((float) $state, 2, '.', ' '), '0'), '.')),
-                            TextEntry::make('price')->label('Birlik narxi')
-                                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                            TextEntry::make('price')->label(__('Birlik narxi'))
+                                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' '.__('so‘m'))
                                 ->placeholder('—'),
-                            TextEntry::make('line_total')->label('Summa (soni × narx)')
+                            TextEntry::make('line_total')->label(__('Summa (soni × narx)'))
                                 ->state(fn (ServiceItem $record): ?int => VisitResource::lineTotal($record))
-                                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' '.__('so‘m'))
                                 ->weight(FontWeight::SemiBold)
                                 ->placeholder('—'),
                         ])
                         ->columns(['default' => 2, 'md' => 4])
-                        ->placeholder('Ishlar kiritilmagan'),
+                        ->placeholder(__('Ishlar kiritilmagan')),
                     TextEntry::make('items_total')
-                        ->label('Jami')
+                        ->label(__('Jami'))
                         ->state(fn (ServiceVisit $record): ?int => $record->items->contains(fn (ServiceItem $i): bool => $i->price !== null)
                             ? (int) $record->items->sum(fn (ServiceItem $i): int => VisitResource::lineTotal($i) ?? 0)
                             : null)
-                        ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' so‘m')
+                        ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' '.__('so‘m'))
                         ->weight(FontWeight::Bold)
                         ->placeholder('—'),
                 ]),
-            Section::make('Dalillar')
+            Section::make(__('Dalillar'))
                 ->icon(Heroicon::OutlinedPaperClip)
                 ->columnSpanFull()
                 ->collapsible()
                 ->schema([
                     RepeatableEntry::make('evidence')
-                        ->label('Dalillar')
+                        ->label(__('Dalillar'))
                         ->hiddenLabel()
                         ->schema([
-                            TextEntry::make('type')->label('Turi')->badge()
+                            TextEntry::make('type')->label(__('Turi'))->badge()
                                 ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                                 ->color(fn (mixed $state): string => AdminUi::color($state)),
-                            TextEntry::make('original_name')->label('Fayl')
+                            TextEntry::make('original_name')->label(__('Fayl'))
                                 ->url(fn (ServiceEvidence $record): ?string => Route::has('evidence.show')
                                     ? route('evidence.show', $record)
                                     : null, shouldOpenInNewTab: true),
-                            TextEntry::make('size')->label('Hajm')
+                            TextEntry::make('size')->label(__('Hajm'))
                                 ->formatStateUsing(fn (mixed $state): string => number_format(((int) $state) / 1024, 0, '.', ' ').' KB'),
-                            TextEntry::make('sha256')->label('SHA-256')->fontFamily('mono')->copyable()
+                            TextEntry::make('sha256')->label(__('SHA-256'))->fontFamily('mono')->copyable()
                                 ->limit(16)->tooltip(fn (ServiceEvidence $record): string => (string) $record->sha256),
                         ])
                         ->columns(['default' => 2, 'md' => 4])
-                        ->placeholder('Dalil yuklanmagan'),
+                        ->placeholder(__('Dalil yuklanmagan')),
                 ]),
-            Section::make('Izohlar va vaqtlar')
+            Section::make(__('Izohlar va vaqtlar'))
                 ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
                 ->columnSpanFull()
                 ->collapsible()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
-                        TextEntry::make('workshop_note')->label('Ustaxona izohi')->placeholder('—')->columnSpan(['md' => 3]),
-                        TextEntry::make('owner_note')->label('Ega izohi')->placeholder('—'),
-                        TextEntry::make('rejected_reason')->label('Rad etish sababi')->placeholder('—'),
+                        TextEntry::make('workshop_note')->label(__('Ustaxona izohi'))->placeholder('—')->columnSpan(['md' => 3]),
+                        TextEntry::make('owner_note')->label(__('Ega izohi'))->placeholder('—'),
+                        TextEntry::make('rejected_reason')->label(__('Rad etish sababi'))->placeholder('—'),
                         TextEntry::make('amends.public_id')
-                            ->label('Tuzatilgan yozuv')
+                            ->label(__('Tuzatilgan yozuv'))
                             ->fontFamily('mono')
                             ->placeholder('—')
                             ->url(fn (ServiceVisit $record): ?string => $record->amends !== null
                                 ? self::getUrl('view', ['record' => $record->amends])
                                 : null),
-                        TextEntry::make('created_at')->label('Kiritilgan')->dateTime('d.m.Y H:i'),
-                        TextEntry::make('submitted_at')->label('Yuborilgan')->dateTime('d.m.Y H:i')->placeholder('—'),
-                        TextEntry::make('confirmed_at')->label('Tasdiqlangan')->dateTime('d.m.Y H:i')->placeholder('—'),
+                        TextEntry::make('created_at')->label(__('Kiritilgan'))->dateTime('d.m.Y H:i'),
+                        TextEntry::make('submitted_at')->label(__('Yuborilgan'))->dateTime('d.m.Y H:i')->placeholder('—'),
+                        TextEntry::make('confirmed_at')->label(__('Tasdiqlangan'))->dateTime('d.m.Y H:i')->placeholder('—'),
                     ]),
                 ]),
         ]);
@@ -243,12 +254,12 @@ final class ServiceVisitResource extends Resource
     public static function tableColumns(bool $withVehicle = true): array
     {
         $columns = [
-            TextColumn::make('visit_date')->label('Sana')->date('d.m.Y')->sortable(),
+            TextColumn::make('visit_date')->label(__('Sana'))->date('d.m.Y')->sortable(),
         ];
 
         if ($withVehicle) {
             $columns[] = TextColumn::make('vehicle.vin')
-                ->label('Mashina')
+                ->label(__('Mashina'))
                 ->fontFamily('mono')
                 ->searchable()
                 ->description(fn (ServiceVisit $record): string => trim("{$record->vehicle?->brand} {$record->vehicle?->model}"));
@@ -256,24 +267,24 @@ final class ServiceVisitResource extends Resource
 
         return [
             ...$columns,
-            TextColumn::make('workshop.name')->label('Ustaxona')->searchable()->toggleable(),
+            TextColumn::make('workshop.name')->label(__('Ustaxona'))->searchable()->toggleable(),
             TextColumn::make('odometer_km')
-                ->label('Probeg')
-                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' km')
+                ->label(__('Probeg'))
+                ->formatStateUsing(fn (mixed $state): string => number_format((int) $state, 0, '.', ' ').' '.__('km'))
                 ->sortable()
                 ->color(fn (ServiceVisit $record): ?string => $record->odometer_anomaly ? 'danger' : null),
             TextColumn::make('status')
-                ->label('Holat')
+                ->label(__('Holat'))
                 ->badge()
                 ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                 ->color(fn (mixed $state): string => AdminUi::color($state)),
             TextColumn::make('trust')
-                ->label('Ishonch')
+                ->label(__('Ishonch'))
                 ->state(fn (ServiceVisit $record): string => AdminUi::trust($record)->score.' · '.AdminUi::trust($record)->level->label())
                 ->badge()
                 ->color(fn (ServiceVisit $record): string => AdminUi::trust($record)->level->color()),
             IconColumn::make('odometer_anomaly')
-                ->label('Anomaliya')
+                ->label(__('Anomaliya'))
                 ->boolean()
                 ->trueIcon(Heroicon::OutlinedExclamationTriangle)
                 ->trueColor('danger')
@@ -281,7 +292,7 @@ final class ServiceVisitResource extends Resource
                 ->falseColor('gray')
                 ->alignCenter(),
             IconColumn::make('entered_late')
-                ->label('Kech')
+                ->label(__('Kech'))
                 ->boolean()
                 ->trueIcon(Heroicon::OutlinedClock)
                 ->trueColor('warning')
@@ -289,7 +300,7 @@ final class ServiceVisitResource extends Resource
                 ->falseColor('gray')
                 ->alignCenter()
                 ->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('created_at')->label('Kiritilgan')->dateTime('d.m.Y H:i')->sortable()
+            TextColumn::make('created_at')->label(__('Kiritilgan'))->dateTime('d.m.Y H:i')->sortable()
                 ->toggleable(isToggledHiddenByDefault: true),
         ];
     }
@@ -300,16 +311,16 @@ final class ServiceVisitResource extends Resource
     public static function tableFilters(bool $withWorkshop = true): array
     {
         $filters = [
-            SelectFilter::make('status')->label('Holat')->options(VisitStatus::options())->multiple(),
-            TernaryFilter::make('odometer_anomaly')->label('Probeg anomaliyasi')
-                ->trueLabel('Faqat anomaliyali')->falseLabel('Anomaliyasiz'),
-            TernaryFilter::make('entered_late')->label('Kech kiritilgan')
-                ->trueLabel('Ha')->falseLabel('Yo‘q'),
+            SelectFilter::make('status')->label(__('Holat'))->options(VisitStatus::options())->multiple(),
+            TernaryFilter::make('odometer_anomaly')->label(__('Probeg anomaliyasi'))
+                ->trueLabel(__('Faqat anomaliyali'))->falseLabel(__('Anomaliyasiz')),
+            TernaryFilter::make('entered_late')->label(__('Kech kiritilgan'))
+                ->trueLabel(__('Ha'))->falseLabel(__('Yo‘q')),
         ];
 
         if ($withWorkshop) {
             $filters[] = SelectFilter::make('workshop_id')
-                ->label('Ustaxona')
+                ->label(__('Ustaxona'))
                 ->options(fn (): array => Workshop::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->searchable();
         }
@@ -330,8 +341,8 @@ final class ServiceVisitResource extends Resource
             ->striped()
             ->deferLoading()
             ->emptyStateIcon(Heroicon::OutlinedClipboardDocumentList)
-            ->emptyStateHeading('Tashriflar topilmadi')
-            ->emptyStateDescription('Ustaxonalar tashrif kiritgach shu yerda ko‘rinadi. Filtrlarni tekshiring.');
+            ->emptyStateHeading(__('Tashriflar topilmadi'))
+            ->emptyStateDescription(__('Ustaxonalar tashrif kiritgach shu yerda ko‘rinadi. Filtrlarni tekshiring.'));
     }
 
     public static function getPages(): array

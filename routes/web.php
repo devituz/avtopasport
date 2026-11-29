@@ -7,6 +7,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\GarageController;
 use App\Http\Controllers\GrantController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OwnershipDocumentController;
 use App\Http\Controllers\PublicShareController;
 use App\Http\Controllers\ShareController;
@@ -19,6 +20,11 @@ use Illuminate\Support\Facades\Route;
 // ARCHITECTURE §9 — Inertia route'lari.
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+// Ruscha landing (SetLocale `/ru` prefiksini ko'radi). Kabinet sahifalari prefikssiz — til cookie/profil bo'yicha.
+Route::get('/ru', [HomeController::class, 'index'])->name('home.ru');
+
+// Til almashtirgich (UZ | RU): cookie + kirgan bo'lsa users.locale.
+Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

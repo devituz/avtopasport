@@ -12,17 +12,20 @@ import { useFlashToasts } from '@/lib/useFlashToasts';
 import { Brand } from './Brand';
 import { ThemeToggle } from '@/Components/ThemeToggle';
 import { NotificationBell } from '@/Components/NotificationBell';
+import { LocaleSwitcher } from '@/Components/LocaleSwitcher';
+import { tk, useT } from '@/lib/i18n';
 
 const ROLE_LABEL: Record<string, string> = {
-    admin: 'Ustaxona admini',
-    mechanic: 'Usta',
-    user: 'Foydalanuvchi',
-    moderator: 'Moderator',
-    super_admin: 'Super admin',
+    admin: tk('Ustaxona admini'),
+    mechanic: tk('Usta'),
+    user: tk('Foydalanuvchi'),
+    moderator: tk('Moderator'),
+    super_admin: tk('Super admin'),
 };
 
 export default function AppLayout({ title, children, header }: { title: string; children: ReactNode; header?: ReactNode }) {
     useFlashToasts();
+    const { t } = useT();
     const reduce = useReducedMotion();
     const { auth, pendingTransfers } = usePage().props;
     const user = auth.user;
@@ -38,21 +41,23 @@ export default function AppLayout({ title, children, header }: { title: string; 
             <Head title={title} />
 
             <header className="sticky top-0 z-40 border-b print:hidden border-slate-200/70 bg-white/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-950/70">
-                <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
-                    <Brand href={route('garage')} />
+                <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 max-[359px]:px-3">
+                    {/* Tor ekranda (<400px) logo matni yashiriladi — til almashtirgich va tugmalar sig'sin. */}
+                    <Brand href={route('garage')} className="min-w-0" textClassName="max-[399px]:sr-only" />
 
-                    <nav aria-label="Asosiy menyu" className="hidden items-center gap-1 md:flex">
+                    <nav aria-label={t('Asosiy menyu')} className="hidden items-center gap-1 md:flex">
                         <NavLink href={route('garage')} active={garageActive} icon={<Car className="size-4" />}>
-                            Garaj
+                            {t('Garaj')}
                             {pendingTransfers > 0 && <CountBadge value={pendingTransfers} />}
                         </NavLink>
                         <NavLink href={route('vehicles.create')} active={createActive} icon={<Plus className="size-4" />}>
-                            Mashina qo‘shish
+                            {t('Mashina qo‘shish')}
                         </NavLink>
                     </nav>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
                         {user && <NotificationBell />}
+                        <LocaleSwitcher />
                         <ThemeToggle className="hidden md:grid" />
                         <button
                             type="button"
@@ -82,12 +87,12 @@ export default function AppLayout({ title, children, header }: { title: string; 
 
             {/* Mobil pastki tab bar */}
             <nav
-                aria-label="Pastki menyu"
+                aria-label={t('Pastki menyu')}
                 className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/70 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden print:hidden dark:border-slate-800/70 dark:bg-slate-950/85"
             >
                 <div className="mx-auto grid h-16 max-w-md grid-cols-3">
-                    <TabLink href={route('garage')} active={garageActive} label="Garaj" icon={<Car className="size-5" />} badge={pendingTransfers} />
-                    <TabLink href={route('vehicles.create')} active={createActive} label="Qo‘shish" icon={<Plus className="size-5" />} primary />
+                    <TabLink href={route('garage')} active={garageActive} label={t('Garaj')} icon={<Car className="size-5" />} badge={pendingTransfers} />
+                    <TabLink href={route('vehicles.create')} active={createActive} label={t('Qo‘shish')} icon={<Plus className="size-5" />} primary />
                     <button
                         type="button"
                         onClick={() => setProfileOpen(true)}
@@ -95,7 +100,7 @@ export default function AppLayout({ title, children, header }: { title: string; 
                         aria-haspopup="dialog"
                     >
                         <UserRound className="size-5" />
-                        Profil
+                        {t('Profil')}
                     </button>
                 </div>
             </nav>
@@ -111,6 +116,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
     const { auth } = usePage().props;
     const user = auth.user;
     const { dark, toggle } = useTheme();
+    const { t } = useT();
     const [loggingOut, setLoggingOut] = useState(false);
 
     if (!user) return null;
@@ -118,21 +124,21 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
     const isModerator = user.platform_role === 'moderator' || user.platform_role === 'super_admin';
 
     return (
-        <Sheet open={open} onClose={onClose} title="Profil">
+        <Sheet open={open} onClose={onClose} title={t('Profil')}>
             <div className="flex items-center gap-3">
                 <Avatar name={user.name} large />
                 <div className="min-w-0">
                     <div className="truncate font-semibold text-slate-900 dark:text-white">{user.name}</div>
                     <div className="font-mono text-sm tracking-wide text-slate-500 tabular-nums dark:text-slate-400">{formatPhone(user.phone)}</div>
                     {user.platform_role !== 'user' && (
-                        <div className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">{ROLE_LABEL[user.platform_role]}</div>
+                        <div className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">{t(ROLE_LABEL[user.platform_role] ?? user.platform_role)}</div>
                     )}
                 </div>
             </div>
 
             {(user.workshops.length > 0 || isModerator) && (
                 <div className="mt-5 space-y-2">
-                    <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Panellar</div>
+                    <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{t('Panellar')}</div>
                     {user.workshops.map((w) => (
                         <a key={w.slug} href={`/workshop/${w.slug}`} className={panelLinkClass}>
                             <span className="grid size-9 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -140,7 +146,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{w.name}</span>
-                                <span className="block text-xs text-slate-500 dark:text-slate-400">{ROLE_LABEL[w.role] ?? w.role}</span>
+                                <span className="block text-xs text-slate-500 dark:text-slate-400">{t(ROLE_LABEL[w.role] ?? w.role)}</span>
                             </span>
                         </a>
                     ))}
@@ -149,18 +155,22 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
                             <span className="grid size-9 place-items-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
                                 <LayoutDashboard className="size-4" />
                             </span>
-                            <span className="flex-1 font-medium">Admin panel</span>
+                            <span className="flex-1 font-medium">{t('Admin panel')}</span>
                         </a>
                     )}
                 </div>
             )}
 
             <div className="mt-5 space-y-2">
+                <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 py-1 text-sm ring-1 ring-slate-200 dark:ring-slate-800">
+                    <span className="font-medium text-slate-800 dark:text-slate-100">{t('Interfeys tili')}</span>
+                    <LocaleSwitcher />
+                </div>
                 <button type="button" onClick={toggle} className={panelLinkClass}>
                     <span className="grid size-9 place-items-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
                     </span>
-                    <span className="flex-1 text-left font-medium">{dark ? "Yorug' rejim" : "Qorong'i rejim"}</span>
+                    <span className="flex-1 text-left font-medium">{dark ? t('Yorug‘ rejim') : t('Qorong‘i rejim')}</span>
                 </button>
                 <button
                     type="button"
@@ -173,7 +183,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
                     <span className="grid size-9 place-items-center rounded-lg bg-rose-50 dark:bg-rose-500/10">
                         <LogOut className="size-4" />
                     </span>
-                    <span className="flex-1 text-left font-medium">{loggingOut ? 'Chiqilmoqda…' : 'Chiqish'}</span>
+                    <span className="flex-1 text-left font-medium">{loggingOut ? t('Chiqilmoqda…') : t('Chiqish')}</span>
                 </button>
             </div>
         </Sheet>

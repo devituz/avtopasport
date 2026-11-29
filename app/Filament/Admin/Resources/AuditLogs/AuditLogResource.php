@@ -24,7 +24,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 /**
  * Audit jurnali — append-only, faqat o'qish.
@@ -33,17 +32,29 @@ final class AuditLogResource extends Resource
 {
     protected static ?string $model = AuditLog::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFingerPrint;
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Tizim';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFingerPrint;
 
     protected static ?int $navigationSort = 20;
 
-    protected static ?string $modelLabel = 'audit yozuvi';
-
-    protected static ?string $pluralModelLabel = 'Audit jurnali';
-
     protected static bool $isGloballySearchable = false;
+
+    public static function getNavigationGroup(): string
+    {
+        return __('Tizim');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('audit yozuvi');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Audit jurnali');
+    }
 
     public static function canCreate(): bool
     {
@@ -80,20 +91,20 @@ final class AuditLogResource extends Resource
         $key = str_contains($type, '\\') ? Str::snake(class_basename($type)) : $type;
 
         return match ($key) {
-            'user' => 'Foydalanuvchi',
-            'workshop' => 'Ustaxona',
-            'workshop_member' => 'Ustaxona a‘zosi',
-            'vehicle' => 'Mashina',
-            'vehicle_plate' => 'Davlat raqami',
-            'ownership' => 'Egalik',
-            'ownership_transfer' => 'Egalik o‘tkazmasi',
-            'service_visit' => 'Tashrif',
-            'service_item' => 'Ish',
-            'service_evidence' => 'Dalil',
-            'vehicle_access_grant' => 'Kirish ruxsati',
-            'share_link' => 'Ulashish havolasi',
-            'dispute' => 'Nizo',
-            'audit_log' => 'Audit yozuvi',
+            'user' => __('Foydalanuvchi'),
+            'workshop' => __('Ustaxona'),
+            'workshop_member' => __('Ustaxona a‘zosi'),
+            'vehicle' => __('Mashina'),
+            'vehicle_plate' => __('Davlat raqami'),
+            'ownership' => __('Egalik'),
+            'ownership_transfer' => __('Egalik o‘tkazmasi'),
+            'service_visit' => __('Tashrif'),
+            'service_item' => __('Ish'),
+            'service_evidence' => __('Dalil'),
+            'vehicle_access_grant' => __('Kirish ruxsati'),
+            'share_link' => __('Ulashish havolasi'),
+            'dispute' => __('Nizo'),
+            'audit_log' => __('Audit yozuvi'),
             default => $key,
         };
     }
@@ -101,48 +112,48 @@ final class AuditLogResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Hodisa')
+            Section::make(__('Hodisa'))
                 ->icon(Heroicon::OutlinedFingerPrint)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
-                        TextEntry::make('action')->label('Amal')->badge()->color('primary')->fontFamily('mono'),
+                        TextEntry::make('action')->label(__('Amal'))->badge()->color('primary')->fontFamily('mono'),
                         TextEntry::make('entity_type')
-                            ->label('Obyekt')
+                            ->label(__('Obyekt'))
                             ->formatStateUsing(fn (?string $state, AuditLog $record): string => self::entityLabel($state).' #'.$record->entity_id),
-                        TextEntry::make('created_at')->label('Vaqt')->dateTime('d.m.Y H:i:s'),
+                        TextEntry::make('created_at')->label(__('Vaqt'))->dateTime('d.m.Y H:i:s'),
                         TextEntry::make('actor.name')
-                            ->label('Bajaruvchi')
+                            ->label(__('Bajaruvchi'))
                             ->helperText(fn (AuditLog $record): string => (string) $record->actor?->phone)
-                            ->placeholder('Tizim'),
-                        TextEntry::make('ip')->label('IP')->fontFamily('mono')->placeholder('—'),
-                        TextEntry::make('user_agent')->label('Brauzer')->limit(80)->placeholder('—')
+                            ->placeholder(__('Tizim')),
+                        TextEntry::make('ip')->label(__('IP'))->fontFamily('mono')->placeholder('—'),
+                        TextEntry::make('user_agent')->label(__('Brauzer'))->limit(80)->placeholder('—')
                             ->tooltip(fn (AuditLog $record): ?string => $record->user_agent),
                     ]),
                 ]),
-            Section::make('O‘zgarishlar')
+            Section::make(__('O‘zgarishlar'))
                 ->icon(Heroicon::OutlinedCodeBracket)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 2])->schema([
                         TextEntry::make('old_values')
-                            ->label('Oldingi qiymatlar')
+                            ->label(__('Oldingi qiymatlar'))
                             ->state(fn (AuditLog $record): string => AdminUi::jsonBlock($record->old_values))
                             ->html(),
                         TextEntry::make('new_values')
-                            ->label('Yangi qiymatlar')
+                            ->label(__('Yangi qiymatlar'))
                             ->state(fn (AuditLog $record): string => AdminUi::jsonBlock($record->new_values))
                             ->html(),
                     ]),
                 ]),
-            Section::make('Hash zanjiri')
+            Section::make(__('Hash zanjiri'))
                 ->icon(Heroicon::OutlinedLink)
-                ->description('Har yozuv oldingisining hash’iga bog‘langan. Butunlikni tekshirish: php artisan audit:verify')
+                ->description(__('Har yozuv oldingisining hash’iga bog‘langan. Butunlikni tekshirish: php artisan audit:verify'))
                 ->columnSpanFull()
                 ->collapsible()
                 ->schema([
-                    TextEntry::make('prev_hash')->label('Oldingi hash')->fontFamily('mono')->copyable()->placeholder('Zanjir boshi'),
-                    TextEntry::make('hash')->label('Hash')->fontFamily('mono')->copyable(),
+                    TextEntry::make('prev_hash')->label(__('Oldingi hash'))->fontFamily('mono')->copyable()->placeholder(__('Zanjir boshi')),
+                    TextEntry::make('hash')->label(__('Hash'))->fontFamily('mono')->copyable(),
                 ]),
         ]);
     }
@@ -152,22 +163,22 @@ final class AuditLogResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('id')->label('#')->sortable(),
-                TextColumn::make('created_at')->label('Vaqt')->dateTime('d.m.Y H:i:s')->sortable(),
-                TextColumn::make('action')->label('Amal')->badge()->color('primary')->fontFamily('mono')->searchable(),
+                TextColumn::make('created_at')->label(__('Vaqt'))->dateTime('d.m.Y H:i:s')->sortable(),
+                TextColumn::make('action')->label(__('Amal'))->badge()->color('primary')->fontFamily('mono')->searchable(),
                 TextColumn::make('entity_type')
-                    ->label('Obyekt')
+                    ->label(__('Obyekt'))
                     ->formatStateUsing(fn (?string $state, AuditLog $record): string => self::entityLabel($state).' #'.$record->entity_id),
-                TextColumn::make('actor.name')->label('Bajaruvchi')->placeholder('Tizim')->searchable(),
-                TextColumn::make('ip')->label('IP')->fontFamily('mono')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('hash')->label('Hash')->fontFamily('mono')->limit(12)->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('actor.name')->label(__('Bajaruvchi'))->placeholder(__('Tizim'))->searchable(),
+                TextColumn::make('ip')->label(__('IP'))->fontFamily('mono')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('hash')->label(__('Hash'))->fontFamily('mono')->limit(12)->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('action')
-                    ->label('Amal')
+                    ->label(__('Amal'))
                     ->options(fn (): array => AuditLog::query()->distinct()->orderBy('action')->pluck('action', 'action')->all())
                     ->searchable(),
                 SelectFilter::make('entity_type')
-                    ->label('Obyekt turi')
+                    ->label(__('Obyekt turi'))
                     ->options(fn (): array => AuditLog::query()
                         ->distinct()
                         ->orderBy('entity_type')
@@ -176,8 +187,8 @@ final class AuditLogResource extends Resource
                         ->all()),
                 Filter::make('created_at')
                     ->schema([
-                        DatePicker::make('from')->label('Dan')->native(false)->displayFormat('d.m.Y'),
-                        DatePicker::make('until')->label('Gacha')->native(false)->displayFormat('d.m.Y'),
+                        DatePicker::make('from')->label(__('Dan'))->native(false)->displayFormat('d.m.Y'),
+                        DatePicker::make('until')->label(__('Gacha'))->native(false)->displayFormat('d.m.Y'),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
@@ -191,8 +202,8 @@ final class AuditLogResource extends Resource
             ->striped()
             ->deferLoading()
             ->emptyStateIcon(Heroicon::OutlinedFingerPrint)
-            ->emptyStateHeading('Audit yozuvlari yo‘q')
-            ->emptyStateDescription('Har bir muhim amal shu jurnalga yoziladi.');
+            ->emptyStateHeading(__('Audit yozuvlari yo‘q'))
+            ->emptyStateDescription(__('Har bir muhim amal shu jurnalga yoziladi.'));
     }
 
     public static function getPages(): array

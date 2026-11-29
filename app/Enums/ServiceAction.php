@@ -15,11 +15,11 @@ enum ServiceAction: string
     public function label(): string
     {
         return match ($this) {
-            self::Inspected => 'Tekshirildi',
-            self::Repaired => 'Ta‘mirlandi',
-            self::Replaced => 'Almashtirildi',
-            self::Installed => 'O‘rnatildi',
-            self::Adjusted => 'Sozlandi',
+            self::Inspected => __('Tekshirildi'),
+            self::Repaired => __('Ta‘mirlandi'),
+            self::Replaced => __('Almashtirildi'),
+            self::Installed => __('O‘rnatildi'),
+            self::Adjusted => __('Sozlandi'),
         };
     }
 

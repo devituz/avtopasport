@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck, ChevronRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/Components/cn';
+import { tChoice, t, useT } from '@/lib/i18n';
 import { route } from '@/lib/route';
 import type { AppNotification } from '@/types';
 
@@ -11,12 +12,12 @@ export function relativeTime(iso: string | null, now: Date = new Date()): string
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return '';
     const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
-    if (minutes < 1) return 'hozirgina';
-    if (minutes < 60) return `${minutes} daqiqa oldin`;
+    if (minutes < 1) return t('hozirgina');
+    if (minutes < 60) return tChoice(':count daqiqa oldin', minutes);
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} soat oldin`;
+    if (hours < 24) return tChoice(':count soat oldin', hours);
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} kun oldin`;
+    if (days < 7) return tChoice(':count kun oldin', days);
     const dd = String(date.getDate()).padStart(2, '0');
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     return `${dd}.${mm}.${date.getFullYear()}`;
@@ -32,6 +33,7 @@ const DOT: Record<string, string> = {
 
 export function NotificationBell({ className }: { className?: string }) {
     const { notifications } = usePage().props;
+    const { t } = useT();
     const unread = notifications?.unread ?? 0;
     const items = notifications?.items ?? [];
     const [open, setOpen] = useState(false);
@@ -88,7 +90,7 @@ export function NotificationBell({ className }: { className?: string }) {
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
                 aria-controls={panelId}
-                aria-label={unread > 0 ? `Bildirishnomalar: ${unread} ta o‘qilmagan` : 'Bildirishnomalar'}
+                aria-label={unread > 0 ? t('Bildirishnomalar: :count ta o‘qilmagan', { count: unread }) : t('Bildirishnomalar')}
                 data-testid="notification-bell"
                 className="relative grid size-11 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800"
             >
@@ -104,27 +106,29 @@ export function NotificationBell({ className }: { className?: string }) {
                 <div
                     id={panelId}
                     role="dialog"
-                    aria-label="Bildirishnomalar"
+                    aria-label={t('Bildirishnomalar')}
                     data-testid="notification-panel"
                     className="fixed inset-x-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-50 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:top-12 sm:right-0 sm:w-96 dark:bg-slate-900 dark:ring-slate-800"
                 >
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                        <div className="font-semibold text-slate-900 dark:text-white">Bildirishnomalar</div>
+                        <div className="font-semibold text-slate-900 dark:text-white">{t('Bildirishnomalar')}</div>
                         {unread > 0 && (
                             <button
                                 type="button"
                                 onClick={markAll}
                                 disabled={busy}
-                                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+                                aria-label={t('Hammasini o‘qilgan qilish')}
+                                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap text-emerald-700 hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
                             >
-                                <CheckCheck className="size-4" />
-                                Hammasini o‘qilgan qilish
+                                <CheckCheck className="size-4" aria-hidden />
+                                <span className="sm:hidden">{t('Hammasini o‘qish')}</span>
+                                <span className="max-sm:hidden">{t('Hammasini o‘qilgan qilish')}</span>
                             </button>
                         )}
                     </div>
 
                     {items.length === 0 ? (
-                        <div className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">Bildirishnomalar mavjud emas</div>
+                        <div className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{t('Bildirishnomalar mavjud emas')}</div>
                     ) : (
                         <ul className="max-h-[min(28rem,70dvh)] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
                             {items.map((n) => (

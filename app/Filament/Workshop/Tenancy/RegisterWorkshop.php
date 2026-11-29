@@ -20,7 +20,7 @@ final class RegisterWorkshop extends RegisterTenant
 {
     public static function getLabel(): string
     {
-        return "Ustaxonani ro'yxatdan o'tkazish";
+        return __("Ustaxonani ro'yxatdan o'tkazish");
     }
 
     public function form(Schema $schema): Schema
@@ -48,8 +48,8 @@ final class RegisterWorkshop extends RegisterTenant
 
         Notification::make()
             ->success()
-            ->title("Ustaxona ro'yxatdan o'tdi")
-            ->body('Holati: kutilmoqda. Moderator tasdiqlaguncha yozuvlaringiz "tasdiqlanmagan ustaxona" belgisi bilan ko\'rinadi.')
+            ->title(__("Ustaxona ro'yxatdan o'tdi"))
+            ->body(__('Holati: kutilmoqda. Moderator tasdiqlaguncha yozuvlaringiz "tasdiqlanmagan ustaxona" belgisi bilan ko\'rinadi.'))
             ->send();
 
         return $workshop;

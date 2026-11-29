@@ -56,7 +56,7 @@ final class DomainGuard
     {
         Notification::make()
             ->danger()
-            ->title('Amal bajarilmadi')
+            ->title(__('Amal bajarilmadi'))
             ->body($e->getMessage())
             ->persistent()
             ->send();

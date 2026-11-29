@@ -13,9 +13,9 @@ enum TrustLevel: string
     public function label(): string
     {
         return match ($this) {
-            self::High => 'Yuqori ishonch',
-            self::Medium => 'O‘rtacha ishonch',
-            self::Low => 'Past ishonch',
+            self::High => __('Yuqori ishonch'),
+            self::Medium => __('O‘rtacha ishonch'),
+            self::Low => __('Past ishonch'),
         };
     }
 

@@ -665,14 +665,17 @@ describe('12–13. frontend shartnomasi', function (): void {
     it('xaridor sahifasida "Chop etish" mobilda faqat ikonka (aria-label bilan)', function (): void {
         $share = (string) file_get_contents(resource_path('js/Pages/Public/Share.tsx'));
 
-        expect($share)->toContain('aria-label="Chop etish"')
-            ->and($share)->toContain('<span className="hidden sm:inline">Chop etish</span>');
+        expect($share)->toContain("aria-label={t('Chop etish')}")
+            ->and($share)->toContain("<span className=\"hidden lg:inline\">{t('Chop etish')}</span>")
+            // Telegram WebView'da print ishlamaydi: mobilda "Ulashish", chop etish faqat sm+.
+            ->and($share)->toContain('data-share-button')
+            ->and($share)->toContain('<span className="hidden sm:contents">');
     });
 
     it('VIN placeholder to\'ldirilgan qiymatga o\'xshamaydi', function (): void {
         $page = (string) file_get_contents(resource_path('js/Pages/Garage/VehicleCreate.tsx'));
 
-        expect($page)->toContain('placeholder="Masalan: XWB…"')
+        expect($page)->toContain("placeholder={t('Masalan: XWB…')}")
             ->and($page)->not->toContain('placeholder="XWBJA69V9KA123456"');
     });
 });

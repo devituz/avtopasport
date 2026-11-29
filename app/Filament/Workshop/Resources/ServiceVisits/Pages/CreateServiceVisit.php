@@ -44,7 +44,7 @@ final class CreateServiceVisit extends CreateRecord
 
     public function getTitle(): string
     {
-        return 'Yangi tashrif';
+        return __('Yangi tashrif');
     }
 
     public function mount(): void
@@ -72,14 +72,15 @@ final class CreateServiceVisit extends CreateRecord
      */
     protected function getSteps(): array
     {
+        // "1/3 · …" — telefonda wizard sarlavhasida faqat joriy qadam ko'rinadi, nechanchi qadam ekani shu yerdan bilinadi.
         return [
-            Step::make('Mashina')
-                ->description('Qaysi mashina')
+            Step::make(__('Mashina'))
+                ->description('1/3 · '.__('Qaysi mashina'))
                 ->icon('heroicon-o-truck')
                 ->schema([
                     Select::make('vehicle')
-                        ->label('Mashina')
-                        ->placeholder('VIN yoki davlat raqami bo\'yicha qidiring')
+                        ->label(__('Mashina'))
+                        ->placeholder(__('VIN yoki davlat raqami bo\'yicha qidiring'))
                         ->searchable()
                         ->native(false)
                         ->required()
@@ -87,19 +88,19 @@ final class CreateServiceVisit extends CreateRecord
                         ->getSearchResultsUsing(fn (string $search): array => $this->searchVehicles($search))
                         ->getOptionLabelUsing(fn (?string $value): ?string => $this->vehicleLabel($value))
                         ->options(fn (): array => $this->recentVehicles())
-                        ->helperText("Ro'yxatda yo'q bo'lsa — \"Mashinani topish\" sahifasidan qidiring yoki yangi pasport yarating."),
-                    Text::make("Mashina tarixini ko'rish uchun egasidan ruxsat kodi oling (\"Ruxsat kodi\" sahifasi).")
+                        ->helperText(__("Ro'yxatda yo'q bo'lsa — \"Mashinani topish\" sahifasidan qidiring yoki yangi pasport yarating.")),
+                    Text::make(__("Mashina tarixini ko'rish uchun egasidan ruxsat kodi oling (\"Ruxsat kodi\" sahifasi)."))
                         ->color('gray'),
                     ...VisitForm::details(),
                 ]),
-            Step::make('Ishlar')
-                ->description('Nima qilindi')
+            Step::make(__('Ishlar'))
+                ->description('2/3 · '.__('Nima qilindi'))
                 ->icon('heroicon-o-wrench')
                 ->schema([
                     VisitForm::items(),
                 ]),
-            Step::make('Dalillar')
-                ->description('Surat va cheklar')
+            Step::make(__('Dalillar'))
+                ->description('3/3 · '.__('Surat va cheklar'))
                 ->icon('heroicon-o-camera')
                 ->schema(VisitForm::evidence()),
         ];
@@ -132,7 +133,7 @@ final class CreateServiceVisit extends CreateRecord
 
     protected function getCreatedNotificationTitle(): string
     {
-        return 'Qoralama saqlandi — tekshirib, tasdiqqa yuboring';
+        return __('Qoralama saqlandi — tekshirib, tasdiqqa yuboring');
     }
 
     protected function getRedirectUrl(): string
@@ -155,7 +156,7 @@ final class CreateServiceVisit extends CreateRecord
         $vehicle = $allowed ? Vehicle::query()->where('public_id', $publicId)->first() : null;
 
         if ($vehicle === null || Gate::denies('viewBasic', $vehicle)) {
-            throw new DomainException("Mashina topilmadi yoki unga tashrif ochishga ruxsat yo'q.");
+            throw new DomainException(__("Mashina topilmadi yoki unga tashrif ochishga ruxsat yo'q."));
         }
 
         return $vehicle;

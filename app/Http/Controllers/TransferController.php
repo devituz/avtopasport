@@ -30,7 +30,7 @@ final class TransferController extends Controller
 
         // O'ziga topshirish — xato toast'da emas, telefon maydoni ostida (varaq ochiq qoladi).
         if ($phone === $user->phone) {
-            throw ValidationException::withMessages(['phone' => "Egalikni o'zingizga topshirib bo'lmaydi. Yangi egasining telefon raqamini kiriting."]);
+            throw ValidationException::withMessages(['phone' => __("Egalikni o'zingizga topshirib bo'lmaydi. Yangi egasining telefon raqamini kiriting.")]);
         }
 
         $transfer = $initiate->handle($user, $vehicle, $phone);
@@ -39,13 +39,13 @@ final class TransferController extends Controller
 
         if ($transfer->wasRecentlyCreated) {
             return back()->with('success', $linked
-                ? sprintf('Topshirish taklifi %s raqamiga yuborildi. U 72 soat ichida garajida qabul qilishi kerak.', $transfer->to_phone)
-                : sprintf("Taklif yaratildi, lekin %s raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, shu sahifada \"Taklifni yangilash\" tugmasini bosing — shundan keyin u taklifni qabul qila oladi.", $transfer->to_phone));
+                ? __('Topshirish taklifi :phone raqamiga yuborildi. U 72 soat ichida garajida qabul qilishi kerak.', ['phone' => $transfer->to_phone])
+                : __("Taklif yaratildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, shu sahifada \"Taklifni yangilash\" tugmasini bosing — shundan keyin u taklifni qabul qila oladi.", ['phone' => $transfer->to_phone]));
         }
 
         return back()->with('success', $linked
-            ? sprintf("Taklif yangilandi: %s raqami egasi endi uni garajida ko'radi va 72 soat ichida qabul qila oladi.", $transfer->to_phone)
-            : sprintf("Taklif muddati uzaytirildi, lekin %s raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, taklifni yana bir marta yangilang.", $transfer->to_phone));
+            ? __("Taklif yangilandi: :phone raqami egasi endi uni garajida ko'radi va 72 soat ichida qabul qila oladi.", ['phone' => $transfer->to_phone])
+            : __("Taklif muddati uzaytirildi, lekin :phone raqami hali ro'yxatdan o'tmagan. U ro'yxatdan o'tgach, taklifni yana bir marta yangilang.", ['phone' => $transfer->to_phone]));
     }
 
     public function accept(Request $request, OwnershipTransfer $transfer, AcceptTransfer $accept): RedirectResponse
@@ -61,7 +61,7 @@ final class TransferController extends Controller
         $vehicle = Vehicle::query()->findOrFail($ownership->vehicle_id);
 
         return redirect()->route('vehicles.show', $vehicle)
-            ->with('success', 'Tabriklaymiz! Mashina endi sizning garajingizda.');
+            ->with('success', __('Tabriklaymiz! Mashina endi sizning garajingizda.'));
     }
 
     public function decline(Request $request, OwnershipTransfer $transfer, DeclineTransfer $decline): RedirectResponse
@@ -72,7 +72,7 @@ final class TransferController extends Controller
         $user = $request->user();
         $decline->handle($user, $transfer);
 
-        return back()->with('success', 'Taklif rad etildi.');
+        return back()->with('success', __('Taklif rad etildi.'));
     }
 
     public function cancel(Request $request, OwnershipTransfer $transfer, CancelTransfer $cancel): RedirectResponse
@@ -83,6 +83,6 @@ final class TransferController extends Controller
         $user = $request->user();
         $cancel->handle($user, $transfer);
 
-        return back()->with('success', 'Topshirish taklifi bekor qilindi.');
+        return back()->with('success', __('Topshirish taklifi bekor qilindi.'));
     }
 }

@@ -24,7 +24,7 @@ final class CreateVisit
     public function handle(User $mechanic, Workshop $w, Vehicle $v, array $data): ServiceVisit
     {
         if (! $w->isOperational()) {
-            throw new DomainException("Ustaxona to'xtatilgan yoki bloklangan — yangi tashrif yaratib bo'lmaydi.");
+            throw new DomainException(__("Ustaxona to'xtatilgan yoki bloklangan — yangi tashrif yaratib bo'lmaydi."));
         }
 
         VisitData::ensureMember($mechanic, $w);

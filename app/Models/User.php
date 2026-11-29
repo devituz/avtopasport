@@ -11,6 +11,8 @@ use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -25,14 +27,18 @@ use Illuminate\Support\Collection;
  * @property string $name
  * @property string $phone
  * @property PlatformRole $platform_role
+ * @property string|null $locale
  */
-final class User extends Authenticatable implements FilamentUser, HasTenants
+final class User extends Authenticatable implements FilamentUser, HasLocalePreference, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     use HasPublicId;
     use Notifiable;
+
+    /** Interfeysning standart tili (kontrakt: uz). */
+    public const DEFAULT_LOCALE = 'uz';
 
     /**
      * @var list<string>
@@ -157,5 +163,28 @@ final class User extends Authenticatable implements FilamentUser, HasTenants
             ->where('workshop_id', $tenant->getKey())
             ->where('active', true)
             ->exists();
+    }
+
+    /**
+     * Bildirishnoma va boshqa oluvchiga yo'naltirilgan matnlar tili (Laravel NotificationSender shuni o'qiydi).
+     */
+    public function preferredLocale(): string
+    {
+        $locale = $this->locale;
+        $supported = (array) config('app.locales', ['uz', 'ru']);
+
+        // Tanlanmagan bo'lsa — standart til (uz). `app.locale` emas: App::setLocale() uni joriy so'rov tiliga o'zgartiradi.
+        return is_string($locale) && in_array($locale, $supported, true) ? $locale : self::DEFAULT_LOCALE;
+    }
+
+    /**
+     * `users.locale` qisman tanlangan (`select(...)`) yoki hali bazadan qayta o'qilmagan modelda ham xavfsiz o'qilsin:
+     * `Model::shouldBeStrict` aks holda MissingAttributeException beradi (Livewire global qidiruv, factory'dan yaratilgan user).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function locale(): Attribute
+    {
+        return Attribute::get(static fn (mixed $value): ?string => is_string($value) ? $value : null);
     }
 }

@@ -42,7 +42,7 @@ final class UpdateDraftVisit
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== VisitStatus::Draft) {
-                throw new DomainException('Faqat qoralama holatidagi tashrifni tahrirlash mumkin.');
+                throw new DomainException(__('Faqat qoralama holatidagi tashrifni tahrirlash mumkin.'));
             }
 
             $old = [

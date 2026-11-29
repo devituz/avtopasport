@@ -40,13 +40,13 @@ final class UpdateVehiclePhoto
                 $vehicle = Vehicle::query()->whereKey($v->getKey())->lockForUpdate()->firstOrFail();
 
                 if (Gate::forUser($owner)->denies('manage', $vehicle)) {
-                    throw new DomainException('Rasmni faqat mashinaning joriy egasi qo‘ya oladi.');
+                    throw new DomainException(__('Rasmni faqat mashinaning joriy egasi qo‘ya oladi.'));
                 }
 
                 $oldPath = $vehicle->photo_path;
 
                 if (! $disk->put($fullPath, $full->bytes) || ! $disk->put($thumbPath, $thumb->bytes)) {
-                    throw new DomainException('Rasmni saqlab bo‘lmadi.');
+                    throw new DomainException(__('Rasmni saqlab bo‘lmadi.'));
                 }
 
                 $vehicle->forceFill(['photo_path' => $fullPath])->save();

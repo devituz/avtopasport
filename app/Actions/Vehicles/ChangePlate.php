@@ -23,7 +23,7 @@ final class ChangePlate
         $plate = PlateNormalizer::normalize($plate);
 
         if (! PlateNormalizer::isValid($plate)) {
-            throw new DomainException(PlateNormalizer::FORMAT_MESSAGE);
+            throw new DomainException(PlateNormalizer::formatMessage());
         }
 
         try {
@@ -31,7 +31,7 @@ final class ChangePlate
         } catch (UniqueConstraintViolationException $e) {
             // Poyga: tekshiruvdan keyin boshqa so'rov shu raqamni egallab ulgurgan.
             if (PlateNormalizer::isActivePlateViolation($e)) {
-                throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
+                throw new DomainException(PlateNormalizer::takenMessage());
             }
 
             throw $e;
@@ -47,11 +47,11 @@ final class ChangePlate
             $current = $v->plates()->whereNull('valid_to')->lockForUpdate()->first();
 
             if ($current !== null && $current->plate === $plate) {
-                throw new DomainException('Bu raqam allaqachon joriy raqam sifatida turibdi.');
+                throw new DomainException(__('Bu raqam allaqachon joriy raqam sifatida turibdi.'));
             }
 
             if (PlateNormalizer::isTakenByAnother($plate, $v->getKey())) {
-                throw new DomainException(PlateNormalizer::TAKEN_MESSAGE);
+                throw new DomainException(PlateNormalizer::takenMessage());
             }
 
             $today = now()->toDateString();

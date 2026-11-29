@@ -23,9 +23,8 @@ final class SupportContact
     {
         $contact = self::value();
 
-        return "Bu VIN boshqa foydalanuvchiga biriktirilgan. Mashina sizniki bo'lsa: "
-            ."(1) oldingi egasidan ilovada «Egalikni topshirish»ni so'rang; "
-            ."(2) buning iloji bo'lmasa, texpasport bilan qo'llab-quvvatlashga murojaat qiling"
-            .($contact !== null ? ": {$contact}." : '.');
+        return $contact !== null
+            ? __("Bu VIN boshqa foydalanuvchiga biriktirilgan. Mashina sizniki bo'lsa: (1) oldingi egasidan ilovada «Egalikni topshirish»ni so'rang; (2) buning iloji bo'lmasa, texpasport bilan qo'llab-quvvatlashga murojaat qiling: :contact.", ['contact' => $contact])
+            : __("Bu VIN boshqa foydalanuvchiga biriktirilgan. Mashina sizniki bo'lsa: (1) oldingi egasidan ilovada «Egalikni topshirish»ni so'rang; (2) buning iloji bo'lmasa, texpasport bilan qo'llab-quvvatlashga murojaat qiling.");
     }
 }

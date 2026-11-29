@@ -13,7 +13,7 @@ final class ViewDispute extends ViewRecord
 
     public function getTitle(): string
     {
-        return 'Nizo';
+        return __('Nizo');
     }
 
     protected function getHeaderActions(): array

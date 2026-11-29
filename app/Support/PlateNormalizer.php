@@ -22,6 +22,18 @@ final class PlateNormalizer
     /** Joriy (valid_to IS NULL) raqam butun tizimda yagona — partial unique index nomi. */
     public const ACTIVE_UNIQUE_INDEX = 'vehicle_plates_active_plate_unique';
 
+    /** Tarjima kaliti — TAKEN_MESSAGE (joriy tilda). */
+    public static function takenMessage(): string
+    {
+        return __(self::TAKEN_MESSAGE);
+    }
+
+    /** Tarjima kaliti — FORMAT_MESSAGE (joriy tilda). */
+    public static function formatMessage(): string
+    {
+        return __(self::FORMAT_MESSAGE);
+    }
+
     public static function normalize(string $plate): string
     {
         $plate = (string) preg_replace('/[\s\x{00A0}\x{2010}-\x{2015}\x{2212}_\-]+/u', '', $plate);

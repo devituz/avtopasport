@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useT } from '@/lib/i18n';
 import { cn } from '../cn';
 import { Photo } from './Photo';
 import { PHOTOS, type LandingPhoto } from './photos';
@@ -14,15 +15,16 @@ const PHOTO_SIZES = '(min-width: 1152px) 600px, (min-width: 1024px) 52vw, 100vw'
  * Har qadam — haqiqiy surat, shu rol nima qiladi, va shu rol uchun harakat.
  */
 export function HowItWorks({ garage, workshop, demo }: { garage: string; workshop: string; demo: string | null }) {
+    const { t } = useT();
     return (
         <section className={cn(sectionY, 'scroll-mt-16')} aria-labelledby="how-title" id="qanday-ishlaydi">
             <motion.div {...reveal} className="max-w-2xl">
-                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Qanday ishlaydi</p>
+                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('Qanday ishlaydi')}</p>
                 <h2 id="how-title" className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                    Bitta tarix, uch tomon
+                    {t('Bitta tarix, uch tomon')}
                 </h2>
                 <p className="mt-4 text-lg text-pretty text-slate-600 dark:text-slate-400">
-                    Ustaxona yozadi, ega ko‘radi va tasdiqlaydi, xaridor tekshiradi. Har kim faqat o‘ziga kerakli qismini ko‘radi.
+                    {t('Ustaxona yozadi, ega ko‘radi va tasdiqlaydi, xaridor tekshiradi. Har kim faqat o‘ziga kerakli qismini ko‘radi.')}
                 </p>
             </motion.div>
 
@@ -30,54 +32,54 @@ export function HowItWorks({ garage, workshop, demo }: { garage: string; worksho
                 <Step
                     n={1}
                     id="ustaxona"
-                    role="Ustaxona"
-                    title="Usta ishni yozadi, admin tasdiqlaydi"
+                    role={t('Ustaxona')}
+                    title={t('Usta ishni yozadi, admin tasdiqlaydi')}
                     photo={PHOTOS.workshopRecord}
                     inset={PHOTOS.mechanicEngine}
                     action={
                         <a href={workshop} className={actionClass}>
-                            Ustaxona sifatida ulanish <ArrowRight className="size-4" aria-hidden />
+                            {t('Ustaxona sifatida ulanish')} <ArrowRight className="size-4" aria-hidden />
                         </a>
                     }
                 >
-                    <Point>Mashinani VIN, davlat raqami yoki QR kod orqali topadi.</Point>
-                    <Point>Bajarilgan ishlar, almashtirilgan qismlar, probeg va dalil suratlari kiritiladi.</Point>
-                    <Point>Ustaxona admini tasdiqlagach yozuv o‘zgarmaydi. Xato faqat tuzatish yozuvi bilan to‘g‘rilanadi.</Point>
+                    <Point>{t('Mashinani VIN, davlat raqami yoki QR kod orqali topadi.')}</Point>
+                    <Point>{t('Bajarilgan ishlar, almashtirilgan qismlar, probeg va dalil suratlari kiritiladi.')}</Point>
+                    <Point>{t('Ustaxona admini tasdiqlagach yozuv o‘zgarmaydi. Xato faqat tuzatish yozuvi bilan to‘g‘rilanadi.')}</Point>
                 </Step>
 
                 <Step
                     n={2}
                     id="ega"
-                    role="Mashina egasi"
-                    title="Ega tarixni ko‘radi va tasdiqlaydi"
+                    role={t('Mashina egasi')}
+                    title={t('Ega tarixni ko‘radi va tasdiqlaydi')}
                     photo={PHOTOS.ownerPhone}
                     flip
                     action={
                         <Link href={garage} prefetch className={actionClass}>
-                            Garajga kirish <ArrowRight className="size-4" aria-hidden />
+                            {t('Garajga kirish')} <ArrowRight className="size-4" aria-hidden />
                         </Link>
                     }
                 >
-                    <Point>Yangi tasdiqlangan yozuv haqida bildirishnoma keladi.</Point>
-                    <Point>Yozuvni “to‘g‘ri” deb tasdiqlaysiz yoki 30 kun ichida e’tiroz bildirasiz.</Point>
-                    <Point>Boshqa ustaga tarixni 6 xonali kod bilan 24 soatga ochasiz.</Point>
+                    <Point>{t('Yangi tasdiqlangan yozuv haqida bildirishnoma keladi.')}</Point>
+                    <Point>{t('Yozuvni “to‘g‘ri” deb tasdiqlaysiz yoki 30 kun ichida e’tiroz bildirasiz.')}</Point>
+                    <Point>{t('Boshqa ustaga tarixni 6 xonali kod bilan 24 soatga ochasiz.')}</Point>
                 </Step>
 
                 <Step
                     n={3}
                     id="xaridor"
-                    role="Xaridor"
-                    title="Xaridor havola orqali tekshiradi"
+                    role={t('Xaridor')}
+                    title={t('Xaridor havola orqali tekshiradi')}
                     photo={PHOTOS.buyerInspect}
                     action={
                         <a href={demo ?? '#namuna'} className={actionClass}>
-                            {demo ? 'Namuna hisobotni ochish' : 'Namuna hisobotni ko‘rish'} <ArrowRight className="size-4" aria-hidden />
+                            {demo ? t('Namuna hisobotni ochish') : t('Namuna hisobotni ko‘rish')} <ArrowRight className="size-4" aria-hidden />
                         </a>
                     }
                 >
-                    <Point>Ega 1, 3, 7 yoki 30 kunlik havola yoki QR kod yuboradi.</Point>
-                    <Point>Probeg grafigi, ishonch bali, ochiq nizolar — hammasi bir sahifada.</Point>
-                    <Point>Egasining ismi va telefoni ko‘rinmaydi, davlat raqami yashiriladi.</Point>
+                    <Point>{t('Ega 1, 3, 7 yoki 30 kunlik havola yoki QR kod yuboradi.')}</Point>
+                    <Point>{t('Probeg grafigi, ishonch bali, ochiq nizolar — hammasi bir sahifada.')}</Point>
+                    <Point>{t('Egasining ismi va telefoni ko‘rinmaydi, davlat raqami yashiriladi.')}</Point>
                 </Step>
             </ol>
         </section>

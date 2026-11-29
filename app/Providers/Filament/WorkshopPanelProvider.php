@@ -9,6 +9,7 @@ use App\Filament\Workshop\Pages\Auth\Login;
 use App\Filament\Workshop\Pages\Dashboard;
 use App\Filament\Workshop\Tenancy\EditWorkshopProfile;
 use App\Filament\Workshop\Tenancy\RegisterWorkshop;
+use App\Http\Middleware\SetLocale;
 use App\Models\Workshop;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -37,7 +38,7 @@ final class WorkshopPanelProvider extends PanelProvider
             ->path('workshop')
             ->login(Login::class)
             ->favicon(asset('icon.svg'))
-            ->brandName('AvtoPasport · Ustaxona')
+            ->brandName(static fn (): string => 'AvtoPasport · '.__('Ustaxona'))
             ->colors([
                 'primary' => Color::Emerald,
                 'gray' => Color::Slate,
@@ -62,9 +63,14 @@ final class WorkshopPanelProvider extends PanelProvider
             ->searchableTenantMenu()
             // FR-4.2/4.3: ustaxona holati (pending/suspended/blocked) har sahifada ko'rinsin.
             ->renderHook(PanelsRenderHook::CONTENT_START, static fn (): View => view('filament.workshop.status-banner'))
+            // Mobil: 44px maydonlar, 16px shrift (iOS zoom'siz), PWA meta.
+            ->renderHook(PanelsRenderHook::HEAD_END, static fn (): View => view('filament.partials.mobile-head', ['manifest' => '/manifest-workshop.webmanifest']))
+            // Til almashtirgich: foydalanuvchi menyusida va kirish sahifasida.
+            ->renderHook(PanelsRenderHook::USER_MENU_PROFILE_AFTER, static fn (): View => view('filament.partials.locale-switcher'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, static fn (): View => view('filament.partials.locale-switcher', ['compact' => true]))
             ->navigationGroups([
-                NavigationGroup::make('Ish')->icon(null),
-                NavigationGroup::make('Ustaxona')->icon(null),
+                NavigationGroup::make(static fn (): string => __('Ish'))->icon(null),
+                NavigationGroup::make(static fn (): string => __('Ustaxona'))->icon(null),
             ])
             ->discoverResources(in: app_path('Filament/Workshop/Resources'), for: 'App\Filament\Workshop\Resources')
             ->discoverPages(in: app_path('Filament/Workshop/Pages'), for: 'App\Filament\Workshop\Pages')
@@ -78,6 +84,8 @@ final class WorkshopPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                // Til: ?lang → users.locale → cookie → Accept-Language → uz. Session (va kirgan user) tayyor bo'lgach.
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,

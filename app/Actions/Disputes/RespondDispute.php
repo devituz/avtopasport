@@ -24,7 +24,7 @@ final class RespondDispute
         $response = trim($response);
 
         if ($response === '') {
-            throw new DomainException('Javob matnini kiriting.');
+            throw new DomainException(__('Javob matnini kiriting.'));
         }
 
         return DB::transaction(static function () use ($admin, $d, $response): Dispute {
@@ -32,7 +32,7 @@ final class RespondDispute
             $dispute = Dispute::query()->whereKey($d->getKey())->lockForUpdate()->firstOrFail();
 
             if ($dispute->status !== DisputeStatus::Open) {
-                throw new DomainException('Bu nizoga allaqachon javob berilgan yoki u hal qilingan.');
+                throw new DomainException(__('Bu nizoga allaqachon javob berilgan yoki u hal qilingan.'));
             }
 
             /** @var ServiceVisit $visit */
@@ -41,7 +41,7 @@ final class RespondDispute
             $workshop = $visit->workshop()->firstOrFail();
 
             if ($admin->roleIn($workshop) !== WorkshopRole::Admin) {
-                throw new DomainException('Nizoga faqat shu ustaxona admini javob bera oladi.');
+                throw new DomainException(__('Nizoga faqat shu ustaxona admini javob bera oladi.'));
             }
 
             $dispute->update([

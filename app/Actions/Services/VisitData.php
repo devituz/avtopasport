@@ -24,17 +24,17 @@ final class VisitData
     public static function visitDate(mixed $value): Carbon
     {
         if ($value === null || $value === '') {
-            throw new DomainException('Tashrif sanasini kiriting.');
+            throw new DomainException(__('Tashrif sanasini kiriting.'));
         }
 
         try {
             $date = Carbon::parse($value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (string) $value)->startOfDay();
         } catch (\Throwable) {
-            throw new DomainException("Tashrif sanasi noto'g'ri.");
+            throw new DomainException(__("Tashrif sanasi noto'g'ri."));
         }
 
         if ($date->isAfter(now()->startOfDay())) {
-            throw new DomainException("Tashrif sanasi bugundan keyin bo'lishi mumkin emas.");
+            throw new DomainException(__("Tashrif sanasi bugundan keyin bo'lishi mumkin emas."));
         }
 
         return $date;
@@ -43,13 +43,13 @@ final class VisitData
     public static function odometer(mixed $value): int
     {
         if ($value === null || $value === '' || ! is_numeric($value)) {
-            throw new DomainException('Probegni (km) kiriting.');
+            throw new DomainException(__('Probegni (km) kiriting.'));
         }
 
         $km = (int) $value;
 
         if ($km < 0 || $km > self::MAX_ODOMETER_KM) {
-            throw new DomainException("Probeg 0 dan 2 000 000 km gacha bo'lishi kerak.");
+            throw new DomainException(__("Probeg 0 dan 2 000 000 km gacha bo'lishi kerak."));
         }
 
         return $km;
@@ -69,7 +69,7 @@ final class VisitData
     public static function items(array $items): array
     {
         if (count($items) > self::MAX_ITEMS) {
-            throw new DomainException('Bitta tashrifda ishlar soni '.self::MAX_ITEMS.' tadan oshmasin.');
+            throw new DomainException(__('Bitta tashrifda ishlar soni :max tadan oshmasin.', ['max' => self::MAX_ITEMS]));
         }
 
         $result = [];
@@ -78,7 +78,7 @@ final class VisitData
             $n = $index + 1;
 
             if (! is_array($item)) {
-                throw new DomainException("{$n}-ish noto'g'ri.");
+                throw new DomainException(__(":n-ish noto'g'ri.", ['n' => $n]));
             }
 
             $category = ($item['category'] ?? null) instanceof ServiceCategory ? $item['category'] : ServiceCategory::tryFrom((string) ($item['category'] ?? ''));
@@ -86,28 +86,28 @@ final class VisitData
             $description = trim((string) ($item['description'] ?? ''));
 
             if ($category === null) {
-                throw new DomainException("{$n}-ish: kategoriyani tanlang.");
+                throw new DomainException(__(':n-ish: kategoriyani tanlang.', ['n' => $n]));
             }
 
             if ($action === null) {
-                throw new DomainException("{$n}-ish: bajarilgan harakatni tanlang.");
+                throw new DomainException(__(':n-ish: bajarilgan harakatni tanlang.', ['n' => $n]));
             }
 
             if ($description === '') {
-                throw new DomainException("{$n}-ish: tavsif kiriting.");
+                throw new DomainException(__(':n-ish: tavsif kiriting.', ['n' => $n]));
             }
 
             $quantity = $item['quantity'] ?? 1;
 
             if (! is_numeric($quantity) || (float) $quantity <= 0 || (float) $quantity > 999_999) {
-                throw new DomainException("{$n}-ish: soni noto'g'ri.");
+                throw new DomainException(__(":n-ish: soni noto'g'ri.", ['n' => $n]));
             }
 
             $price = $item['price'] ?? null;
 
             if ($price !== null && $price !== '') {
                 if (! is_numeric($price) || (int) $price < 0) {
-                    throw new DomainException("{$n}-ish: narx noto'g'ri.");
+                    throw new DomainException(__(":n-ish: narx noto'g'ri.", ['n' => $n]));
                 }
 
                 $price = (int) $price;
@@ -160,7 +160,7 @@ final class VisitData
     public static function ensureMember(User $user, Workshop $workshop): void
     {
         if ($user->roleIn($workshop) === null) {
-            throw new DomainException("Siz bu ustaxonaning faol a'zosi emassiz.");
+            throw new DomainException(__("Siz bu ustaxonaning faol a'zosi emassiz."));
         }
     }
 

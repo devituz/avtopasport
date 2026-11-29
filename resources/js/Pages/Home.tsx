@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { useT } from '@/lib/i18n';
 import { PublicShell } from '../Components/PublicShell';
 import { AudienceNav } from '../Components/landing/AudienceNav';
 import { FinalCta } from '../Components/landing/FinalCta';
@@ -21,11 +22,12 @@ export default function Home({ links, demoReportUrl = null, appUrl }: Props) {
     const workshop = links?.workshop ?? '/workshop';
     const login = links?.login ?? '/login';
     const demo = demoReportUrl || null;
+    const { t } = useT();
     const qrValue = demo ?? appUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
 
     return (
         <PublicShell wide className="py-0 sm:py-0">
-            <Head title="Avtomobil xizmat tarixining raqamli pasporti" />
+            <Head title={t('Avtomobil xizmat tarixining raqamli pasporti')} />
 
             <Hero garage={garage} workshop={workshop} demo={demo} qrValue={qrValue} />
             <AudienceNav />

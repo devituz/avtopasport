@@ -20,12 +20,12 @@ final class WorkshopVerified extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Ustaxona tasdiqlandi';
+        return __('Ustaxona tasdiqlandi');
     }
 
     protected function body(object $notifiable): string
     {
-        return sprintf('"%s" ustaxonasi platforma tomonidan tasdiqlandi.', $this->workshop->name);
+        return __('":name" ustaxonasi platforma tomonidan tasdiqlandi.', ['name' => $this->workshop->name]);
     }
 
     protected function icon(): string

@@ -45,8 +45,8 @@ final class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.unique' => "Bu telefon raqami bilan allaqachon ro'yxatdan o'tilgan. Kirish sahifasidan foydalaning.",
-            'password.confirmed' => 'Parollar bir xil emas.',
+            'phone.unique' => __("Bu telefon raqami bilan allaqachon ro'yxatdan o'tilgan. Kirish sahifasidan foydalaning."),
+            'password.confirmed' => __('Parollar bir xil emas.'),
         ];
     }
 
@@ -55,6 +55,6 @@ final class RegisterRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['name' => 'ism', 'phone' => 'telefon', 'password' => 'parol'];
+        return ['name' => __('ism'), 'phone' => __('telefon'), 'password' => __('parol')];
     }
 }

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CircleCheck, CircleX, ShieldAlert, ShieldCheck, ShieldHalf, TriangleAlert, Info } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Trust } from '../types';
+import { useT } from '@/lib/i18n';
 import { cn } from './cn';
 import { TRUST_FACTORS, TRUST_LEVEL_LABEL, TRUST_LEVEL_STYLE, TRUST_WARNINGS } from './trust';
 
@@ -11,12 +12,13 @@ const ICONS = { high: ShieldCheck, medium: ShieldHalf, low: ShieldAlert } as con
  * Ishonch belgisi: halqa + ball. Bosilganda ball tarkibini tushuntiruvchi popover ochiladi.
  */
 export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; size?: 'sm' | 'md'; className?: string }) {
+    const { t } = useT();
     const [open, setOpen] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
     const panelId = useId();
     const style = TRUST_LEVEL_STYLE[trust.level];
     const Icon = ICONS[trust.level];
-    const label = trust.level_label ?? TRUST_LEVEL_LABEL[trust.level];
+    const label = trust.level_label ?? t(TRUST_LEVEL_LABEL[trust.level]);
 
     useEffect(() => {
         if (!open) return;
@@ -48,7 +50,7 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                 }}
                 aria-expanded={open}
                 aria-controls={panelId}
-                aria-label={`${label}: ${trust.score} ball. Tafsilotlar`}
+                aria-label={t(':label: :score ball. Tafsilotlar', { label, score: trust.score })}
                 className={cn(
                     'relative inline-flex items-center gap-2 rounded-full ring-1 ring-inset transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
                     // Ko'rinishi ixcham qoladi, lekin bosish maydoni kamida 44×44px (ko'rinmas ::before tugmaning o'zi hisoblanadi).
@@ -56,7 +58,7 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                     style.bg,
                     style.text,
                     style.ring,
-                    size === 'sm' ? 'min-h-8 py-0.5 pr-2.5 pl-0.5 text-xs' : 'min-h-10 py-1 pr-3 pl-1 text-sm',
+                    size === 'sm' ? 'min-h-11 py-0.5 pr-2.5 pl-0.5 text-xs' : 'min-h-10 py-1 pr-3 pl-1 text-sm',
                 )}
             >
                 <span className={cn('relative grid place-items-center', size === 'sm' ? 'size-7' : 'size-8')}>
@@ -86,7 +88,7 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                         id={panelId}
                         data-trust-popover
                         role="dialog"
-                        aria-label="Ishonch bali tafsilotlari"
+                        aria-label={t('Ishonch bali tafsilotlari')}
                         initial={{ opacity: 0, y: -4 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
@@ -104,12 +106,12 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                                 return (
                                     <li key={factor.label} className="flex items-start gap-2 text-sm">
                                         {ok ? (
-                                            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="bor" />
+                                            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label={t('bor')} />
                                         ) : (
-                                            <CircleX className="mt-0.5 size-4 shrink-0 text-slate-400 dark:text-slate-500" aria-label="yo‘q" />
+                                            <CircleX className="mt-0.5 size-4 shrink-0 text-slate-400 dark:text-slate-500" aria-label={t('yo‘q')} />
                                         )}
                                         <span className={cn('flex-1', ok ? 'text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400')}>
-                                            {factor.label}
+                                            {t(factor.label)}
                                         </span>
                                         <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">+{factor.points}</span>
                                     </li>
@@ -133,13 +135,13 @@ export function TrustBadge({ trust, size = 'md', className }: { trust: Trust; si
                                         ) : (
                                             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
                                         )}
-                                        {meta.label}
+                                        {t(meta.label)}
                                     </li>
                                 ))}
                             </ul>
                         )}
                         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                            70+ — yashil, 40–69 — sariq, 40 dan past — qizil. Anomaliya, ochiq nizo yoki bloklangan ustaxona bo‘lsa — har doim qizil.
+                            {t('70+ — yashil, 40–69 — sariq, 40 dan past — qizil. Anomaliya, ochiq nizo yoki bloklangan ustaxona bo‘lsa — har doim qizil.')}
                         </p>
                     </motion.div>
                 )}

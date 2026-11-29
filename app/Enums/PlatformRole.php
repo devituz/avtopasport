@@ -13,9 +13,9 @@ enum PlatformRole: string
     public function label(): string
     {
         return match ($this) {
-            self::User => 'Foydalanuvchi',
-            self::Moderator => 'Moderator',
-            self::SuperAdmin => 'Super admin',
+            self::User => __('Foydalanuvchi'),
+            self::Moderator => __('Moderator'),
+            self::SuperAdmin => __('Super admin'),
         };
     }
 

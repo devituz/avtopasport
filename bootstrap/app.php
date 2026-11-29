@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Exceptions\DomainException;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use App\Support\ErrorPage;
 use App\Support\RetryAfter;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -25,6 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // SEO (robots.txt, sitemap.xml, OG rasm) — web guruhisiz, sessiya/cookie'siz.
+        then: static function (): void {
+            Route::group([], __DIR__.'/../routes/seo.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // NPM / Traefik ortida: X-Forwarded-* (HTTPS aniqlash, real IP — rate limit uchun).
@@ -37,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
+            SetLocale::class,
             HandleInertiaRequests::class,
         ]);
 
@@ -77,7 +84,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return back()->with('error', "Sizda bu amal uchun ruxsat yo'q.");
+            return back()->with('error', __("Sizda bu amal uchun ruxsat yo'q."));
         });
 
         $exceptions->render(static function (ThrottleRequestsException $e, Request $request) {
@@ -95,7 +102,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return back()->with('error', "Sahifa eskirdi. Qaytadan urinib ko'ring.");
+            // CSRF xatosi SetLocale'dan oldin chiqadi.
+            SetLocale::applyFromRequest($request);
+
+            return back()->with('error', __("Sahifa eskirdi. Qaytadan urinib ko'ring."));
         });
 
         // Bekor qilingan yoki muddati o'tgan xaridor havolasi (ResolveShareLink → 410).

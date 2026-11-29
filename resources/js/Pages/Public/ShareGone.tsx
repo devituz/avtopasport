@@ -3,11 +3,13 @@ import { motion } from 'motion/react';
 import { Link2Off } from 'lucide-react';
 import { PublicShell } from '../../Components/PublicShell';
 import { buttonClass } from '../../Components/ui/Button';
+import { useT } from '@/lib/i18n';
 
 export default function ShareGone() {
+    const { t } = useT();
     return (
         <PublicShell>
-            <Head title="Havola faol emas">
+            <Head title={t('Havola faol emas')}>
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
             <motion.section
@@ -20,12 +22,12 @@ export default function ShareGone() {
                     <Link2Off className="size-7" aria-hidden />
                 </div>
                 <p className="mt-6 text-sm font-medium text-slate-500 tabular-nums dark:text-slate-400">410</p>
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight">Havola endi faol emas</h1>
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t('Havola endi faol emas')}</h1>
                 <p className="mt-3 text-slate-600 dark:text-slate-400">
-                    Mashina egasi bu havolani bekor qilgan yoki uning muddati tugagan. Xizmat tarixini ko‘rish uchun egasidan yangi havola so‘rang.
+                    {t('Mashina egasi bu havolani bekor qilgan yoki uning muddati tugagan. Xizmat tarixini ko‘rish uchun egasidan yangi havola so‘rang.')}
                 </p>
                 <Link href="/" className={buttonClass('secondary', 'md', 'mt-8')}>
-                    AvtoPasport haqida
+                    {t('AvtoPasport haqida')}
                 </Link>
             </motion.section>
         </PublicShell>

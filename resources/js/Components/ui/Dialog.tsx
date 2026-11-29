@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../cn';
+import { useT } from '@/lib/i18n';
 
 /** Yopilish animatsiyasi davomiyligi (ms) — shundan keyin oyna DOM'dan olib tashlanadi. */
 const EXIT_MS = 200;
@@ -34,6 +35,7 @@ export function Dialog({
     className?: string;
 }) {
     const titleId = useId();
+    const { t } = useT();
     const panelRef = useRef<HTMLDivElement>(null);
     // onClose ko'pincha inline funksiya (har renderda yangi). Effekt unga bog'lansa, oyna ichidagi har bir
     // holat o'zgarishida (masalan har bosilgan klavishda) fokus maydondan panelga qaytib ketadi — natijada
@@ -126,7 +128,7 @@ export function Dialog({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                aria-label="Yopish"
+                                aria-label={t('Yopish')}
                                 className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none dark:hover:bg-slate-800"
                             >
                                 <X className="size-5" />

@@ -28,7 +28,7 @@ final class VerifyOwnership
         $reason = $reason !== null ? trim($reason) : null;
 
         if (! $approve && ($reason === null || $reason === '')) {
-            throw new DomainException('Rad etish sababini kiriting.');
+            throw new DomainException(__('Rad etish sababini kiriting.'));
         }
 
         return DB::transaction(static function () use ($moderator, $o, $approve, $reason): Ownership {
@@ -36,7 +36,7 @@ final class VerifyOwnership
             $ownership = Ownership::query()->whereKey($o->getKey())->lockForUpdate()->firstOrFail();
 
             if ($ownership->status !== OwnershipStatus::PendingVerification || $ownership->ended_at !== null) {
-                throw new DomainException('Bu egalik da\'vosi allaqachon ko\'rib chiqilgan.');
+                throw new DomainException(__('Bu egalik da\'vosi allaqachon ko\'rib chiqilgan.'));
             }
 
             /** @var Vehicle $vehicle */

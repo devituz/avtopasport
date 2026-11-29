@@ -25,7 +25,7 @@ final class CreateShareLink
     public function handle(User $owner, Vehicle $v, int $days, ?string $label): array
     {
         if (! in_array($days, self::ALLOWED_DAYS, true)) {
-            throw new DomainException("Muddat 1, 3, 7 yoki 30 kun bo'lishi mumkin.");
+            throw new DomainException(__("Muddat 1, 3, 7 yoki 30 kun bo'lishi mumkin."));
         }
 
         $label = $label !== null ? trim($label) : null;
@@ -33,7 +33,7 @@ final class CreateShareLink
 
         return DB::transaction(static function () use ($owner, $v, $days, $label): array {
             if ($v->currentOwner()?->getKey() !== $owner->getKey()) {
-                throw new DomainException('Faqat mashinaning joriy egasi havola yarata oladi.');
+                throw new DomainException(__('Faqat mashinaning joriy egasi havola yarata oladi.'));
             }
 
             $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');

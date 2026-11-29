@@ -25,7 +25,7 @@ final class IssueGrantCode
             Vehicle::query()->whereKey($v->getKey())->lockForUpdate()->firstOrFail();
 
             if ($v->currentOwner()?->getKey() !== $owner->getKey()) {
-                throw new DomainException('Faqat mashinaning joriy egasi ruxsat kodi bera oladi.');
+                throw new DomainException(__('Faqat mashinaning joriy egasi ruxsat kodi bera oladi.'));
             }
 
             $now = now();

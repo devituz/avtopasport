@@ -12,8 +12,8 @@ enum WorkshopRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Admin => 'Admin',
-            self::Mechanic => 'Usta',
+            self::Admin => __('Admin'),
+            self::Mechanic => __('Usta'),
         };
     }
 

@@ -3,6 +3,7 @@ import { Ban, Clock, Compass, RefreshCw, ServerCrash, Wrench, type LucideIcon } 
 import { motion } from 'motion/react';
 import { PublicShell } from '@/Components/PublicShell';
 import { buttonClass } from '@/Components/ui/Button';
+import { tk, useLocale, useT } from '@/lib/i18n';
 
 interface Props {
     status: number;
@@ -15,33 +16,33 @@ interface Props {
 const PAGES: Record<number, { icon: LucideIcon; title: string; text: string }> = {
     403: {
         icon: Ban,
-        title: 'Bu sahifaga ruxsat yo‘q',
-        text: 'Bu sahifani ko‘rish uchun sizda ruxsat yo‘q. Agar boshqa akkaunt bilan kirgan bo‘lsangiz, to‘g‘ri akkauntga o‘ting.',
+        title: tk('Bu sahifaga ruxsat yo‘q'),
+        text: tk('Bu sahifani ko‘rish uchun sizda ruxsat yo‘q. Agar boshqa akkaunt bilan kirgan bo‘lsangiz, to‘g‘ri akkauntga o‘ting.'),
     },
     404: {
         icon: Compass,
-        title: 'Sahifa topilmadi',
-        text: 'Manzil noto‘g‘ri yozilgan yoki sahifa ko‘chirilgan bo‘lishi mumkin. Havolani tekshirib, qaytadan urinib ko‘ring.',
+        title: tk('Sahifa topilmadi'),
+        text: tk('Manzil noto‘g‘ri yozilgan yoki sahifa ko‘chirilgan bo‘lishi mumkin. Havolani tekshirib, qaytadan urinib ko‘ring.'),
     },
     419: {
         icon: RefreshCw,
-        title: 'Sahifa eskirdi',
-        text: 'Sahifa uzoq vaqt ochiq turgani uchun xavfsizlik kaliti eskirdi. Sahifani yangilab, amalni qaytadan bajaring.',
+        title: tk('Sahifa eskirdi'),
+        text: tk('Sahifa uzoq vaqt ochiq turgani uchun xavfsizlik kaliti eskirdi. Sahifani yangilab, amalni qaytadan bajaring.'),
     },
     429: {
         icon: Clock,
-        title: 'Juda ko‘p urinish',
-        text: 'Qisqa vaqt ichida juda ko‘p so‘rov yuborildi. Birozdan keyin qayta urinib ko‘ring.',
+        title: tk('Juda ko‘p urinish'),
+        text: tk('Qisqa vaqt ichida juda ko‘p so‘rov yuborildi. Birozdan keyin qayta urinib ko‘ring.'),
     },
     500: {
         icon: ServerCrash,
-        title: 'Serverda xatolik yuz berdi',
-        text: 'Kutilmagan xatolik. Biz bundan xabardormiz — birozdan keyin qayta urinib ko‘ring.',
+        title: tk('Serverda xatolik yuz berdi'),
+        text: tk('Kutilmagan xatolik. Biz bundan xabardormiz — birozdan keyin qayta urinib ko‘ring.'),
     },
     503: {
         icon: Wrench,
-        title: 'Texnik ishlar olib borilmoqda',
-        text: 'Xizmat vaqtincha ishlamayapti. Tez orada qaytamiz — birozdan keyin sahifani yangilang.',
+        title: tk('Texnik ishlar olib borilmoqda'),
+        text: tk('Xizmat vaqtincha ishlamayapti. Tez orada qaytamiz — birozdan keyin sahifani yangilang.'),
     },
 };
 
@@ -50,14 +51,17 @@ const PAGES: Record<number, { icon: LucideIcon; title: string; text: string }> =
  * Umumiy (shared) proplarga tayanmaydi — sessiyasiz so'rovda (masalan 503) ham chiqadi.
  */
 export default function ErrorPage({ status, authenticated = false, retryAfter = null }: Props) {
+    const { t } = useT();
+    const { locale } = useLocale();
+    const home = locale === 'ru' ? '/ru' : '/';
     const page = PAGES[status] ?? PAGES[500];
     const Icon = page.icon;
-    const text = status === 429 && retryAfter ? `Qisqa vaqt ichida juda ko‘p so‘rov yuborildi. ${retryAfter} keyin qayta urinib ko‘ring.` : page.text;
+    const text = status === 429 && retryAfter ? t('Qisqa vaqt ichida juda ko‘p so‘rov yuborildi. :time keyin qayta urinib ko‘ring.', { time: retryAfter }) : t(page.text);
     const canRetry = status === 419 || status === 429 || status === 500 || status === 503;
 
     return (
         <PublicShell>
-            <Head title={`${page.title} · ${status}`}>
+            <Head title={`${t(page.title)} · ${status}`}>
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
             <motion.section
@@ -71,26 +75,26 @@ export default function ErrorPage({ status, authenticated = false, retryAfter = 
                     <Icon className="size-7" aria-hidden />
                 </div>
                 <p className="mt-6 text-sm font-medium text-slate-500 tabular-nums dark:text-slate-400">{status}</p>
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight">{page.title}</h1>
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t(page.title)}</h1>
                 <p className="mt-3 text-slate-600 dark:text-slate-400">{text}</p>
                 <div className="mt-8 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                     {authenticated ? (
                         <Link href="/garage" className={buttonClass('primary', 'md')}>
-                            Garajga qaytish
+                            {t('Garajga qaytish')}
                         </Link>
                     ) : (
-                        <Link href="/" className={buttonClass('primary', 'md')}>
-                            Bosh sahifa
+                        <Link href={home} className={buttonClass('primary', 'md')}>
+                            {t('Bosh sahifa')}
                         </Link>
                     )}
                     {canRetry ? (
                         <button type="button" onClick={() => window.location.reload()} className={buttonClass('secondary', 'md')}>
-                            Sahifani yangilash
+                            {t('Sahifani yangilash')}
                         </button>
                     ) : (
                         authenticated && (
-                            <Link href="/" className={buttonClass('secondary', 'md')}>
-                                Bosh sahifa
+                            <Link href={home} className={buttonClass('secondary', 'md')}>
+                                {t('Bosh sahifa')}
                             </Link>
                         )
                     )}

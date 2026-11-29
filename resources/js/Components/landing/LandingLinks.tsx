@@ -1,36 +1,38 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useT } from '@/lib/i18n';
 
 /** Landing oxiridagi tezkor havolalar (umumiy footer PublicShell'da: logo va © yil). */
 export function LandingLinks({ garage, workshop, login, demo }: { garage: string; workshop: string; login: string; demo: string | null }) {
+    const { t } = useT();
     return (
-        <nav aria-label="Tezkor havolalar" className="mt-10 border-t border-slate-200/70 py-5 dark:border-slate-800/70">
+        <nav aria-label={t('Tezkor havolalar')} className="mt-10 border-t border-slate-200/70 py-5 dark:border-slate-800/70">
             <ul className="-mx-3 flex flex-wrap gap-x-1 gap-y-1 text-sm">
                 <Item>
                     <Link href={login} className={linkClass}>
-                        Kirish
+                        {t('Kirish')}
                     </Link>
                 </Item>
                 <Item>
                     <Link href={garage} className={linkClass}>
-                        Garaj
+                        {t('Garaj')}
                     </Link>
                 </Item>
                 <Item>
                     <a href={workshop} className={linkClass}>
-                        Ustaxona sifatida ulanish
+                        {t('Ustaxona sifatida ulanish')}
                     </a>
                 </Item>
                 {demo && (
                     <Item>
                         <a href={demo} className={linkClass}>
-                            Namuna hisobot
+                            {t('Namuna hisobot')}
                         </a>
                     </Item>
                 )}
                 <Item>
                     <a href="#qanday-ishlaydi" className={linkClass}>
-                        Qanday ishlaydi
+                        {t('Qanday ishlaydi')}
                     </a>
                 </Item>
             </ul>

@@ -20,14 +20,14 @@ final class OwnershipVerified extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Egalik tasdiqlandi';
+        return __('Egalik tasdiqlandi');
     }
 
     protected function body(object $notifiable): string
     {
         $vehicle = $this->ownership->vehicle;
 
-        return sprintf('%s %s (VIN %s) egaligingiz moderator tomonidan tasdiqlandi.', $vehicle->brand, $vehicle->model, $vehicle->vin);
+        return __(':brand :model (VIN :vin) egaligingiz moderator tomonidan tasdiqlandi.', ['brand' => $vehicle->brand, 'model' => $vehicle->model, 'vin' => $vehicle->vin]);
     }
 
     protected function icon(): string

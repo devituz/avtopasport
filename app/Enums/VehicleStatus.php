@@ -13,9 +13,9 @@ enum VehicleStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Unclaimed => 'Egasiz',
-            self::Claimed => 'Biriktirilgan',
-            self::Verified => 'Tasdiqlangan',
+            self::Unclaimed => __('Egasiz'),
+            self::Claimed => __('Biriktirilgan'),
+            self::Verified => __('Tasdiqlangan'),
         };
     }
 

@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
+import { t } from './i18n';
 
-export async function copyText(text: string, success = 'Nusxalandi'): Promise<void> {
+export async function copyText(text: string, success = t('Nusxalandi')): Promise<void> {
     try {
         if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(text);
@@ -17,7 +18,7 @@ export async function copyText(text: string, success = 'Nusxalandi'): Promise<vo
         }
         toast.success(success);
     } catch {
-        toast.error("Nusxalab bo'lmadi. Matnni qo'lda belgilab oling.");
+        toast.error(t("Nusxalab bo'lmadi. Matnni qo'lda belgilab oling."));
     }
 }
 
@@ -30,6 +31,6 @@ export async function webShare(data: { title: string; text?: string; url: string
         await navigator.share(data);
     } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
-        await copyText(data.url, 'Havola nusxalandi');
+        await copyText(data.url, t('Havola nusxalandi'));
     }
 }

@@ -21,20 +21,20 @@ final class VehiclePhotoController extends Controller
     public function show(Request $request, Vehicle $vehicle, string $variant): Response
     {
         if (! $request->hasValidSignature()) {
-            abort(Response::HTTP_FORBIDDEN, 'Rasm havolasining muddati tugagan. Sahifani yangilang.');
+            abort(Response::HTTP_FORBIDDEN, __('Rasm havolasining muddati tugagan. Sahifani yangilang.'));
         }
 
         $path = VehiclePhoto::pathFor($vehicle, $variant);
 
         if ($path === null || (string) $request->query('v') !== VehiclePhoto::version($vehicle)) {
-            abort(Response::HTTP_NOT_FOUND, 'Rasm topilmadi.');
+            abort(Response::HTTP_NOT_FOUND, __('Rasm topilmadi.'));
         }
 
         /** @var FilesystemAdapter $disk */
         $disk = Storage::disk(VehiclePhoto::DISK);
 
         if (! $disk->exists($path)) {
-            abort(Response::HTTP_NOT_FOUND, 'Rasm topilmadi.');
+            abort(Response::HTTP_NOT_FOUND, __('Rasm topilmadi.'));
         }
 
         $response = $disk->response($path, 'mashina-'.strtolower($vehicle->public_id).'-'.$variant.'.webp', [

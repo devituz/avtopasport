@@ -27,23 +27,34 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
 
 final class WorkshopResource extends Resource
 {
     protected static ?string $model = Workshop::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Moderatsiya';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 
     protected static ?int $navigationSort = 10;
 
-    protected static ?string $modelLabel = 'ustaxona';
-
-    protected static ?string $pluralModelLabel = 'Ustaxonalar';
-
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationGroup(): string
+    {
+        return __('Moderatsiya');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('ustaxona');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Ustaxonalar');
+    }
 
     /**
      * @return list<string>
@@ -60,8 +71,8 @@ final class WorkshopResource extends Resource
     {
         /** @var Workshop $record */
         return [
-            'STIR' => (string) $record->stir,
-            'Holat' => (string) AdminUi::label($record->status),
+            __('STIR') => (string) $record->stir,
+            __('Holat') => (string) AdminUi::label($record->status),
         ];
     }
 
@@ -79,7 +90,7 @@ final class WorkshopResource extends Resource
 
     public static function getNavigationBadgeTooltip(): string
     {
-        return 'Tasdiq kutayotgan ustaxonalar';
+        return __('Tasdiq kutayotgan ustaxonalar');
     }
 
     public static function getEloquentQuery(): Builder
@@ -94,24 +105,24 @@ final class WorkshopResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Ustaxona')
+            Section::make(__('Ustaxona'))
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
-                        TextEntry::make('name')->label('Nomi')->weight('bold'),
+                        TextEntry::make('name')->label(__('Nomi'))->weight('bold'),
                         TextEntry::make('status')
-                            ->label('Holat')
+                            ->label(__('Holat'))
                             ->badge()
                             ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                             ->color(fn (mixed $state): string => AdminUi::color($state)),
-                        TextEntry::make('stir')->label('STIR')->fontFamily('mono')->copyable(),
-                        TextEntry::make('city')->label('Shahar'),
-                        TextEntry::make('address')->label('Manzil')->columnSpan(['md' => 2]),
-                        TextEntry::make('phone')->label('Telefon')->copyable()->fontFamily('mono'),
-                        TextEntry::make('slug')->label('Panel manzili')->fontFamily('mono'),
+                        TextEntry::make('stir')->label(__('STIR'))->fontFamily('mono')->copyable(),
+                        TextEntry::make('city')->label(__('Shahar')),
+                        TextEntry::make('address')->label(__('Manzil'))->columnSpan(['md' => 2]),
+                        TextEntry::make('phone')->label(__('Telefon'))->copyable()->fontFamily('mono'),
+                        TextEntry::make('slug')->label(__('Panel manzili'))->fontFamily('mono'),
                         TextEntry::make('admins')
-                            ->label('Adminlar')
+                            ->label(__('Adminlar'))
                             ->state(fn (Workshop $record): array => $record->members()
                                 ->with('user:id,name,phone')
                                 ->where('active', true)
@@ -119,21 +130,21 @@ final class WorkshopResource extends Resource
                                 ->get()
                                 ->map(fn ($m): string => $m->user !== null
                                     ? "{$m->user->name} ({$m->user->phone})"
-                                    : (string) $m->invited_phone.' (taklif)')
+                                    : __(':phone (taklif)', ['phone' => (string) $m->invited_phone]))
                                 ->all())
                             ->listWithLineBreaks()
-                            ->placeholder('Admin yo‘q'),
+                            ->placeholder(__('Admin yo‘q')),
                     ]),
                 ]),
-            Section::make('Statistika')
+            Section::make(__('Statistika'))
                 ->icon(Heroicon::OutlinedChartBar)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 2, 'md' => 4])->schema([
-                        TextEntry::make('members_count')->label('Aktiv a‘zolar'),
-                        TextEntry::make('visits_count')->label('Tashriflar'),
-                        TextEntry::make('verified_at')->label('Tasdiqlangan sana')->dateTime('d.m.Y H:i')->placeholder('—'),
-                        TextEntry::make('created_at')->label('Ro‘yxatdan o‘tgan')->dateTime('d.m.Y H:i'),
+                        TextEntry::make('members_count')->label(__('Aktiv a‘zolar')),
+                        TextEntry::make('visits_count')->label(__('Tashriflar')),
+                        TextEntry::make('verified_at')->label(__('Tasdiqlangan sana'))->dateTime('d.m.Y H:i')->placeholder('—'),
+                        TextEntry::make('created_at')->label(__('Ro‘yxatdan o‘tgan'))->dateTime('d.m.Y H:i'),
                     ]),
                 ]),
         ]);
@@ -143,23 +154,23 @@ final class WorkshopResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Nomi')->searchable()->sortable()->weight('medium')
+                TextColumn::make('name')->label(__('Nomi'))->searchable()->sortable()->weight('medium')
                     ->description(fn (Workshop $record): string => (string) $record->city),
-                TextColumn::make('stir')->label('STIR')->searchable()->fontFamily('mono')->toggleable(),
-                TextColumn::make('phone')->label('Telefon')->fontFamily('mono')->toggleable(),
+                TextColumn::make('stir')->label(__('STIR'))->searchable()->fontFamily('mono')->toggleable(),
+                TextColumn::make('phone')->label(__('Telefon'))->fontFamily('mono')->toggleable(),
                 TextColumn::make('status')
-                    ->label('Holat')
+                    ->label(__('Holat'))
                     ->badge()
                     ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                     ->color(fn (mixed $state): string => AdminUi::color($state)),
-                TextColumn::make('members_count')->label('A‘zolar')->sortable()->toggleable(),
-                TextColumn::make('visits_count')->label('Tashriflar')->sortable()->toggleable(),
-                TextColumn::make('created_at')->label('Yaratilgan')->dateTime('d.m.Y')->sortable()->toggleable(),
+                TextColumn::make('members_count')->label(__('A‘zolar'))->sortable()->toggleable(),
+                TextColumn::make('visits_count')->label(__('Tashriflar'))->sortable()->toggleable(),
+                TextColumn::make('created_at')->label(__('Yaratilgan'))->dateTime('d.m.Y')->sortable()->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('status')->label('Holat')->options(WorkshopStatus::options()),
+                SelectFilter::make('status')->label(__('Holat'))->options(WorkshopStatus::options()),
                 SelectFilter::make('city')
-                    ->label('Shahar')
+                    ->label(__('Shahar'))
                     ->options(fn (): array => Workshop::query()->distinct()->orderBy('city')->pluck('city', 'city')->all()),
             ])
             ->recordActions([
@@ -174,26 +185,26 @@ final class WorkshopResource extends Resource
             ->striped()
             ->deferLoading()
             ->emptyStateIcon(Heroicon::OutlinedWrenchScrewdriver)
-            ->emptyStateHeading('Ustaxonalar yo‘q')
-            ->emptyStateDescription('Ustaxonalar /workshop panelida ro‘yxatdan o‘tadi.');
+            ->emptyStateHeading(__('Ustaxonalar yo‘q'))
+            ->emptyStateDescription(__('Ustaxonalar /workshop panelida ro‘yxatdan o‘tadi.'));
     }
 
     public static function verifyAction(): Action
     {
         return Action::make('verify')
-            ->label('Tasdiqlash')
+            ->label(__('Tasdiqlash'))
             ->icon(Heroicon::OutlinedCheckBadge)
             ->color('success')
             ->authorize('setStatus')
             ->visible(fn (Workshop $record): bool => $record->status === WorkshopStatus::Pending)
             ->requiresConfirmation()
-            ->modalHeading('Ustaxonani tasdiqlash')
-            ->modalDescription('Tasdiqlangan ustaxona yozuvlari yuqori ishonch oladi va egasiz mashinalar tarixini ko‘ra oladi.')
-            ->modalSubmitActionLabel('Tasdiqlash')
+            ->modalHeading(__('Ustaxonani tasdiqlash'))
+            ->modalDescription(__('Tasdiqlangan ustaxona yozuvlari yuqori ishonch oladi va egasiz mashinalar tarixini ko‘ra oladi.'))
+            ->modalSubmitActionLabel(__('Tasdiqlash'))
             ->action(function (Workshop $record): void {
                 AdminUi::run(
                     static fn () => app(SetWorkshopStatus::class)->handle(AdminUi::actor(), $record, WorkshopStatus::Verified),
-                    'Ustaxona tasdiqlandi',
+                    __('Ustaxona tasdiqlandi'),
                     $record->name,
                 );
             });
@@ -202,16 +213,16 @@ final class WorkshopResource extends Resource
     public static function setStatusAction(): Action
     {
         return Action::make('setStatus')
-            ->label('Holatni o‘zgartirish')
+            ->label(__('Holatni o‘zgartirish'))
             ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
             ->color('warning')
             ->authorize('setStatus')
-            ->modalHeading('Ustaxona holatini o‘zgartirish')
-            ->modalDescription('To‘xtatilgan yoki bloklangan ustaxona yangi tashrif yarata olmaydi. Bloklangan ustaxona yozuvlari past ishonch oladi.')
-            ->modalSubmitActionLabel('Saqlash')
+            ->modalHeading(__('Ustaxona holatini o‘zgartirish'))
+            ->modalDescription(__('To‘xtatilgan yoki bloklangan ustaxona yangi tashrif yarata olmaydi. Bloklangan ustaxona yozuvlari past ishonch oladi.'))
+            ->modalSubmitActionLabel(__('Saqlash'))
             ->schema([
                 Select::make('status')
-                    ->label('Yangi holat')
+                    ->label(__('Yangi holat'))
                     ->options(fn (Workshop $record): array => array_diff_key(
                         WorkshopStatus::options(),
                         [$record->status->value => true],
@@ -224,7 +235,7 @@ final class WorkshopResource extends Resource
 
                 AdminUi::run(
                     static fn () => app(SetWorkshopStatus::class)->handle(AdminUi::actor(), $record, $status),
-                    'Holat yangilandi',
+                    __('Holat yangilandi'),
                     "{$record->name}: {$status->label()}",
                 );
             });

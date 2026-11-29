@@ -19,7 +19,7 @@ final class ChangePlatformRole
     public function handle(User $admin, User $target, PlatformRole $role): User
     {
         if ($admin->is($target)) {
-            throw new DomainException("O'z rolingizni o'zgartira olmaysiz.");
+            throw new DomainException(__("O'z rolingizni o'zgartira olmaysiz."));
         }
 
         return DB::transaction(static function () use ($admin, $target, $role): User {
@@ -34,7 +34,7 @@ final class ChangePlatformRole
             // Platforma boshqaruvsiz qolmasin: oxirgi super adminni pasaytirib bo'lmaydi.
             if ($old === PlatformRole::SuperAdmin
                 && ! User::query()->where('platform_role', PlatformRole::SuperAdmin->value)->whereKeyNot($user->getKey())->exists()) {
-                throw new DomainException("Oxirgi super adminning rolini o'zgartirib bo'lmaydi.");
+                throw new DomainException(__("Oxirgi super adminning rolini o'zgartirib bo'lmaydi."));
             }
 
             $user->forceFill(['platform_role' => $role])->save();

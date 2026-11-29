@@ -37,25 +37,26 @@ final class VisitForm
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 DatePicker::make('visit_date')
-                    ->label('Tashrif sanasi')
-                    ->native(false)
+                    ->label(__('Tashrif sanasi'))
+                    // Telefonda tizim taqvimi (katta, qo'lqop bilan qulay); kompyuterda — Filament JS taqvimi.
+                    ->native(static fn (): bool => self::isMobileRequest())
                     ->displayFormat('d.m.Y')
                     ->maxDate(today())
                     ->default(today())
                     ->closeOnDateSelection()
                     ->required(),
                 TextInput::make('odometer_km')
-                    ->label('Probeg')
+                    ->label(__('Probeg'))
                     ->numeric()
                     ->integer()
                     ->minValue(0)
                     ->maxValue(2_000_000)
-                    ->suffix('km')
+                    ->suffix(__('km'))
                     ->inputMode('numeric')
-                    ->helperText("Spidometrdagi ko'rsatkich. Oldingi tasdiqlangan yozuvdan kam bo'lsa — anomaliya belgisi qo'yiladi.")
+                    ->helperText(__("Spidometrdagi ko'rsatkich. Oldingi tasdiqlangan yozuvdan kam bo'lsa — anomaliya belgisi qo'yiladi."))
                     ->required(),
                 Textarea::make('workshop_note')
-                    ->label('Ustaxona izohi (ixtiyoriy)')
+                    ->label(__('Ustaxona izohi (ixtiyoriy)'))
                     ->rows(3)
                     ->maxLength(5000)
                     ->columnSpanFull(),
@@ -66,47 +67,47 @@ final class VisitForm
     public static function items(): Repeater
     {
         return Repeater::make('items')
-            ->label('Bajarilgan ishlar')
+            ->label(__('Bajarilgan ishlar'))
             ->schema([
                 Select::make('category')
-                    ->label('Kategoriya')
+                    ->label(__('Kategoriya'))
                     ->options(ServiceCategory::options())
                     ->searchable()
                     ->native(false)
                     ->required()
                     ->live(),
                 Select::make('action')
-                    ->label('Harakat')
+                    ->label(__('Harakat'))
                     ->options(ServiceAction::options())
                     ->native(false)
                     ->required(),
                 TextInput::make('description')
-                    ->label('Tavsif')
-                    ->placeholder('Masalan: motor moyi va filtri almashtirildi')
+                    ->label(__('Tavsif'))
+                    ->placeholder(__('Masalan: motor moyi va filtri almashtirildi'))
                     ->maxLength(2000)
                     ->required()
                     ->columnSpanFull(),
                 TextInput::make('part_name')
-                    ->label('Qism nomi')
+                    ->label(__('Qism nomi'))
                     ->maxLength(255),
                 TextInput::make('part_number')
-                    ->label('Qism raqami')
+                    ->label(__('Qism raqami'))
                     ->maxLength(255)
                     ->extraInputAttributes(['class' => 'font-mono']),
                 TextInput::make('quantity')
-                    ->label('Soni')
+                    ->label(__('Soni'))
                     ->numeric()
                     ->minValue(0.01)
                     ->maxValue(999_999)
                     ->default(1)
                     ->required(),
                 TextInput::make('price')
-                    ->label('Narx')
+                    ->label(__('Narx'))
                     ->numeric()
                     ->integer()
                     ->minValue(0)
-                    ->suffix("so'm")
-                    ->helperText("Ixtiyoriy, xaridorga ko'rsatilmaydi"),
+                    ->suffix(__("so'm"))
+                    ->helperText(__("Ixtiyoriy, xaridorga ko'rsatilmaydi")),
             ])
             ->columns(['default' => 1, 'md' => 2])
             ->minItems(1)
@@ -120,13 +121,13 @@ final class VisitForm
                 $description = trim((string) ($state['description'] ?? ''));
 
                 if ($category === null && $description === '') {
-                    return 'Yangi ish';
+                    return __('Yangi ish');
                 }
 
                 return trim(($category?->label() ?? '').($description !== '' ? ' — '.$description : ''));
             })
-            ->addActionLabel("Yana ish qo'shish")
-            ->validationMessages(['min' => 'Kamida bitta ish kiriting.']);
+            ->addActionLabel(__("Yana ish qo'shish"))
+            ->validationMessages(['min' => __('Kamida bitta ish kiriting.')]);
     }
 
     /**
@@ -136,8 +137,8 @@ final class VisitForm
     {
         return [
             FileUpload::make('photos')
-                ->label('Suratlar')
-                ->helperText('JPG, PNG yoki WEBP, har biri ≤ 10 MB. Joylashuv (EXIF) ma\'lumotlari avtomatik o\'chiriladi.')
+                ->label(__('Suratlar'))
+                ->helperText(__('JPG, PNG yoki WEBP, har biri ≤ 10 MB. Joylashuv (EXIF) ma\'lumotlari avtomatik o\'chiriladi.'))
                 ->image()
                 ->multiple()
                 ->maxFiles(self::MAX_EVIDENCE)
@@ -147,8 +148,8 @@ final class VisitForm
                 ->panelLayout('grid')
                 ->imagePreviewHeight('120'),
             FileUpload::make('receipts')
-                ->label('Chek va hujjatlar')
-                ->helperText('JPG, PNG, WEBP yoki PDF, har biri ≤ 10 MB.')
+                ->label(__('Chek va hujjatlar'))
+                ->helperText(__('JPG, PNG, WEBP yoki PDF, har biri ≤ 10 MB.'))
                 ->multiple()
                 ->maxFiles(self::MAX_EVIDENCE)
                 ->maxSize(10240)
@@ -258,5 +259,10 @@ final class VisitForm
         }
 
         return array_values(array_filter($state, static fn (mixed $f): bool => $f instanceof UploadedFile));
+    }
+
+    private static function isMobileRequest(): bool
+    {
+        return preg_match('/Mobi|Android|iPhone|iPad/i', (string) request()->userAgent()) === 1;
     }
 }

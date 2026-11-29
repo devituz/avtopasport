@@ -25,23 +25,34 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
 
 final class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+    // Ko'p so'zli yorliq ("Xizmat tashriflari") Filament tomonidan har so'zi katta harf qilinmasin.
+    protected static bool $hasTitleCaseModelLabel = false;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Tizim';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
     protected static ?int $navigationSort = 10;
 
-    protected static ?string $modelLabel = 'foydalanuvchi';
-
-    protected static ?string $pluralModelLabel = 'Foydalanuvchilar';
-
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getNavigationGroup(): string
+    {
+        return __('Tizim');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('foydalanuvchi');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Foydalanuvchilar');
+    }
 
     /**
      * @return list<string>
@@ -58,8 +69,8 @@ final class UserResource extends Resource
     {
         /** @var User $record */
         return [
-            'Telefon' => (string) $record->phone,
-            'Rol' => (string) AdminUi::label($record->platform_role),
+            __('Telefon') => (string) $record->phone,
+            __('Rol') => (string) AdminUi::label($record->platform_role),
         ];
     }
 
@@ -71,23 +82,23 @@ final class UserResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Foydalanuvchi')
+            Section::make(__('Foydalanuvchi'))
                 ->icon(Heroicon::OutlinedUser)
                 ->columnSpanFull()
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
-                        TextEntry::make('name')->label('Ism'),
-                        TextEntry::make('phone')->label('Telefon')->copyable()->fontFamily('mono'),
+                        TextEntry::make('name')->label(__('Ism')),
+                        TextEntry::make('phone')->label(__('Telefon'))->copyable()->fontFamily('mono'),
                         TextEntry::make('platform_role')
-                            ->label('Platforma roli')
+                            ->label(__('Platforma roli'))
                             ->badge()
                             ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                             ->color(fn (mixed $state): string => AdminUi::color($state)),
-                        TextEntry::make('phone_verified_at')->label('Telefon tasdiqlangan')->dateTime('d.m.Y H:i')->placeholder('Tasdiqlanmagan'),
-                        TextEntry::make('workshop_memberships_count')->label('Ustaxona a‘zoliklari'),
-                        TextEntry::make('ownerships_count')->label('Egaliklar'),
-                        TextEntry::make('public_id')->label('ID')->fontFamily('mono')->copyable(),
-                        TextEntry::make('created_at')->label('Ro‘yxatdan o‘tgan')->dateTime('d.m.Y H:i'),
+                        TextEntry::make('phone_verified_at')->label(__('Telefon tasdiqlangan'))->dateTime('d.m.Y H:i')->placeholder(__('Tasdiqlanmagan')),
+                        TextEntry::make('workshop_memberships_count')->label(__('Ustaxona a‘zoliklari')),
+                        TextEntry::make('ownerships_count')->label(__('Egaliklar')),
+                        TextEntry::make('public_id')->label(__('ID'))->fontFamily('mono')->copyable(),
+                        TextEntry::make('created_at')->label(__('Ro‘yxatdan o‘tgan'))->dateTime('d.m.Y H:i'),
                     ]),
                 ]),
         ]);
@@ -97,19 +108,19 @@ final class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Ism')->searchable()->sortable(),
-                TextColumn::make('phone')->label('Telefon')->searchable()->copyable()->fontFamily('mono'),
+                TextColumn::make('name')->label(__('Ism'))->searchable()->sortable(),
+                TextColumn::make('phone')->label(__('Telefon'))->searchable()->copyable()->fontFamily('mono'),
                 TextColumn::make('platform_role')
-                    ->label('Rol')
+                    ->label(__('Rol'))
                     ->badge()
                     ->formatStateUsing(fn (mixed $state): ?string => AdminUi::label($state))
                     ->color(fn (mixed $state): string => AdminUi::color($state)),
-                TextColumn::make('workshop_memberships_count')->label('Ustaxonalar')->sortable()->toggleable(),
-                TextColumn::make('ownerships_count')->label('Egaliklar')->sortable()->toggleable(),
-                TextColumn::make('created_at')->label('Ro‘yxatdan o‘tgan')->dateTime('d.m.Y')->sortable()->toggleable(),
+                TextColumn::make('workshop_memberships_count')->label(__('Ustaxonalar'))->sortable()->toggleable(),
+                TextColumn::make('ownerships_count')->label(__('Egaliklar'))->sortable()->toggleable(),
+                TextColumn::make('created_at')->label(__('Ro‘yxatdan o‘tgan'))->dateTime('d.m.Y')->sortable()->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('platform_role')->label('Rol')->options(PlatformRole::options()),
+                SelectFilter::make('platform_role')->label(__('Rol'))->options(PlatformRole::options()),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -120,8 +131,8 @@ final class UserResource extends Resource
             ->striped()
             ->deferLoading()
             ->emptyStateIcon(Heroicon::OutlinedUsers)
-            ->emptyStateHeading('Foydalanuvchilar yo‘q')
-            ->emptyStateDescription('Foydalanuvchilar ro‘yxatdan o‘tgach shu yerda ko‘rinadi.');
+            ->emptyStateHeading(__('Foydalanuvchilar yo‘q'))
+            ->emptyStateDescription(__('Foydalanuvchilar ro‘yxatdan o‘tgach shu yerda ko‘rinadi.'));
     }
 
     /**
@@ -130,17 +141,17 @@ final class UserResource extends Resource
     public static function changeRoleAction(): Action
     {
         return Action::make('changeRole')
-            ->label('Rolni o‘zgartirish')
+            ->label(__('Rolni o‘zgartirish'))
             ->icon(Heroicon::OutlinedKey)
             ->color('warning')
             ->authorize('changeRole')
-            ->modalHeading('Platforma rolini o‘zgartirish')
-            ->modalDescription('Moderator admin panelga kiradi, super admin rollar va ustaxona holatini boshqaradi.')
-            ->modalSubmitActionLabel('Saqlash')
+            ->modalHeading(__('Platforma rolini o‘zgartirish'))
+            ->modalDescription(__('Moderator admin panelga kiradi, super admin rollar va ustaxona holatini boshqaradi.'))
+            ->modalSubmitActionLabel(__('Saqlash'))
             ->fillForm(fn (User $record): array => ['platform_role' => $record->platform_role->value])
             ->schema([
                 Select::make('platform_role')
-                    ->label('Yangi rol')
+                    ->label(__('Yangi rol'))
                     ->options(PlatformRole::options())
                     ->native(false)
                     ->required(),
@@ -150,7 +161,7 @@ final class UserResource extends Resource
 
                 AdminUi::run(static function () use ($record, $new): void {
                     app(ChangePlatformRole::class)->handle(AdminUi::actor(), $record, $new);
-                }, 'Rol yangilandi', "{$record->name}: {$new->label()}");
+                }, __('Rol yangilandi'), "{$record->name}: {$new->label()}");
             });
     }
 

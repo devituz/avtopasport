@@ -28,7 +28,10 @@ final class StatsOverview extends StatsOverviewWidget
 
     protected ?string $pollingInterval = '60s';
 
-    protected ?string $heading = 'Umumiy ko‘rinish';
+    protected function getHeading(): string
+    {
+        return __('Umumiy ko‘rinish');
+    }
 
     /**
      * @return array<Stat>
@@ -47,40 +50,40 @@ final class StatsOverview extends StatsOverviewWidget
         $vehicleTrend = $this->dailyCounts(Vehicle::query());
 
         return [
-            Stat::make('Mashinalar', $this->format($vehicles))
-                ->description('So‘nggi '.self::TREND_DAYS.' kunda +'.array_sum($vehicleTrend))
+            Stat::make(__('Mashinalar'), $this->format($vehicles))
+                ->description(__('So‘nggi :days kunda +:count', ['days' => self::TREND_DAYS, 'count' => array_sum($vehicleTrend)]))
                 ->descriptionIcon(Heroicon::OutlinedArrowTrendingUp)
                 ->chart(array_map(floatval(...), $vehicleTrend))
                 ->color('primary')
                 ->icon(Heroicon::OutlinedTruck)
                 ->url(VehicleResource::getUrl()),
-            Stat::make('Tasdiqlangan tashriflar', $this->format($confirmed))
-                ->description('So‘nggi '.self::TREND_DAYS.' kunda +'.array_sum($visitTrend).' yozuv')
+            Stat::make(__('Tasdiqlangan tashriflar'), $this->format($confirmed))
+                ->description(__('So‘nggi :days kunda +:count yozuv', ['days' => self::TREND_DAYS, 'count' => array_sum($visitTrend)]))
                 ->descriptionIcon(Heroicon::OutlinedArrowTrendingUp)
                 ->chart(array_map(floatval(...), $visitTrend))
                 ->color('success')
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->url(ServiceVisitResource::getUrl()),
-            Stat::make('Ustaxonalar', $this->format($verifiedWorkshops))
-                ->description($pendingWorkshops > 0 ? "{$pendingWorkshops} ta tasdiq kutmoqda" : 'Hammasi ko‘rib chiqilgan')
+            Stat::make(__('Ustaxonalar'), $this->format($verifiedWorkshops))
+                ->description($pendingWorkshops > 0 ? __(':count ta tasdiq kutmoqda', ['count' => $pendingWorkshops]) : __('Hammasi ko‘rib chiqilgan'))
                 ->descriptionIcon($pendingWorkshops > 0 ? Heroicon::OutlinedClock : Heroicon::OutlinedCheckBadge)
                 ->color($pendingWorkshops > 0 ? 'warning' : 'success')
                 ->icon(Heroicon::OutlinedWrenchScrewdriver)
                 ->url(WorkshopResource::getUrl()),
-            Stat::make('Egalik da‘volari', $this->format($pendingOwnerships))
-                ->description($pendingOwnerships > 0 ? 'Tasdiq kutmoqda' : 'Navbat bo‘sh')
+            Stat::make(__('Egalik da‘volari'), $this->format($pendingOwnerships))
+                ->description($pendingOwnerships > 0 ? __('Tasdiq kutmoqda') : __('Navbat bo‘sh'))
                 ->descriptionIcon(Heroicon::OutlinedIdentification)
                 ->color($pendingOwnerships > 0 ? 'warning' : 'gray')
                 ->icon(Heroicon::OutlinedIdentification)
                 ->url(OwnershipResource::getUrl()),
-            Stat::make('Ochiq nizolar', $this->format($openDisputes))
-                ->description($openDisputes > 0 ? 'Moderator qarori kerak' : 'Ochiq nizo yo‘q')
+            Stat::make(__('Ochiq nizolar'), $this->format($openDisputes))
+                ->description($openDisputes > 0 ? __('Moderator qarori kerak') : __('Ochiq nizo yo‘q'))
                 ->descriptionIcon(Heroicon::OutlinedScale)
                 ->color($openDisputes > 0 ? 'danger' : 'success')
                 ->icon(Heroicon::OutlinedScale)
                 ->url(DisputeResource::getUrl()),
-            Stat::make('Probeg anomaliyalari', $this->format($anomalies))
-                ->description('Kamaygan probeg bilan yozuvlar')
+            Stat::make(__('Probeg anomaliyalari'), $this->format($anomalies))
+                ->description(__('Kamaygan probeg bilan yozuvlar'))
                 ->descriptionIcon(Heroicon::OutlinedExclamationTriangle)
                 ->color($anomalies > 0 ? 'danger' : 'gray')
                 ->icon(Heroicon::OutlinedExclamationTriangle)

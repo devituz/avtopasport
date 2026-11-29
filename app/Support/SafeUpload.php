@@ -39,24 +39,24 @@ final readonly class SafeUpload
     public static function from(UploadedFile $file): self
     {
         if (! $file->isValid()) {
-            throw new DomainException('Fayl yuklanmadi, qaytadan urinib ko\'ring.');
+            throw new DomainException(__('Fayl yuklanmadi, qaytadan urinib ko\'ring.'));
         }
 
         if ((int) $file->getSize() > self::MAX_BYTES) {
-            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
+            throw new DomainException(__('Fayl hajmi 10 MB dan oshmasin.'));
         }
 
         $path = (string) $file->getRealPath();
         $mime = self::detectMime($path);
 
         if (! isset(self::ALLOWED[$mime])) {
-            throw new DomainException('Faqat JPG, PNG, WEBP yoki PDF fayl yuklash mumkin.');
+            throw new DomainException(__('Faqat JPG, PNG, WEBP yoki PDF fayl yuklash mumkin.'));
         }
 
         $bytes = $mime === 'application/pdf' ? self::readPdf($path) : self::reencodeImage($path, $mime);
 
         if (strlen($bytes) > self::MAX_BYTES) {
-            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
+            throw new DomainException(__('Fayl hajmi 10 MB dan oshmasin.'));
         }
 
         return new self($bytes, $mime, self::ALLOWED[$mime], hash('sha256', $bytes));
@@ -69,29 +69,29 @@ final readonly class SafeUpload
     public static function webp(UploadedFile $file, int $maxSide, int $quality = 82): self
     {
         if (! $file->isValid()) {
-            throw new DomainException('Fayl yuklanmadi, qaytadan urinib ko\'ring.');
+            throw new DomainException(__('Fayl yuklanmadi, qaytadan urinib ko\'ring.'));
         }
 
         if ((int) $file->getSize() > self::MAX_BYTES) {
-            throw new DomainException('Fayl hajmi 10 MB dan oshmasin.');
+            throw new DomainException(__('Fayl hajmi 10 MB dan oshmasin.'));
         }
 
         $path = (string) $file->getRealPath();
         $mime = self::detectMime($path);
 
         if (! isset(self::ALLOWED[$mime]) || $mime === 'application/pdf') {
-            throw new DomainException('Faqat rasm yuklash mumkin: JPG, PNG yoki WEBP.');
+            throw new DomainException(__('Faqat rasm yuklash mumkin: JPG, PNG yoki WEBP.'));
         }
 
         // Dekompressiya bombasiga qarshi: piksellar soni xotiraga sig'masa, dekodlashga ham urinmaymiz.
         $size = @getimagesize($path);
 
         if ($size === false || $size[0] < 1 || $size[1] < 1) {
-            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
+            throw new DomainException(__("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin."));
         }
 
         if ($size[0] * $size[1] > self::MAX_PIXELS) {
-            throw new DomainException('Rasm o‘lchami juda katta (40 megapikseldan oshmasin).');
+            throw new DomainException(__('Rasm o‘lchami juda katta (40 megapikseldan oshmasin).'));
         }
 
         return self::toWebp((string) file_get_contents($path), $maxSide, $quality);
@@ -112,7 +112,7 @@ final readonly class SafeUpload
             $image->scaleDown(width: $maxSide, height: $maxSide);
             $out = (string) $image->toWebp(quality: $quality, strip: true);
         } catch (Throwable) {
-            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
+            throw new DomainException(__("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin."));
         }
 
         return new self($out, 'image/webp', 'webp', hash('sha256', $out));
@@ -141,7 +141,7 @@ final readonly class SafeUpload
         $bytes = (string) file_get_contents($path);
 
         if (! str_starts_with($bytes, '%PDF-')) {
-            throw new DomainException('PDF fayl buzilgan.');
+            throw new DomainException(__('PDF fayl buzilgan.'));
         }
 
         return $bytes;
@@ -162,7 +162,7 @@ final readonly class SafeUpload
                 default => $image->toJpeg(quality: 85),
             };
         } catch (Throwable) {
-            throw new DomainException("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin.");
+            throw new DomainException(__("Rasmni o'qib bo'lmadi. Fayl buzilgan bo'lishi mumkin."));
         }
     }
 }

@@ -47,7 +47,7 @@ final class AdminUi
             $callback();
         } catch (DomainException|InvalidArgumentException $e) {
             Notification::make()
-                ->title('Amal bajarilmadi')
+                ->title(__('Amal bajarilmadi'))
                 ->body($e->getMessage())
                 ->danger()
                 ->persistent()
@@ -73,7 +73,7 @@ final class AdminUi
         $user = Auth::user();
 
         if (! $user instanceof User) {
-            throw new AuthorizationException('Avval tizimga kiring.');
+            throw new AuthorizationException(__('Avval tizimga kiring.'));
         }
 
         return $user;
@@ -104,18 +104,18 @@ final class AdminUi
     public static function flagLabel(string $flag): string
     {
         return match ($flag) {
-            'workshop_unverified' => 'Ustaxona tasdiqlanmagan',
-            'workshop_blocked' => 'Ustaxona bloklangan',
-            'self_confirmed' => "Usta o'zi tasdiqlagan",
-            'not_confirmed' => 'Tasdiqlanmagan',
-            'no_owner_ack' => 'Ega tasdiqlamagan',
-            'no_evidence' => "Dalil yo'q",
-            'entered_late' => 'Kech kiritilgan',
-            'odometer_anomaly' => 'Probeg anomaliyasi',
-            'open_dispute' => 'Ochiq nizo',
-            'dispute_rejected' => 'Nizo rad etilgan',
-            'dispute_upheld' => 'Nizo qanoatlantirilgan',
-            'corrected' => 'Tuzatish kiritilgan',
+            'workshop_unverified' => __('Ustaxona tasdiqlanmagan'),
+            'workshop_blocked' => __('Ustaxona bloklangan'),
+            'self_confirmed' => __("Usta o'zi tasdiqlagan"),
+            'not_confirmed' => __('Tasdiqlanmagan'),
+            'no_owner_ack' => __('Ega tasdiqlamagan'),
+            'no_evidence' => __("Dalil yo'q"),
+            'entered_late' => __('Kech kiritilgan'),
+            'odometer_anomaly' => __('Probeg anomaliyasi'),
+            'open_dispute' => __('Ochiq nizo'),
+            'dispute_rejected' => __('Nizo rad etilgan'),
+            'dispute_upheld' => __('Nizo qanoatlantirilgan'),
+            'corrected' => __('Tuzatish kiritilgan'),
             default => $flag,
         };
     }

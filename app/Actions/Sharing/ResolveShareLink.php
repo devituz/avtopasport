@@ -22,18 +22,18 @@ final class ResolveShareLink
         $token = trim($token);
 
         if ($token === '' || strlen($token) > 128 || preg_match('/^[A-Za-z0-9_-]+$/', $token) !== 1) {
-            throw new NotFoundHttpException('Havola topilmadi.');
+            throw new NotFoundHttpException(__('Havola topilmadi.'));
         }
 
         /** @var ShareLink|null $link */
         $link = ShareLink::query()->where('token_hash', ShareLink::hashToken($token))->first();
 
         if ($link === null) {
-            throw new NotFoundHttpException('Havola topilmadi.');
+            throw new NotFoundHttpException(__('Havola topilmadi.'));
         }
 
         if (! $link->isActive() || ! self::creatorIsCurrentOwner($link)) {
-            throw new HttpException(410, 'Havola bekor qilingan yoki muddati o\'tgan.');
+            throw new HttpException(410, __('Havola bekor qilingan yoki muddati o\'tgan.'));
         }
 
         $now = now();

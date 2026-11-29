@@ -47,8 +47,8 @@ export function PhoneInput({ label, error, hint, value, onChange, className, id,
             )}
             <div
                 className={cn(
-                    'flex min-h-11 w-full items-center rounded-xl bg-white ring-1 ring-slate-300 transition focus-within:ring-2 focus-within:ring-emerald-500 dark:bg-slate-900 dark:ring-slate-700',
-                    error && 'ring-rose-500 focus-within:ring-rose-500 dark:ring-rose-500',
+                    'flex min-h-11 w-full items-center rounded-xl bg-white ring-1 transition focus-within:ring-2 dark:bg-slate-900',
+                    error ? 'ring-rose-500 focus-within:ring-rose-500 dark:ring-rose-500' : 'ring-slate-300 focus-within:ring-emerald-500 dark:ring-slate-700',
                 )}
                 onClick={() => ref.current?.focus()}
             >

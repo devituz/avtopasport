@@ -21,9 +21,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ l
                 aria-invalid={error ? true : undefined}
                 aria-describedby={describedBy}
                 className={cn(
-                    'block min-h-11 w-full rounded-xl bg-white px-3.5 text-base text-slate-900 ring-1 ring-slate-300 outline-none transition placeholder:text-slate-400',
-                    'focus:ring-2 focus:ring-emerald-500 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700 sm:text-sm',
-                    error && 'ring-rose-500 focus:ring-rose-500 dark:ring-rose-500',
+                    'block min-h-11 w-full rounded-xl bg-white px-3.5 text-base text-slate-900 ring-1 outline-none transition placeholder:text-slate-400',
+                    'focus:ring-2 dark:bg-slate-900 dark:text-slate-100 sm:text-sm',
+                    // cn = oddiy clsx (tailwind-merge yo'q): ziddiyatli ring ranglari ikkalasi qolmasin — shartli.
+                    error ? 'ring-rose-500 focus:ring-rose-500 dark:ring-rose-500' : 'ring-slate-300 focus:ring-emerald-500 dark:ring-slate-700',
                     className,
                 )}
                 {...rest}

@@ -51,20 +51,20 @@ final class VisitStatsOverview extends StatsOverviewWidget
         $trend = $this->dailyTrend($workshop);
 
         return [
-            Stat::make('Bugungi tashriflar', number_format($today, 0, '.', ' '))
-                ->description('Shu oyda: '.number_format($month, 0, '.', ' '))
+            Stat::make(__('Bugungi tashriflar'), number_format($today, 0, '.', ' '))
+                ->description(__('Shu oyda: :count', ['count' => number_format($month, 0, '.', ' ')]))
                 ->descriptionIcon('heroicon-o-calendar-days')
                 ->chart($trend)
                 ->color('success')
                 ->icon('heroicon-o-wrench-screwdriver'),
-            Stat::make('Tasdiq kutayotganlar', (string) $pending)
-                ->description("Qoralamalar: {$drafts}")
+            Stat::make(__('Tasdiq kutayotganlar'), (string) $pending)
+                ->description(__('Qoralamalar: :count', ['count' => $drafts]))
                 ->descriptionIcon('heroicon-o-clock')
                 ->color($pending > 0 ? 'warning' : 'gray')
                 ->icon('heroicon-o-inbox-stack')
                 ->url(ServiceVisitResource::getUrl('index', ['filters' => ['status' => ['value' => VisitStatus::Submitted->value]]])),
-            Stat::make('Ochiq nizolar', (string) $disputes)
-                ->description($disputes > 0 ? 'Javob yozing' : "Nizo yo'q")
+            Stat::make(__('Ochiq nizolar'), (string) $disputes)
+                ->description($disputes > 0 ? __('Javob yozing') : __("Nizo yo'q"))
                 ->descriptionIcon($disputes > 0 ? 'heroicon-o-exclamation-triangle' : 'heroicon-o-check-circle')
                 ->color($disputes > 0 ? 'danger' : 'success')
                 ->icon('heroicon-o-scale')

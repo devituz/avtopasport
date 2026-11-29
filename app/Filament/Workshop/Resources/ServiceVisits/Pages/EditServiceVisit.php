@@ -30,13 +30,13 @@ final class EditServiceVisit extends EditRecord
 
     public function getTitle(): string
     {
-        return 'Qoralamani tahrirlash';
+        return __('Qoralamani tahrirlash');
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Mashina')
+            Section::make(__('Mashina'))
                 ->icon('heroicon-o-truck')
                 ->compact()
                 ->schema([
@@ -47,17 +47,17 @@ final class EditServiceVisit extends EditRecord
                     }),
                 ])
                 ->columnSpanFull(),
-            Section::make('Tashrif')
+            Section::make(__('Tashrif'))
                 ->icon('heroicon-o-clipboard-document')
                 ->schema(VisitForm::details())
                 ->columnSpanFull(),
-            Section::make('Ishlar')
+            Section::make(__('Ishlar'))
                 ->icon('heroicon-o-wrench')
                 ->schema([VisitForm::items()])
                 ->columnSpanFull(),
-            Section::make("Qo'shimcha dalillar")
+            Section::make(__("Qo'shimcha dalillar"))
                 ->icon('heroicon-o-camera')
-                ->description("Avval yuklangan dalillar ko'rish sahifasida.")
+                ->description(__("Avval yuklangan dalillar ko'rish sahifasida."))
                 ->schema(VisitForm::evidence())
                 ->collapsible()
                 ->columnSpanFull(),
@@ -101,7 +101,7 @@ final class EditServiceVisit extends EditRecord
 
     protected function getSavedNotificationTitle(): string
     {
-        return 'Qoralama saqlandi';
+        return __('Qoralama saqlandi');
     }
 
     protected function getRedirectUrl(): string
@@ -112,9 +112,9 @@ final class EditServiceVisit extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ViewAction::make()->label("Ko'rish"),
+            ViewAction::make()->label(__("Ko'rish")),
             VisitActions::submit(redirectToView: true)
-                ->modalDescription("Saqlanmagan o'zgarishlar yuborilmaydi — avval saqlang. Yuborilgandan keyin ishlarni o'zgartirib bo'lmaydi."),
+                ->modalDescription(__("Saqlanmagan o'zgarishlar yuborilmaydi — avval saqlang. Yuborilgandan keyin ishlarni o'zgartirib bo'lmaydi.")),
         ];
     }
 }

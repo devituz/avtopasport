@@ -19,11 +19,11 @@ final class RevokeShareLink
             $link = ShareLink::query()->whereKey($l->getKey())->lockForUpdate()->firstOrFail();
 
             if ((int) $link->getAttribute('created_by_user_id') !== (int) $owner->getKey()) {
-                throw new DomainException('Faqat havolani yaratgan ega uni bekor qila oladi.');
+                throw new DomainException(__('Faqat havolani yaratgan ega uni bekor qila oladi.'));
             }
 
             if ($link->isRevoked()) {
-                throw new DomainException('Havola allaqachon bekor qilingan.');
+                throw new DomainException(__('Havola allaqachon bekor qilingan.'));
             }
 
             $link->update(['revoked_at' => now()]);

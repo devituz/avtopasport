@@ -11,6 +11,8 @@ use App\Http\Resources\VehiclePublicResource;
 use App\Http\Resources\VisitResource;
 use App\Models\ServiceVisit;
 use App\Models\Vehicle;
+use App\Support\Seo;
+use App\Support\ShareOgImage;
 use App\Support\TrustResult;
 use App\Support\TrustScore;
 use Illuminate\Http\Request;
@@ -37,7 +39,9 @@ final class PublicShareController extends Controller
             }
 
             return $this->private(
-                Inertia::render('Public/ShareGone')->toResponse($request),
+                Inertia::render('Public/ShareGone')
+                    ->withViewData(['meta' => Seo::sharePrivateFallback(Seo::requestLocale($request))])
+                    ->toResponse($request),
                 Response::HTTP_GONE,
             );
         }
@@ -45,22 +49,13 @@ final class PublicShareController extends Controller
         /** @var Vehicle $vehicle */
         $vehicle = $link->vehicle()->firstOrFail();
 
-        /** @var \Illuminate\Database\Eloquent\Collection<int, ServiceVisit> $visits */
-        $visits = $vehicle->visits()
-            ->whereIn('status', [VisitStatus::Confirmed->value, VisitStatus::Disputed->value])
-            ->with(VisitResource::RELATIONS)
-            ->orderByDesc('visit_date')
-            ->orderByDesc('id')
-            ->get();
-
-        /** @var Collection<int, TrustResult> $trust */
-        $trust = $visits->mapWithKeys(static fn (ServiceVisit $v): array => [$v->id => TrustScore::for($v)]);
+        [$visits, $summary] = self::report($vehicle);
 
         return $this->private(
             Inertia::render('Public/Share', [
                 'vehicle' => (new VehiclePublicResource($vehicle))->resolve($request),
                 'visits' => VisitResource::listFor($visits, VisitResource::VARIANT_PUBLIC, $request),
-                'summary' => $this->summary($visits, $trust),
+                'summary' => $summary,
                 'chart' => $visits
                     ->sortBy([['visit_date', 'asc'], ['id', 'asc']])
                     ->map(static fn (ServiceVisit $v): array => [
@@ -74,7 +69,75 @@ final class PublicShareController extends Controller
                     'expires_at' => $link->expires_at->toIso8601String(),
                 ],
                 'generated_at' => now()->toIso8601String(),
-            ])->toResponse($request),
+            ])->withViewData(['meta' => self::shareMeta($request, $token, $vehicle, $summary)])->toResponse($request),
+        );
+    }
+
+    /**
+     * Xaridorga ko'rinadigan tashriflar (tasdiqlangan + nizoli) va umumiy xulosa — sahifa va OG rasm uchun bitta manba.
+     *
+     * @return array{0: \Illuminate\Database\Eloquent\Collection<int, ServiceVisit>, 1: array<string, mixed>}
+     */
+    public static function report(Vehicle $vehicle): array
+    {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, ServiceVisit> $visits */
+        $visits = $vehicle->visits()
+            ->whereIn('status', [VisitStatus::Confirmed->value, VisitStatus::Disputed->value])
+            ->with(VisitResource::RELATIONS)
+            ->orderByDesc('visit_date')
+            ->orderByDesc('id')
+            ->get();
+
+        /** @var Collection<int, TrustResult> $trust */
+        $trust = $visits->mapWithKeys(static fn (ServiceVisit $v): array => [$v->id => TrustScore::for($v)]);
+
+        return [$visits, self::summary($visits, $trust)];
+    }
+
+    /**
+     * Havola oldindan ko'rinishi (Telegram, WhatsApp…) uchun qisqa raqamlar. Shaxsiy ma'lumot yo'q.
+     *
+     * @param  array<string, mixed>  $summary
+     * @return array{visits_count: int, last_km: int|null, warnings: int, trust_level: string|null}
+     */
+    public static function previewStats(array $summary): array
+    {
+        $lastKm = $summary['last_km'] ?? null;
+        $level = data_get($summary, 'trust.level');
+
+        return [
+            'visits_count' => (int) ($summary['visits_count'] ?? 0),
+            'last_km' => is_numeric($lastKm) ? (int) $lastKm : null,
+            'warnings' => (int) ($summary['anomalies'] ?? 0)
+                + (int) ($summary['open_disputes'] ?? 0)
+                + (int) ($summary['blocked_workshop_visits'] ?? 0),
+            'trust_level' => is_string($level) ? $level : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     * @return array<string, mixed>
+     */
+    private static function shareMeta(Request $request, string $token, Vehicle $vehicle, array $summary): array
+    {
+        $locale = Seo::requestLocale($request);
+        $stats = self::previewStats($summary);
+        $query = ['v' => substr(ShareOgImage::cacheKey($vehicle, $stats, $locale), 0, 10)];
+
+        if ($locale !== Seo::DEFAULT_LOCALE) {
+            $query['lang'] = $locale;
+        }
+
+        $imageUrl = Route::has('share.og')
+            ? Seo::absolute(route('share.og', ['token' => $token, ...$query], absolute: false))
+            : Seo::staticImage($locale)['url'];
+
+        return Seo::share(
+            ['brand' => $vehicle->brand, 'model' => $vehicle->model, 'year' => $vehicle->year],
+            $stats,
+            $locale,
+            $imageUrl,
         );
     }
 
@@ -108,7 +171,7 @@ final class PublicShareController extends Controller
      * @param  Collection<int, TrustResult>  $trust
      * @return array<string, mixed>
      */
-    private function summary(\Illuminate\Database\Eloquent\Collection $visits, Collection $trust): array
+    private static function summary(\Illuminate\Database\Eloquent\Collection $visits, Collection $trust): array
     {
         $latest = $visits->first();
         $first = $visits->last();

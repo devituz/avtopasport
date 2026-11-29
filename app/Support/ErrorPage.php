@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,6 +51,11 @@ final class ErrorPage
 
         // Xato HandleInertiaRequests'dan OLDIN chiqqan bo'lsa (masalan route-model binding 404), umumiy proplar
         // (auth, flash) hali ulashilmagan — sarlavha "Kirish" ko'rsatib qo'ymasin.
+        if (Inertia::getShared('auth') === null) {
+            // Middleware'dan oldin chiqqan xato — til ham hali aniqlanmagan.
+            SetLocale::applyFromRequest($request);
+        }
+
         if ($request->hasSession() && Inertia::getShared('auth') === null) {
             Inertia::share(app(HandleInertiaRequests::class)->share($request));
         }

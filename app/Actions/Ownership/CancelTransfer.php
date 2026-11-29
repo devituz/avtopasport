@@ -23,11 +23,11 @@ final class CancelTransfer
             $transfer = OwnershipTransfer::query()->whereKey($t->getKey())->lockForUpdate()->firstOrFail();
 
             if ($transfer->status !== TransferStatus::Initiated) {
-                throw new DomainException('Bu taklif allaqachon yopilgan.');
+                throw new DomainException(__('Bu taklif allaqachon yopilgan.'));
             }
 
             if ((int) $transfer->getAttribute('from_user_id') !== (int) $u->getKey()) {
-                throw new DomainException('Faqat taklifni yuborgan ega uni bekor qila oladi.');
+                throw new DomainException(__('Faqat taklifni yuborgan ega uni bekor qila oladi.'));
             }
 
             $transfer->update([

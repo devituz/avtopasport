@@ -11,6 +11,8 @@
             .ap-find-row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: stretch; }
             .ap-find-row > .ap-grow { flex: 1 1 16rem; min-width: 0; }
             .ap-find-input input { font-size: 1.125rem; letter-spacing: .06em; text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 3rem; }
+            /* Yo'riqnoma matni oddiy shriftda — mono + katta harf telefonda kesilib qolardi. */
+            .ap-find-input input::placeholder { text-transform: none; letter-spacing: normal; font-family: var(--font-family, ui-sans-serif), system-ui, sans-serif; font-size: 1rem; }
             .ap-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
             .ap-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
             .ap-label { font-size: .75rem; opacity: .65; margin-bottom: .125rem; }
@@ -41,7 +43,7 @@
                 this.open = true;
                 await this.$nextTick();
                 if (! window.Html5Qrcode) {
-                    this.error = 'Skaner yuklanmadi. Internetni tekshirib, qayta urinib ko\'ring yoki VIN ni qo\'lda kiriting.';
+                    this.error = @js(__("Skaner yuklanmadi. Internetni tekshirib, qayta urinib ko'ring yoki VIN ni qo'lda kiriting."));
                     return;
                 }
                 try {
@@ -53,7 +55,7 @@
                         () => {},
                     );
                 } catch (e) {
-                    this.error = 'Kameraga ruxsat berilmadi yoki kamera topilmadi. Brauzer sozlamalarida kameraga ruxsat bering.';
+                    this.error = @js(__('Kameraga ruxsat berilmadi yoki kamera topilmadi. Brauzer sozlamalarida kameraga ruxsat bering.'));
                 }
             },
             async stop() {
@@ -80,21 +82,21 @@
                             autocapitalize="characters"
                             spellcheck="false"
                             maxlength="255"
-                            placeholder="VIN yoki davlat raqami"
-                            aria-label="VIN yoki davlat raqami"
+                            placeholder="{{ __('VIN yoki davlat raqami') }}"
+                            aria-label="{{ __('VIN yoki davlat raqami') }}"
                             autofocus
                         />
                     </x-filament::input.wrapper>
                 </div>
                 <x-filament::button type="submit" size="xl" icon="heroicon-o-magnifying-glass" wire:target="search" wire:loading.attr="disabled">
-                    Qidirish
+                    {{ __('Qidirish') }}
                 </x-filament::button>
                 <x-filament::button type="button" size="xl" color="gray" icon="heroicon-o-qr-code" x-on:click="start()">
-                    QR skanerlash
+                    {{ __('QR skanerlash') }}
                 </x-filament::button>
             </form>
             <p style="margin-top: .75rem; font-size: .875rem; opacity: .7;">
-                VIN (17 belgi), joriy yoki eski davlat raqami yoki mashinadagi AvtoPasport QR stikerini skanerlang.
+                {{ __('VIN (17 belgi), joriy yoki eski davlat raqami yoki mashinadagi AvtoPasport QR stikerini skanerlang.') }}
             </p>
         </x-filament::section>
 
@@ -115,31 +117,31 @@
                     @php $photo = $canHistory ? \App\Support\VehiclePhoto::urls($vehicle) : null; @endphp
                     @if ($photo)
                         <a href="{{ $photo['full'] }}" target="_blank" rel="noopener noreferrer" style="display: block; margin-bottom: 1rem; max-width: 20rem;">
-                            <img src="{{ $photo['thumb'] }}" alt="{{ $vehicle->brand }} {{ $vehicle->model }} {{ $vehicle->year }} rasmi"
+                            <img src="{{ $photo['thumb'] }}" alt="{{ __(':vehicle rasmi', ['vehicle' => $vehicle->brand.' '.$vehicle->model.' '.$vehicle->year]) }}"
                                 style="display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .75rem;">
                         </a>
                     @endif
 
                     <div class="ap-grid">
                         <div>
-                            <div class="ap-label">Davlat raqami</div>
+                            <div class="ap-label">{{ __('Davlat raqami') }}</div>
                             <div class="ap-value ap-mono">{{ $this->plate() ?? '—' }}</div>
                         </div>
                         <div>
-                            <div class="ap-label">Rang</div>
+                            <div class="ap-label">{{ __('Rang') }}</div>
                             <div class="ap-value">{{ $vehicle->color }}</div>
                         </div>
                         @if ($vehicle->engine)
                             <div>
-                                <div class="ap-label">Dvigatel</div>
+                                <div class="ap-label">{{ __('Dvigatel') }}</div>
                                 <div class="ap-value">{{ $vehicle->engine }}</div>
                             </div>
                         @endif
                         @php $lastKm = $this->lastKm(); @endphp
                         @if ($canHistory || $lastKm !== null)
                             <div>
-                                <div class="ap-label">{{ $canHistory ? 'Oxirgi tasdiqlangan probeg' : 'Oxirgi probeg (bizdagi yozuvlar)' }}</div>
-                                <div class="ap-value">{{ $lastKm !== null ? number_format($lastKm, 0, '.', ' ').' km' : '—' }}</div>
+                                <div class="ap-label">{{ $canHistory ? __('Oxirgi tasdiqlangan probeg') : __('Oxirgi probeg (bizdagi yozuvlar)') }}</div>
+                                <div class="ap-value">{{ $lastKm !== null ? number_format($lastKm, 0, '.', ' ').' '.__('km') : '—' }}</div>
                             </div>
                         @endif
                     </div>
@@ -147,44 +149,44 @@
                     <div class="ap-actions">
                         @if ($this->canOpenVisit())
                             <x-filament::button tag="a" :href="$this->openVisitUrl()" size="xl" icon="heroicon-o-plus">
-                                Tashrif ochish
+                                {{ __('Tashrif ochish') }}
                             </x-filament::button>
                         @endif
                         @unless ($canHistory)
                             <x-filament::button tag="a" :href="$this->redeemUrl()" size="xl" color="gray" icon="heroicon-o-key">
-                                Ruxsat kodini kiritish
+                                {{ __('Ruxsat kodini kiritish') }}
                             </x-filament::button>
                         @endunless
                     </div>
                 </x-filament::section>
 
                 @if ($canHistory)
-                    <x-filament::section icon="heroicon-o-clock" heading="Xizmat tarixi" :description="$this->history->isEmpty() ? null : $this->history->count().' ta yozuv'">
+                    <x-filament::section icon="heroicon-o-clock" :heading="__('Xizmat tarixi')" :description="$this->history->isEmpty() ? null : __(':count ta yozuv', ['count' => $this->history->count()])">
                         @if ($this->history->isEmpty())
-                            <x-filament::empty-state icon="heroicon-o-clipboard-document-list" :contained="false" heading="Hali tashrif yo'q" description="Bu mashina uchun tasdiqlangan xizmat yozuvi hali yo'q." />
+                            <x-filament::empty-state icon="heroicon-o-clipboard-document-list" :contained="false" :heading="__('Hali tashrif yo\'q')" :description="__('Bu mashina uchun tasdiqlangan xizmat yozuvi hali yo\'q.')" />
                         @else
                             @include('filament.workshop.partials.visit-timeline', ['visits' => $this->history, 'page' => $this])
                         @endif
                     </x-filament::section>
                 @else
-                    <x-filament::section icon="heroicon-o-lock-closed" icon-color="warning" heading="Tarix yopiq">
+                    <x-filament::section icon="heroicon-o-lock-closed" icon-color="warning" :heading="__('Tarix yopiq')">
                         <p style="font-size: .875rem; opacity: .8;">
-                            Boshqa ustaxonalardagi tarixni ko'rish uchun egasidan 6 xonali ruxsat kodini so'rang. Kod bilan ustaxonangizga 24 soatlik ruxsat beriladi.
-                            Tashrifni ruxsatsiz ham ochishingiz mumkin.
+                            {{ __("Boshqa ustaxonalardagi tarixni ko'rish uchun egasidan 6 xonali ruxsat kodini so'rang. Kod bilan ustaxonangizga 24 soatlik ruxsat beriladi.") }}
+                            {{ __('Tashrifni ruxsatsiz ham ochishingiz mumkin.') }}
                         </p>
                     </x-filament::section>
 
                     @if ($this->ownHistory->isNotEmpty())
-                        <x-filament::section icon="heroicon-o-building-storefront" heading="Bizning yozuvlar" :description="$this->ownHistory->count().' ta yozuv · faqat shu ustaxonada kiritilgan tashriflar'">
+                        <x-filament::section icon="heroicon-o-building-storefront" :heading="__('Bizning yozuvlar')" :description="__(':count ta yozuv · faqat shu ustaxonada kiritilgan tashriflar', ['count' => $this->ownHistory->count()])">
                             @include('filament.workshop.partials.visit-timeline', ['visits' => $this->ownHistory, 'page' => $this])
                         </x-filament::section>
                     @endif
                 @endif
             @elseif ($searched)
                 <x-filament::section>
-                    <x-filament::empty-state icon="heroicon-o-magnifying-glass" :contained="false" heading="Mashina topilmadi">
+                    <x-filament::empty-state icon="heroicon-o-magnifying-glass" :contained="false" :heading="__('Mashina topilmadi')">
                         <x-slot name="description">
-                            «{{ $q }}» bo'yicha pasport yo'q. VIN to'g'riligini tekshiring yoki yangi pasport yarating.
+                            {{ __("«:query» bo'yicha pasport yo'q. VIN to'g'riligini tekshiring yoki yangi pasport yarating.", ['query' => $q]) }}
                         </x-slot>
                         <x-slot name="footer">
                             {{ $this->createVehicleAction }}
@@ -193,16 +195,16 @@
                 </x-filament::section>
             @else
                 <x-filament::section>
-                    <x-filament::empty-state icon="heroicon-o-qr-code" :contained="false" heading="Mashinani toping" description="VIN yoki raqamni kiriting yoki QR stikerni skanerlang — natija shu yerda chiqadi." />
+                    <x-filament::empty-state icon="heroicon-o-qr-code" :contained="false" :heading="__('Mashinani toping')" :description="__('VIN yoki raqamni kiriting yoki QR stikerni skanerlang — natija shu yerda chiqadi.')" />
                 </x-filament::section>
             @endif
         </div>
 
         <template x-teleport="body">
-            <div x-show="open" x-cloak class="ap-scanner" role="dialog" aria-modal="true" aria-label="QR skaner">
+            <div x-show="open" x-cloak class="ap-scanner" role="dialog" aria-modal="true" aria-label="{{ __('QR skaner') }}">
                 <div class="ap-scanner-bar">
-                    <strong>QR stikerni ramkaga tuting</strong>
-                    <button type="button" class="ap-close" x-on:click="stop()">Yopish</button>
+                    <strong>{{ __('QR stikerni ramkaga tuting') }}</strong>
+                    <button type="button" class="ap-close" x-on:click="stop()">{{ __('Yopish') }}</button>
                 </div>
                 <div class="ap-scanner-view">
                     <div id="ap-qr-reader" wire:ignore></div>

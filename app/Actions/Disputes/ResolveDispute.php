@@ -26,13 +26,13 @@ final class ResolveDispute
     public function handle(User $moderator, Dispute $d, DisputeStatus $result, string $note): Dispute
     {
         if (! in_array($result, [DisputeStatus::Upheld, DisputeStatus::Rejected], true)) {
-            throw new DomainException("Nizo natijasi faqat \"asosli\" yoki \"rad etildi\" bo'lishi mumkin.");
+            throw new DomainException(__('Nizo natijasi faqat "asosli" yoki "rad etildi" bo\'lishi mumkin.'));
         }
 
         $note = trim($note);
 
         if ($note === '') {
-            throw new DomainException('Qaror izohini kiriting.');
+            throw new DomainException(__('Qaror izohini kiriting.'));
         }
 
         return DB::transaction(static function () use ($moderator, $d, $result, $note): Dispute {
@@ -40,7 +40,7 @@ final class ResolveDispute
             $dispute = Dispute::query()->whereKey($d->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $dispute->isOpen()) {
-                throw new DomainException('Bu nizo allaqachon hal qilingan.');
+                throw new DomainException(__('Bu nizo allaqachon hal qilingan.'));
             }
 
             $oldStatus = $dispute->status;

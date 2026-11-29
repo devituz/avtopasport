@@ -17,12 +17,12 @@ final class ListServiceVisits extends ListRecords
     {
         return [
             Action::make('find')
-                ->label('Mashinani topish')
+                ->label(__('Mashinani topish'))
                 ->icon('heroicon-o-magnifying-glass')
                 ->color('gray')
                 ->url(FindVehicle::getUrl()),
             Action::make('create')
-                ->label('Yangi tashrif')
+                ->label(__('Yangi tashrif'))
                 ->icon('heroicon-o-plus')
                 ->visible(static fn (): bool => ServiceVisitResource::canCreate())
                 ->url(ServiceVisitResource::getUrl('create')),

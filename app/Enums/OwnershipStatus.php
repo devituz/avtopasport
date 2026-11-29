@@ -14,10 +14,10 @@ enum OwnershipStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PendingVerification => 'Tasdiq kutilmoqda',
-            self::Active => 'Faol',
-            self::Rejected => 'Rad etilgan',
-            self::Ended => 'Tugagan',
+            self::PendingVerification => __('Tasdiq kutilmoqda'),
+            self::Active => __('Faol'),
+            self::Rejected => __('Rad etilgan'),
+            self::Ended => __('Tugagan'),
         };
     }
 

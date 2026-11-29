@@ -53,7 +53,7 @@ final class ClaimVehicle
                 return $ownership;
             });
         } catch (UniqueConstraintViolationException) {
-            throw new DomainException('Bu mashinaga allaqachon egalik biriktirilgan.');
+            throw new DomainException(__('Bu mashinaga allaqachon egalik biriktirilgan.'));
         }
     }
 }

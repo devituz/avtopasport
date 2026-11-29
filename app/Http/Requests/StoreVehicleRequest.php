@@ -64,9 +64,9 @@ final class StoreVehicleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'vin.size' => "VIN aynan 17 ta belgidan iborat bo'lishi kerak.",
-            'vin.regex' => 'VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.',
-            'plate.max' => PlateNormalizer::FORMAT_MESSAGE,
+            'vin.size' => __("VIN aynan 17 ta belgidan iborat bo'lishi kerak."),
+            'vin.regex' => __('VIN 17 ta belgidan iborat: faqat lotin harflari va raqamlar.'),
+            'plate.max' => PlateNormalizer::formatMessage(),
         ];
     }
 
@@ -77,12 +77,12 @@ final class StoreVehicleRequest extends FormRequest
     {
         return [
             'vin' => 'VIN',
-            'brand' => 'marka',
-            'model' => 'model',
-            'year' => 'yil',
-            'color' => 'rang',
-            'plate' => 'davlat raqami',
-            'engine' => 'dvigatel',
+            'brand' => __('marka'),
+            'model' => __('model'),
+            'year' => __('yil'),
+            'color' => __('rang'),
+            'plate' => __('davlat raqami'),
+            'engine' => __('dvigatel'),
         ];
     }
 }

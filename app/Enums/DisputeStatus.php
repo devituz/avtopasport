@@ -14,10 +14,10 @@ enum DisputeStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Open => 'Ochiq',
-            self::WorkshopResponded => 'Ustaxona javob berdi',
-            self::Upheld => 'Qanoatlantirildi',
-            self::Rejected => 'Rad etildi',
+            self::Open => __('Ochiq'),
+            self::WorkshopResponded => __('Ustaxona javob berdi'),
+            self::Upheld => __('Qanoatlantirildi'),
+            self::Rejected => __('Rad etildi'),
         };
     }
 

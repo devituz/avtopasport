@@ -29,7 +29,7 @@ final class ViewServiceVisit extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make()->label('Tahrirlash')->icon('heroicon-o-pencil'),
+            EditAction::make()->label(__('Tahrirlash'))->icon('heroicon-o-pencil'),
             VisitActions::submit(),
             VisitActions::confirm(),
             VisitActions::reject(),

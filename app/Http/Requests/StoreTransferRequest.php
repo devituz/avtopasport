@@ -36,6 +36,6 @@ final class StoreTransferRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['phone' => 'yangi egasining telefoni'];
+        return ['phone' => __('yangi egasining telefoni')];
     }
 }

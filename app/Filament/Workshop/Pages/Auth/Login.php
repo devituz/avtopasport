@@ -20,18 +20,18 @@ final class Login extends BaseLogin
 {
     public function getHeading(): string
     {
-        return 'Ustaxona paneliga kirish';
+        return __('Ustaxona paneliga kirish');
     }
 
     public function getSubheading(): string
     {
-        return 'Telefon raqamingiz va parolingizni kiriting';
+        return __('Telefon raqamingiz va parolingizni kiriting');
     }
 
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('phone')
-            ->label('Telefon raqami')
+            ->label(__('Telefon raqami'))
             ->tel()
             // Filament tel() o'z qattiq regex'ini qo'yadi: "+998 (90) ...", Telegram NBSP, tab rad etilardi.
             // Tekshiruvni PhoneNormalizer qiladi (raqam bo'lmagan hamma belgini olib tashlaydi).
@@ -65,7 +65,7 @@ final class Login extends BaseLogin
     protected function throwFailureValidationException(): never
     {
         throw ValidationException::withMessages([
-            'data.phone' => "Telefon raqami yoki parol noto'g'ri, yoki sizda ustaxona paneliga ruxsat yo'q.",
+            'data.phone' => __("Telefon raqami yoki parol noto'g'ri, yoki sizda ustaxona paneliga ruxsat yo'q."),
         ]);
     }
 

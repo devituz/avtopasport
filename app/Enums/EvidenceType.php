@@ -13,9 +13,9 @@ enum EvidenceType: string
     public function label(): string
     {
         return match ($this) {
-            self::Photo => 'Surat',
-            self::Receipt => 'Chek',
-            self::Document => 'Hujjat',
+            self::Photo => __('Surat'),
+            self::Receipt => __('Chek'),
+            self::Document => __('Hujjat'),
         };
     }
 

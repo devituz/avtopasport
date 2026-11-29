@@ -16,13 +16,35 @@ final class MonthlyVisitsChart extends ChartWidget
 {
     protected static ?int $sort = 2;
 
-    protected ?string $heading = 'Oylik tashriflar';
+    public function getHeading(): string
+    {
+        return __('Oylik tashriflar');
+    }
 
-    protected ?string $description = "So'nggi 6 oy";
+    public function getDescription(): string
+    {
+        return __("So'nggi 6 oy");
+    }
 
     protected ?string $maxHeight = '260px';
 
-    private const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
+    private static function month(int $month): string
+    {
+        return match ($month) {
+            1 => __('yan'),
+            2 => __('fev'),
+            3 => __('mar'),
+            4 => __('apr'),
+            5 => __('may'),
+            6 => __('iyun'),
+            7 => __('iyul'),
+            8 => __('avg'),
+            9 => __('sen'),
+            10 => __('okt'),
+            11 => __('noy'),
+            default => __('dek'),
+        };
+    }
 
     protected function getType(): string
     {
@@ -68,14 +90,14 @@ final class MonthlyVisitsChart extends ChartWidget
 
         for ($i = 0; $i < 6; $i++) {
             $month = $start->copy()->addMonths($i);
-            $labels[] = self::MONTHS[$month->month - 1].' '.$month->format('y');
+            $labels[] = self::month($month->month).' '.$month->format('y');
             $data[] = (int) ($counts[$month->format('Y-m')] ?? 0);
         }
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Tashriflar',
+                    'label' => __('Tashriflar'),
                     'data' => $data,
                     'borderRadius' => 8,
                 ],

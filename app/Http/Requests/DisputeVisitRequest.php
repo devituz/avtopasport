@@ -28,6 +28,6 @@ final class DisputeVisitRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['reason' => 'sabab'];
+        return ['reason' => __('sabab')];
     }
 }

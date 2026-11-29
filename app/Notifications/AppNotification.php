@@ -7,7 +7,9 @@ namespace App\Notifications;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Traits\Localizable;
 
 /**
  * FR-11 bildirishnomalari uchun umumiy asos.
@@ -18,6 +20,7 @@ use Illuminate\Notifications\Notification;
  */
 abstract class AppNotification extends Notification
 {
+    use Localizable;
     use Queueable;
 
     /**
@@ -41,14 +44,17 @@ abstract class AppNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        return self::payload(
+        // Matn OLUVCHINING tilida yoziladi (users.locale, bo'lmasa standart til).
+        $locale = $notifiable instanceof HasLocalePreference ? $notifiable->preferredLocale() : null;
+
+        return $this->withLocale($locale ?? (string) config('app.locale'), fn (): array => self::payload(
             title: $this->title($notifiable),
             body: $this->body($notifiable),
             icon: $this->icon(),
             color: $this->color(),
             url: $this->url($notifiable),
             meta: ['type' => $this->type(), ...$this->meta($notifiable)],
-        );
+        ));
     }
 
     /**
@@ -68,7 +74,7 @@ abstract class AppNotification extends Notification
         if ($url !== null) {
             $notification->actions([
                 Action::make('view')
-                    ->label('Ko‘rish')
+                    ->label(__('Ko‘rish'))
                     ->url($url)
                     ->markAsRead(),
             ]);

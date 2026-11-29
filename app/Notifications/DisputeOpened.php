@@ -20,19 +20,18 @@ final class DisputeOpened extends AppNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Yangi e‘tiroz';
+        return __('Yangi e‘tiroz');
     }
 
     protected function body(object $notifiable): string
     {
         $visit = $this->dispute->visit;
 
-        return sprintf(
-            '%s sanadagi tashrif (%s %s) bo‘yicha mashina egasi e‘tiroz bildirdi.',
-            $visit->visit_date->format('d.m.Y'),
-            $visit->vehicle->brand,
-            $visit->vehicle->model,
-        );
+        return __(':date sanadagi tashrif (:brand :model) bo‘yicha mashina egasi e‘tiroz bildirdi.', [
+            'date' => $visit->visit_date->format('d.m.Y'),
+            'brand' => $visit->vehicle->brand,
+            'model' => $visit->vehicle->model,
+        ]);
     }
 
     protected function icon(): string

@@ -36,7 +36,7 @@ final class StoreEvidence
         $mime = $upload->mime;
 
         if ($type === EvidenceType::Photo && $upload->isPdf()) {
-            throw new DomainException('Surat turi uchun rasm fayl yuklang.');
+            throw new DomainException(__('Surat turi uchun rasm fayl yuklang.'));
         }
 
         $bytes = $upload->bytes;
@@ -50,15 +50,15 @@ final class StoreEvidence
                 $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
                 if (! in_array($locked->status, [VisitStatus::Draft, VisitStatus::Submitted], true)) {
-                    throw new DomainException("Tasdiqlangan tashrifga dalil qo'shib bo'lmaydi.");
+                    throw new DomainException(__("Tasdiqlangan tashrifga dalil qo'shib bo'lmaydi."));
                 }
 
                 if ($locked->evidence()->count() >= self::MAX_PER_VISIT) {
-                    throw new DomainException('Bitta tashrifga 10 tadan ortiq fayl yuklab bo\'lmaydi.');
+                    throw new DomainException(__('Bitta tashrifga 10 tadan ortiq fayl yuklab bo\'lmaydi.'));
                 }
 
                 if (! $disk->put($storedPath, $bytes)) {
-                    throw new DomainException('Faylni saqlab bo\'lmadi.');
+                    throw new DomainException(__('Faylni saqlab bo\'lmadi.'));
                 }
 
                 $evidence = ServiceEvidence::query()->create([

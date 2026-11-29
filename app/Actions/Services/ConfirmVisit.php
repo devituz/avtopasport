@@ -28,14 +28,14 @@ final class ConfirmVisit
             $locked = ServiceVisit::query()->whereKey($visit->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== VisitStatus::Submitted || ! $locked->status->canTransitionTo(VisitStatus::Confirmed)) {
-                throw new DomainException('Faqat yuborilgan tashrifni tasdiqlash mumkin.');
+                throw new DomainException(__('Faqat yuborilgan tashrifni tasdiqlash mumkin.'));
             }
 
             /** @var Workshop $workshop */
             $workshop = $locked->workshop()->firstOrFail();
 
             if ($admin->roleIn($workshop) !== WorkshopRole::Admin) {
-                throw new DomainException('Tashrifni faqat ustaxona admini tasdiqlay oladi.');
+                throw new DomainException(__('Tashrifni faqat ustaxona admini tasdiqlay oladi.'));
             }
 
             /** @var Vehicle $vehicle */

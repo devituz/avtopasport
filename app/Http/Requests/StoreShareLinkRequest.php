@@ -31,6 +31,6 @@ final class StoreShareLinkRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['days' => 'muddat', 'label' => 'yorliq'];
+        return ['days' => __('muddat'), 'label' => __('yorliq')];
     }
 }

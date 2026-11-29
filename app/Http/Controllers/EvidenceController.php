@@ -28,7 +28,7 @@ final class EvidenceController extends Controller
 
         if (! $signed) {
             if ($request->user() === null) {
-                abort(Response::HTTP_FORBIDDEN, 'Faylni ko‘rish uchun tizimga kiring yoki havolani yangilang.');
+                abort(Response::HTTP_FORBIDDEN, __('Faylni ko‘rish uchun tizimga kiring yoki havolani yangilang.'));
             }
 
             Gate::authorize('view', $evidence);
@@ -39,7 +39,7 @@ final class EvidenceController extends Controller
         $disk = Storage::disk($diskName);
 
         if (! $disk->exists($evidence->path)) {
-            abort(Response::HTTP_NOT_FOUND, 'Fayl topilmadi.');
+            abort(Response::HTTP_NOT_FOUND, __('Fayl topilmadi.'));
         }
 
         $filename = $this->downloadName($evidence, $signed);

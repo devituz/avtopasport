@@ -28,12 +28,12 @@ final class ViewVehicle extends ViewRecord
     {
         return [
             Action::make('openVisit')
-                ->label('Tashrif ochish')
+                ->label(__('Tashrif ochish'))
                 ->icon('heroicon-o-plus')
                 ->visible(static fn (): bool => ServiceVisitResource::canCreate())
                 ->url(fn (): string => ServiceVisitResource::getUrl('create', ['vehicle' => $this->getRecord()->getAttribute('public_id')])),
             Action::make('redeemGrant')
-                ->label('Ruxsat kodini kiritish')
+                ->label(__('Ruxsat kodini kiritish'))
                 ->icon('heroicon-o-key')
                 ->color('gray')
                 ->visible(fn (): bool => $this->getRecord() instanceof Vehicle && ! VehicleHistory::allowed($this->getRecord()))
