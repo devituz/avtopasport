@@ -1,5 +1,5 @@
 #!/bin/sh
-# AvtoPasport konteyner entrypoint (ARCHITECTURE §10).
+# AvtoTarix konteyner entrypoint (ARCHITECTURE §10).
 #
 # 1) *_FILE secret'lar: FOO_FILE=/run/secrets/foo bo'lsa, fayl mazmuni FOO env'ga yoziladi
 #    (masalan APP_KEY_FILE, DB_PASSWORD_FILE).

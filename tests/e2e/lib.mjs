@@ -1,4 +1,4 @@
-// AvtoPasport E2E yordamchi kutubxonasi — headless Chrome'ni CDP orqali boshqaradi (tashqi paketlarsiz, node 22+).
+// AvtoTarix E2E yordamchi kutubxonasi — headless Chrome'ni CDP orqali boshqaradi (tashqi paketlarsiz, node 22+).
 // Foydalanish: tests/e2e/roles-*.mjs fayllariga qarang. Ishga tushirish:
 //   APP_URL=http://localhost:8770 CDP_PORT=9341 node tests/e2e/<spec>.mjs
 import { spawn } from 'node:child_process';

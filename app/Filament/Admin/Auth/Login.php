@@ -31,7 +31,7 @@ final class Login extends BaseLogin
 
     public function getHeading(): string
     {
-        return __('AvtoPasport boshqaruvi');
+        return __('AvtoTarix boshqaruvi');
     }
 
     public function getSubheading(): string

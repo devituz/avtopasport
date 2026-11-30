@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * Xaridor havolasi uchun dinamik OG rasm (1200×630 JPEG): marka/model/yil, tasdiqlangan xizmatlar soni,
- * oxirgi probeg, umumiy ishonch darajasi, AvtoPasport logosi; egasi yuklagan mashina rasmi bo'lsa — o'ngda.
+ * oxirgi probeg, umumiy ishonch darajasi, AvtoTarix logosi; egasi yuklagan mashina rasmi bo'lsa — o'ngda.
  *
  * MAXFIYLIK: ega ismi/telefoni, davlat raqami, VIN, narx rasmga CHIQMAYDI — kirish ma'lumoti faqat shu maydonlar.
  * Natija diskda keshlanadi (kalit — kirish ma'lumotlarining xeshi): ma'lumot o'zgarsa kalit ham o'zgaradi.
@@ -124,7 +124,7 @@ final class ShareOgImage
         if ($logo !== false) {
             imagecopyresampled($img, $logo, $left, 56, 0, 0, 56, 56, imagesx($logo), imagesy($logo));
         }
-        self::text($img, 'AvtoPasport', $left + 74, 96, 28, 'SemiBold', '#ffffff');
+        self::text($img, 'AvtoTarix', $left + 74, 96, 28, 'SemiBold', '#ffffff');
 
         // Sarlavha: XIZMAT TARIXI / Chevrolet Cobalt / 2019
         self::text($img, mb_strtoupper(Seo::line('og.kicker', $locale)), $left, 182, 20, 'SemiBold', '#34d399');

@@ -1,4 +1,4 @@
-# AvtoPasport — Docker Swarm stack (ARCHITECTURE §10)
+# AvtoTarix — Docker Swarm stack (ARCHITECTURE §10)
 #
 # Ishga tushirish (deploy.sh orqali):
 #   TAG=<git sha> docker stack deploy -c deploy/stack.yml --with-registry-auth --prune avtopasport

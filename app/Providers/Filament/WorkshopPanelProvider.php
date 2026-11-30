@@ -39,7 +39,7 @@ final class WorkshopPanelProvider extends PanelProvider
             ->path('workshop')
             ->login(Login::class)
             ->favicon(asset('icon.svg'))
-            ->brandName(static fn (): string => 'AvtoPasport · '.__('Ustaxona'))
+            ->brandName(static fn (): string => 'AvtoTarix · '.__('Ustaxona'))
             ->colors([
                 'primary' => Color::Emerald,
                 'gray' => Color::Slate,

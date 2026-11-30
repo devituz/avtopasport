@@ -27,7 +27,7 @@ export default function ShareGone() {
                     {t('Mashina egasi bu havolani bekor qilgan yoki uning muddati tugagan. Xizmat tarixini ko‘rish uchun egasidan yangi havola so‘rang.')}
                 </p>
                 <Link href="/" className={buttonClass('secondary', 'md', 'mt-8')}>
-                    {t('AvtoPasport haqida')}
+                    {t('AvtoTarix haqida')}
                 </Link>
             </motion.section>
         </PublicShell>

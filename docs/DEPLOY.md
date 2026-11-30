@@ -1,4 +1,4 @@
-# AvtoPasport — Deploy (Docker Swarm)
+# AvtoTarix — Deploy (Docker Swarm)
 
 Manba: [`deploy/README.md`](../deploy/README.md), `deploy/stack.yml`, `deploy/deploy.sh`, `deploy/migrate.sh`,
 `.github/workflows/deploy.yml`, ARCHITECTURE §10. Bu hujjat ularni bitta ketma-ketlikka yig'adi.

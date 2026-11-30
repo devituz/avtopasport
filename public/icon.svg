@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <title>AvtoPasport</title>
+  <title>AvtoTarix</title>
   <rect width="512" height="512" rx="116" fill="#059669"/>
   <g transform="translate(256 262) scale(.78) translate(-256 -256)">
   <path d="M256 34c58 34 122 52 178 58 13 1 22 12 22 25v128c0 118-80 200-188 240a36 36 0 0 1-24 0C136 445 56 363 56 245V117c0-13 9-24 22-25 56-6 120-24 178-58z" fill="#fff"/>

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# AvtoPasport — multi-stage image (ARCHITECTURE §10).
+# AvtoTarix — multi-stage image (ARCHITECTURE §10).
 #   target dev  : php-fpm 8.4 + composer, kod bind-mount qilinadi (docker-compose.yml)
 #   target prod : composer --no-dev + vite build + opcache prod  -> ghcr.io/devituz/avtopasport:<sha>
 #   target web  : nginx + public/ (statik fayllar prod image'dan)

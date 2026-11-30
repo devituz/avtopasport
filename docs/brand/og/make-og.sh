@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Statik OG rasmlar (1200x630, JPEG): public/images/og/avtopasport-og{,-ru}.jpg
+# Statik OG rasmlar (1200x630, JPEG): public/images/og/avtotarix-og{,-ru}.jpg
 # Talab: ImageMagick 7 (magick), rsvg-convert. Shrift: resources/og/Inter-*.ttf (OFL).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -25,12 +25,12 @@ make() { # $1 out, $2 kicker, $3 title-size, $4.. title lines
     -font "$REG" -pointsize 22 -fill '#6ee7b7' -annotate +72+142 "$kicker" \
     -font "$BOLD" -pointsize "$size" -fill white "${args[@]}" \
     "$TMP/logo.png" -geometry +72+494 -composite \
-    -font "$SEMI" -pointsize 26 -fill white -annotate +140+530 'AvtoPasport  ·  autopassport.uz' \
+    -font "$SEMI" -pointsize 26 -fill white -annotate +140+530 'AvtoTarix  ·  autopassport.uz' \
     -strip -interlace Plane -sampling-factor 4:2:0 -quality 84 "$out"
 }
 
-make public/images/og/avtopasport-og.jpg 'Avtomobilning raqamli xizmat tarixi' 76 \
+make public/images/og/avtotarix-og.jpg 'Avtomobilning raqamli xizmat tarixi' 76 \
   'Mashina tarixi —' 'so‘zda emas,' 'ustaxona yozuvida'
-make public/images/og/avtopasport-og-ru.jpg 'Цифровая история обслуживания автомобиля' 60 \
+make public/images/og/avtotarix-og-ru.jpg 'Цифровая история обслуживания автомобиля' 60 \
   'История авто —' 'не на словах,' 'а в записях' 'автосервиса'
 ls -la public/images/og/

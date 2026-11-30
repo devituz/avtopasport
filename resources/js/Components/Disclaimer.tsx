@@ -18,7 +18,7 @@ export function Disclaimer({ className }: { className?: string }) {
                 <p className="font-medium text-slate-800 dark:text-slate-200">{t('Platformada qayd etilgan tarix')}</p>
                 <p>
                     {t(
-                        'Bu hisobotda faqat AvtoPasport platformasida ustaxonalar tomonidan qayd etilgan yozuvlar ko‘rsatilgan. Platforma mashinaning to‘liq tarixini kafolatlamaydi: boshqa joyda bajarilgan ishlar bu yerda bo‘lmasligi mumkin. Xarid qilishdan oldin mashinani mustaqil ko‘rikdan o‘tkazing.',
+                        'Bu hisobotda faqat AvtoTarix platformasida ustaxonalar tomonidan qayd etilgan yozuvlar ko‘rsatilgan. Platforma mashinaning to‘liq tarixini kafolatlamaydi: boshqa joyda bajarilgan ishlar bu yerda bo‘lmasligi mumkin. Xarid qilishdan oldin mashinani mustaqil ko‘rikdan o‘tkazing.',
                     )}
                 </p>
             </div>

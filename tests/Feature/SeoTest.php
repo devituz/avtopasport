@@ -71,7 +71,7 @@ describe('Landing', function (): void {
         $html = (string) $response->getContent();
 
         expect($html)->toContain('<html lang="uz"')
-            ->and($html)->toContain('<title inertia>AvtoPasport — mashinaning tasdiqlangan xizmat tarixi</title>')
+            ->and($html)->toContain('<title inertia>AvtoTarix — mashinaning tasdiqlangan xizmat tarixi</title>')
             ->and(mb_strlen((string) seoMeta($response, 'description')))->toBeLessThanOrEqual(160)
             ->and(seoMeta($response, 'description'))->toContain('probeg nazorati')
             ->and(seoMeta($response, 'robots'))->toStartWith('index, follow')
@@ -82,7 +82,7 @@ describe('Landing', function (): void {
             ->and(seoMeta($response, 'og:locale'))->toBe('uz_UZ')
             ->and(seoMeta($response, 'og:locale:alternate'))->toBe('ru_RU')
             ->and(seoMeta($response, 'og:url'))->toBe('https://autopassport.uz/')
-            ->and(seoMeta($response, 'og:image'))->toStartWith('https://autopassport.uz/images/og/avtopasport-og.jpg')
+            ->and(seoMeta($response, 'og:image'))->toStartWith('https://autopassport.uz/images/og/avtotarix-og.jpg')
             ->and(seoMeta($response, 'og:image:width'))->toBe('1200')
             ->and(seoMeta($response, 'og:image:height'))->toBe('630')
             ->and(seoMeta($response, 'og:image:alt'))->not->toBeEmpty()
@@ -104,18 +104,18 @@ describe('Landing', function (): void {
         $html = (string) $response->getContent();
 
         expect($html)->toContain('<html lang="ru"')
-            ->and($html)->toContain('<title inertia>AvtoPasport — подтверждённая история обслуживания авто</title>')
+            ->and($html)->toContain('<title inertia>AvtoTarix — подтверждённая история обслуживания авто</title>')
             ->and(seoMeta($response, 'description'))->toContain('подтверждённая автосервисами')
             ->and(seoLink($response, 'canonical'))->toBe('https://autopassport.uz/ru')
             ->and(seoLink($response, 'alternate', 'uz'))->toBe('https://autopassport.uz/')
             ->and(seoLink($response, 'alternate', 'x-default'))->toBe('https://autopassport.uz/')
             ->and(seoMeta($response, 'og:locale'))->toBe('ru_RU')
             ->and(seoMeta($response, 'og:locale:alternate'))->toBe('uz_UZ')
-            ->and(seoMeta($response, 'og:image'))->toStartWith('https://autopassport.uz/images/og/avtopasport-og-ru.jpg');
+            ->and(seoMeta($response, 'og:image'))->toStartWith('https://autopassport.uz/images/og/avtotarix-og-ru.jpg');
 
-        expect(public_path('images/og/avtopasport-og-ru.jpg'))->toBeFile()
-            ->and(getimagesize(public_path('images/og/avtopasport-og-ru.jpg')))->toMatchArray([0 => 1200, 1 => 630])
-            ->and(filesize(public_path('images/og/avtopasport-og-ru.jpg')))->toBeLessThan(200 * 1024);
+        expect(public_path('images/og/avtotarix-og-ru.jpg'))->toBeFile()
+            ->and(getimagesize(public_path('images/og/avtotarix-og-ru.jpg')))->toMatchArray([0 => 1200, 1 => 630])
+            ->and(filesize(public_path('images/og/avtotarix-og-ru.jpg')))->toBeLessThan(200 * 1024);
     });
 });
 
@@ -150,7 +150,7 @@ describe('Xaridor havolasi /s/{token}', function (): void {
         $html = (string) $response->getContent();
 
         expect(seoMeta($response, 'og:title'))->toBe('Chevrolet Cobalt 2019 — xizmat tarixi')
-            ->and(seoMeta($response, 'og:description'))->toBe('3 ta tasdiqlangan xizmat · oxirgi probeg 68 400 km · ogohlantirish yo‘q · AvtoPasport hisobot')
+            ->and(seoMeta($response, 'og:description'))->toBe('3 ta tasdiqlangan xizmat · oxirgi probeg 68 400 km · ogohlantirish yo‘q · AvtoTarix hisobot')
             ->and(seoMeta($response, 'description'))->toBe(seoMeta($response, 'og:description'))
             ->and(seoMeta($response, 'robots'))->toBe('noindex, nofollow')
             ->and(seoMeta($response, 'og:image'))->toStartWith('https://autopassport.uz/og/s/'.$token.'.jpg?v=')
@@ -169,7 +169,7 @@ describe('Xaridor havolasi /s/{token}', function (): void {
         $response = $this->get('/s/'.$token.'?lang=ru')->assertOk();
 
         expect(seoMeta($response, 'og:title'))->toBe('Chevrolet Cobalt 2019 — история обслуживания')
-            ->and(seoMeta($response, 'og:description'))->toBe('3 подтверждённых обслуживания · последний пробег 68 400 км · предупреждений нет · отчёт AvtoPasport')
+            ->and(seoMeta($response, 'og:description'))->toBe('3 подтверждённых обслуживания · последний пробег 68 400 км · предупреждений нет · отчёт AvtoTarix')
             ->and(seoMeta($response, 'og:locale'))->toBe('ru_RU')
             ->and(seoMeta($response, 'og:image'))->toContain('lang=ru');
     });
@@ -208,7 +208,7 @@ describe('Xaridor havolasi /s/{token}', function (): void {
         ['token' => $token, 'link' => $link, 'owner' => $owner] = seoShareFixture();
         app(RevokeShareLink::class)->handle($owner, $link);
 
-        $generic = (string) file_get_contents(public_path('images/og/avtopasport-og.jpg'));
+        $generic = (string) file_get_contents(public_path('images/og/avtotarix-og.jpg'));
 
         $revoked = $this->get('/og/s/'.$token.'.jpg')->assertOk();
         expect($revoked->headers->get('Content-Type'))->toBe('image/jpeg')

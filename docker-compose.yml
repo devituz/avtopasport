@@ -1,4 +1,4 @@
-# AvtoPasport — lokal dev muhit (ARCHITECTURE §10).
+# AvtoTarix — lokal dev muhit (ARCHITECTURE §10).
 # Boshlash:  cp .env.docker.example .env && make up && make key && make fresh
 # Portlar:   web 8000 · vite 5173 · postgres 5432 · mailpit 8025 (SMTP 1025)
 # Dalil fayllari: lokal private disk (storage/app/private/evidence) — kod bind-mount, alohida volume shart emas.

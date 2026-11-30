@@ -35,7 +35,7 @@ export function PublicShell({ children, actions, className, wide = false }: { ch
                 </a>
                 <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/70 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden dark:border-slate-800/60 dark:bg-slate-950/70">
                     <div className={cn('mx-auto flex h-16 items-center justify-between gap-1 px-3 sm:gap-3 sm:px-6', width)}>
-                        <Link href={home} className="min-w-0 shrink rounded-xl focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none" aria-label={t('AvtoPasport bosh sahifa')}>
+                        <Link href={home} className="min-w-0 shrink rounded-xl focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none" aria-label={t('AvtoTarix bosh sahifa')}>
                             {/* 360–379px: matn yashiriladi, til almashtirgich va tugmalar sig'sin. */}
                             <Logo className="max-[379px]:[&>span:last-child]:hidden" />
                         </Link>

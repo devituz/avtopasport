@@ -27,7 +27,7 @@ export default function VehicleQr({ vehicle, owner_url }: Props) {
                         <div className="grid size-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
                             <Car className="size-6" aria-hidden />
                         </div>
-                        <p className="mt-5 text-sm font-medium text-emerald-50/90">{t('AvtoPasport’da ro‘yxatdan o‘tgan')}</p>
+                        <p className="mt-5 text-sm font-medium text-emerald-50/90">{t('AvtoTarix’da ro‘yxatdan o‘tgan')}</p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
                         {vehicle.year && <p className="mt-0.5 text-emerald-50/90 tabular-nums">{vehicle.year}</p>}
                     </div>
@@ -47,7 +47,7 @@ export default function VehicleQr({ vehicle, owner_url }: Props) {
                             </Link>
                         ) : (
                             <Link href="/" className={buttonClass('secondary', 'lg', 'w-full')}>
-                                {t('AvtoPasport qanday ishlaydi')}
+                                {t('AvtoTarix qanday ishlaydi')}
                             </Link>
                         )}
                     </div>

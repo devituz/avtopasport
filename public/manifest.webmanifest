@@ -1,6 +1,6 @@
 {
-  "name": "AvtoPasport",
-  "short_name": "AvtoPasport",
+  "name": "AvtoTarix",
+  "short_name": "AvtoTarix",
   "description": "Avtomobilning tasdiqlangan xizmat tarixi",
   "lang": "uz",
   "start_url": "/garage",

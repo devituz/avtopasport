@@ -1,4 +1,4 @@
-// AvtoPasport E2E — NOLDAN KELGAN YANGI ODAMLARNING TO‘LIQ HAYOTIY SIKLI (haqiqiy brauzerda, haqiqiy foydalanuvchi kabi).
+// AvtoTarix E2E — NOLDAN KELGAN YANGI ODAMLARNING TO‘LIQ HAYOTIY SIKLI (haqiqiy brauzerda, haqiqiy foydalanuvchi kabi).
 // Ishga tushirish:
 //   APP_URL=http://localhost:8770 CDP_PORT=9350 node tests/e2e/lifecycle.mjs
 // Har ishga tushirish YANGI telefon raqamlari, STIR va VIN'lar bilan ishlaydi (idempotent; holat fayli yo‘q).

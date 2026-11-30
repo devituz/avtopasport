@@ -35,7 +35,7 @@ const SOURCES = [
 ];
 
 // Tarjima qilinmasa ham bo'ladigan (ikkala tilda bir xil) qiymatlar.
-const SAME_OK = new Set(['AvtoPasport', 'VIN', 'QR', 'Telegram', 'WhatsApp', 'OK', 'PDF', 'PNG', 'JPG', 'WebP', 'Super admin']);
+const SAME_OK = new Set(['AvtoTarix', 'VIN', 'QR', 'Telegram', 'WhatsApp', 'OK', 'PDF', 'PNG', 'JPG', 'WebP', 'Super admin']);
 
 function walk(dir) {
     const abs = join(ROOT, dir);

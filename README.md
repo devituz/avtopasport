@@ -1,6 +1,6 @@
-# AvtoPasport
+# AvtoTarix
 
-AvtoPasport — avtomobilning raqamli xizmat pasporti: ustaxonalar har bir tashrifni VIN bo'yicha qayd etadi va tasdiqlangan yozuv keyin o'zgartirilmaydi.
+AvtoTarix — avtomobilning raqamli xizmat pasporti: ustaxonalar har bir tashrifni VIN bo'yicha qayd etadi va tasdiqlangan yozuv keyin o'zgartirilmaydi.
 Egasi tarixni o'z garajida ko'radi, ustaga 24 soatlik ruxsat kodi beradi va xaridorga muddatli, faqat o'qiladigan havola yuboradi (shaxsiy ma'lumotsiz, davlat raqami maskalangan).
 Har yozuvga avtomatik ishonch bali (yashil, sariq, qizil) qo'yiladi; probeg kamaysa, yozuv kech kiritilsa yoki nizo ochilsa bu darhol ko'rinadi.
 

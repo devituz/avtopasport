@@ -124,7 +124,7 @@ export function Hero({ garage, workshop, demo, qrValue }: { garage: string; work
                     {qrValue && (
                         <div className="mt-4 hidden items-center gap-4 rounded-2xl bg-white/5 p-3 pr-5 ring-1 ring-white/15 backdrop-blur-sm lg:flex">
                             <span className="shrink-0 rounded-lg bg-white p-1.5">
-                                <QRCodeSVG value={qrValue} size={92} level="L" marginSize={0} bgColor="#ffffff" fgColor="#0f172a" title={demo ? t('Namuna hisobot QR kodi') : t('AvtoPasport QR kodi')} />
+                                <QRCodeSVG value={qrValue} size={92} level="L" marginSize={0} bgColor="#ffffff" fgColor="#0f172a" title={demo ? t('Namuna hisobot QR kodi') : t('AvtoTarix QR kodi')} />
                             </span>
                             <span className="text-sm text-slate-300">
                                 <span className="flex items-center gap-1.5 font-medium text-white">

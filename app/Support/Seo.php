@@ -341,7 +341,7 @@ final class Seo
      */
     public static function staticImage(string $locale): array
     {
-        $file = $locale === 'ru' ? 'avtopasport-og-ru.jpg' : 'avtopasport-og.jpg';
+        $file = $locale === 'ru' ? 'avtotarix-og-ru.jpg' : 'avtotarix-og.jpg';
 
         return [
             'url' => self::siteUrl().'/images/og/'.$file.'?v='.self::STATIC_IMAGE_VERSION,
@@ -391,7 +391,7 @@ final class Seo
                 [
                     '@type' => 'Organization',
                     '@id' => $org,
-                    'name' => 'AvtoPasport',
+                    'name' => 'AvtoTarix',
                     'url' => $site.'/',
                     'logo' => [
                         '@type' => 'ImageObject',
@@ -403,7 +403,7 @@ final class Seo
                 [
                     '@type' => 'WebSite',
                     '@id' => $site.'/#website',
-                    'name' => 'AvtoPasport',
+                    'name' => 'AvtoTarix',
                     'url' => $site.'/',
                     'inLanguage' => $languages,
                     'publisher' => ['@id' => $org],
@@ -411,7 +411,7 @@ final class Seo
                 [
                     '@type' => 'WebApplication',
                     '@id' => $site.'/#app',
-                    'name' => 'AvtoPasport',
+                    'name' => 'AvtoTarix',
                     'url' => $url,
                     'description' => self::line('app.description', $locale),
                     'applicationCategory' => 'UtilitiesApplication',

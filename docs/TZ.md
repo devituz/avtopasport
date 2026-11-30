@@ -1,4 +1,4 @@
-# AvtoPasport — Texnik topshiriq (TZ)
+# AvtoTarix — Texnik topshiriq (TZ)
 
 Versiya: 1.0 · Sana: 2026-11-28 · Holat: tasdiqlangan (MVP)
 

@@ -13,8 +13,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#059669" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
-        <meta name="application-name" content="AvtoPasport">
-        <meta name="apple-mobile-web-app-title" content="AvtoPasport">
+        <meta name="application-name" content="AvtoTarix">
+        <meta name="apple-mobile-web-app-title" content="AvtoTarix">
         <meta name="format-detection" content="telephone=no">
 
         <title inertia>{{ $seo['title'] }}</title>
@@ -31,7 +31,7 @@
         @endforeach
 
         <meta property="og:type" content="{{ $seo['og_type'] }}">
-        <meta property="og:site_name" content="AvtoPasport">
+        <meta property="og:site_name" content="AvtoTarix">
         <meta property="og:locale" content="{{ $seo['og_locale'] }}">
         @foreach ($seo['og_locale_alternate'] as $ogLocale)
             <meta property="og:locale:alternate" content="{{ $ogLocale }}">

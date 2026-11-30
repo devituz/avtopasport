@@ -96,7 +96,7 @@
                 </x-filament::button>
             </form>
             <p style="margin-top: .75rem; font-size: .875rem; opacity: .7;">
-                {{ __('VIN (17 belgi), joriy yoki eski davlat raqami yoki mashinadagi AvtoPasport QR stikerini skanerlang.') }}
+                {{ __('VIN (17 belgi), joriy yoki eski davlat raqami yoki mashinadagi AvtoTarix QR stikerini skanerlang.') }}
             </p>
         </x-filament::section>
 

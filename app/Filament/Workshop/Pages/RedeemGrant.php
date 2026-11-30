@@ -72,7 +72,7 @@ final class RedeemGrant extends Page
 
     public function getSubheading(): string
     {
-        return __('Egasi AvtoPasport ilovasida "Ustaga ruxsat berish" tugmasini bosadi va 6 xonali kodni aytadi. Kod 10 daqiqa amal qiladi, ruxsat esa 24 soat.');
+        return __('Egasi AvtoTarix ilovasida "Ustaga ruxsat berish" tugmasini bosadi va 6 xonali kodni aytadi. Kod 10 daqiqa amal qiladi, ruxsat esa 24 soat.');
     }
 
     public function form(Schema $schema): Schema

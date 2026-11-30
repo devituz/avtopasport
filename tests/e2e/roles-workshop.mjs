@@ -1,4 +1,4 @@
-// AvtoPasport E2E — USTA (mechanic) va USTAXONA ADMINI rollari (Filament /workshop paneli).
+// AvtoTarix E2E — USTA (mechanic) va USTAXONA ADMINI rollari (Filament /workshop paneli).
 // Ishga tushirish:
 //   APP_URL=http://localhost:8770 CDP_PORT=9342 node tests/e2e/roles-workshop.mjs
 //   ONLY=find,wizard node ...   — faqat tanlangan bo‘limlar (holat SHOTS/state.json da saqlanadi)

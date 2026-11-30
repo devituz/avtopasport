@@ -2,4 +2,4 @@ Inter-*.ttf — Inter font (https://rsms.me/inter/), Copyright (c) 2016 The Inte
 Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org/open-font-license-official-text/
 Used server-side to render Open Graph preview images (App\Support\ShareOgImage, docs/brand/og/make-og.sh).
 
-logo-112.png — rasterized from docs/brand/icon.svg (AvtoPasport).
+logo-112.png — rasterized from docs/brand/icon.svg (AvtoTarix).

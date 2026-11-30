@@ -1,7 +1,7 @@
 {
-  "name": "AvtoPasport · Ustaxona",
+  "name": "AvtoTarix · Ustaxona",
   "short_name": "Ustaxona",
-  "description": "AvtoPasport ustaxona paneli: tashriflar va xizmat tarixi",
+  "description": "AvtoTarix ustaxona paneli: tashriflar va xizmat tarixi",
   "lang": "uz",
   "start_url": "/workshop",
   "scope": "/workshop",

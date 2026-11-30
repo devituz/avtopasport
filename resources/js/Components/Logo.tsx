@@ -17,7 +17,7 @@ export function Logo({ className, withText = true }: { className?: string; withT
     return (
         <span className={cn('inline-flex items-center gap-2 font-semibold tracking-tight text-slate-900 dark:text-white', className)}>
             <LogoMark />
-            {withText && <span className="text-lg">AvtoPasport</span>}
+            {withText && <span className="text-lg">AvtoTarix</span>}
         </span>
     );
 }

@@ -401,7 +401,7 @@ describe('4. xato sahifalari', function (): void {
         $html = view("errors.{$status}")->render();
 
         expect($html)->toContain($title)
-            ->and($html)->toContain('AvtoPasport')
+            ->and($html)->toContain('AvtoTarix')
             ->and($html)->toContain('Bosh sahifa')
             ->and($html)->toContain('<style>')
             ->and($html)->not->toContain('/build/')

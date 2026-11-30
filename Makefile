@@ -1,4 +1,4 @@
-# AvtoPasport — dev buyruqlari (docker compose)
+# AvtoTarix — dev buyruqlari (docker compose)
 COMPOSE ?= docker compose
 APP     ?= app
 IMAGE   ?= ghcr.io/devituz/avtopasport

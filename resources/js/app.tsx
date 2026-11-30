@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { setI18n } from './lib/i18n';
 import { installPrintTheme } from './lib/theme';
 
-const appName = 'AvtoPasport';
+const appName = 'AvtoTarix';
 
 installPrintTheme();
 

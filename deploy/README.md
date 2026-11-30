@@ -1,4 +1,4 @@
-# AvtoPasport — prod deploy (Docker Swarm)
+# AvtoTarix — prod deploy (Docker Swarm)
 
 Stack: `deploy/stack.yml` (ARCHITECTURE §10).
 

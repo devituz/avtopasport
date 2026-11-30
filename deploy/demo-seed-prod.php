@@ -46,7 +46,7 @@ foreach (User::query()->orderBy('id')->get() as $user) {
 
 preg_match('~https?://\S+/s/\S+~', $seedOutput, $share);
 
-echo "AvtoPasport — prod demo akkauntlari (https://autopassport.uz)\n";
+echo "AvtoTarix — prod demo akkauntlari (https://autopassport.uz)\n";
 echo 'Yaratildi: '.now()->format('d.m.Y H:i')."\n";
 echo "Bu fayl maxfiy (0600). Parollarni hakatondan keyin almashtiring yoki akkauntlarni o'chiring.\n\n";
 echo sprintf("%-15s %-45s %s\n", 'TELEFON', 'ROL', 'PAROL');

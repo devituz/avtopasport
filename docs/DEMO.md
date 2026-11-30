@@ -1,4 +1,4 @@
-# AvtoPasport — Demo ssenariysi (hakaton taqdimoti)
+# AvtoTarix — Demo ssenariysi (hakaton taqdimoti)
 
 TZ §7 qabul mezonlarini jonli ko'rsatish uchun qadam-baqadam yo'riqnoma. Taxminiy vaqt: 10–12 daqiqa.
 

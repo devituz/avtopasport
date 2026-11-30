@@ -1153,7 +1153,7 @@ function ShareSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => 
                             <Button
                                 variant="secondary"
                                 onClick={() =>
-                                    webShare({ title: `${vehicle.brand} ${vehicle.model} — AvtoPasport`, text: t('Mashinaning xizmat tarixi'), url: created.url })
+                                    webShare({ title: `${vehicle.brand} ${vehicle.model} — AvtoTarix`, text: t('Mashinaning xizmat tarixi'), url: created.url })
                                 }
                                 icon={<Share2 className="size-4" />}
                             >

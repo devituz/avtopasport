@@ -1,4 +1,4 @@
-# AvtoPasport — Arxitektura
+# AvtoTarix — Arxitektura
 
 TZ: [TZ.md](TZ.md). Bu hujjat **kontrakt**: model, enum, Action va route nomlari shu yerda qat'iy belgilangan.
 Har bir modul shu nomlarga tayanadi. O'zgartirish faqat shu hujjatni yangilash orqali qilinadi.
@@ -310,7 +310,7 @@ BYD Song Plus 2024 (1 ta draft). Bitta ochiq nizo, bitta aktiv share link (seede
 Maqsad: 2026-yil darajasidagi zamonaviy, "ilova"dek his etiladigan interfeys. Hakaton hakamlari birinchi 10 soniyada sifatni ko'rishi kerak.
 
 ### 14.1. Umumiy dizayn tili
-- **Brend:** AvtoPasport. Asosiy rang **emerald** (ishonch, "tasdiqlangan"), neytral **slate/zinc**, urg'u **amber** (ogohlantirish), **rose** (xavf). Shrift: **Inter** (variable), raqamlar uchun `tabular-nums`; VIN va davlat raqami `font-mono tracking-wider`.
+- **Brend:** AvtoTarix. Asosiy rang **emerald** (ishonch, "tasdiqlangan"), neytral **slate/zinc**, urg'u **amber** (ogohlantirish), **rose** (xavf). Shrift: **Inter** (variable), raqamlar uchun `tabular-nums`; VIN va davlat raqami `font-mono tracking-wider`.
 - **Yorug' va qorong'i rejim** ikkalasi ham to'liq ishlaydi (Tailwind 4 `dark:` + `prefers-color-scheme`, qo'lda almashtirgich, tanlov localStorage'da try/catch bilan).
 - Yumaloq burchaklar `rounded-2xl`, yumshoq soya, 1px `ring` chegaralar, keng bo'sh joy. "Bento" uslubidagi kartalar. Gradient va blur faqat hero/sarlavhada, me'yorida.
 - Har holat uchun dizayn: **yuklanish (skeleton)**, **bo'sh holat** (ikonka + tushuntirish + asosiy tugma), **xato**, **muvaffaqiyat (toast)**. Hech qayerda "yalang'och" bo'sh jadval yoki oq ekran bo'lmasin.
@@ -334,7 +334,7 @@ O'rnatilgan: Tailwind 4, React 19, @inertiajs/react 2, **lucide-react**, **motio
 - PWA: `public/manifest.webmanifest`, theme-color, ikonka (SVG), `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
 
 ### 14.3. Filament 4 (admin va ustaxona panellari)
-- Panel sozlamalari: `->spa()`, `->font('Inter')`, `->brandName('AvtoPasport')` (+ SVG logo), `->darkMode()`, `->sidebarCollapsibleOnDesktop()`, `->maxContentWidth(Width::Full yoki SevenExtraLarge)`, `->globalSearch()` (VIN/plate bo'yicha), `->databaseNotifications()` + polling 30s, `->unsavedChangesAlerts()`, navigatsiya guruhlari va badge'lar (tasdiq kutayotganlar soni, ochiq nizolar).
+- Panel sozlamalari: `->spa()`, `->font('Inter')`, `->brandName('AvtoTarix')` (+ SVG logo), `->darkMode()`, `->sidebarCollapsibleOnDesktop()`, `->maxContentWidth(Width::Full yoki SevenExtraLarge)`, `->globalSearch()` (VIN/plate bo'yicha), `->databaseNotifications()` + polling 30s, `->unsavedChangesAlerts()`, navigatsiya guruhlari va badge'lar (tasdiq kutayotganlar soni, ochiq nizolar).
 - Jadvallar: qidiruv, filtrlar, `->striped()`, badge ustunlar (enum `color()`/`label()`), bo'sh holat matni va ikonkasi, mobil uchun `->stacked`/responsive ustunlar, `->deferLoading()`, toggleable ustunlar.
 - Ko'rish sahifalari **Infolist** bilan (Section, Grid, badge, RepeatableEntry ishlar uchun, ImageEntry dalillar uchun), forma emas.
 - Formalar: **Wizard** (mashina → ishlar → dalillar → ko'rib chiqish), Repeater `->collapsible()->itemLabel()`, Select `->searchable()->native(false)`, `->live()` validatsiya, yordamchi matnlar, mask (VIN 17 belgi UPPER, telefon +998).

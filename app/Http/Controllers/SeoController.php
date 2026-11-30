@@ -33,7 +33,7 @@ final class SeoController extends Controller
 
     public function robots(): Response
     {
-        $lines = ['# AvtoPasport', 'User-agent: *', 'Allow: /'];
+        $lines = ['# AvtoTarix', 'User-agent: *', 'Allow: /'];
 
         foreach ([...self::PRIVATE_PATHS, '/s/', '/v/', '/og/'] as $path) {
             $lines[] = 'Disallow: '.$path;
@@ -166,7 +166,7 @@ final class SeoController extends Controller
 
     private static function fallbackImage(string $locale): BinaryFileResponse
     {
-        $file = public_path('images/og/'.($locale === 'ru' ? 'avtopasport-og-ru.jpg' : 'avtopasport-og.jpg'));
+        $file = public_path('images/og/'.($locale === 'ru' ? 'avtotarix-og-ru.jpg' : 'avtotarix-og.jpg'));
 
         return response()->file($file, [
             'Content-Type' => 'image/jpeg',
