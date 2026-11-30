@@ -24,6 +24,17 @@ function splitPhoneDigits(raw: string): { all: string; local: string; stripped: 
     return { all: digits, local: digits.slice(0, PHONE_LOCAL_LENGTH), stripped };
 }
 
+/**
+ * PhoneInput'ning `value` propi ("+998…" — maydonning o'zi chiqargan qiymat, yoki serverdan/eski formadan) -> 9 ta mahalliy raqam.
+ * "+998" prefiksi raqam to'liq bo'lmasa ham olib tashlanadi: "+9989" -> "9", "+99899812" -> "99812".
+ * (phoneLocalDigits() buni qilolmaydi — u "998" ni faqat 12+ raqamda kesadi, aks holda "99 8xx" raqamlar buzilardi.
+ * Shu farq tufayli 20b7012 dan keyin chala raqam "+998…" bo'lib qaytib, maydonga "99 8…" bo'lib tushardi.)
+ */
+export function phoneValueLocalDigits(value: string | null | undefined): string {
+    const v = (value ?? '').trim();
+    return phoneLocalDigits(v.startsWith(PHONE_PREFIX) ? v.slice(PHONE_PREFIX.length) : v);
+}
+
 /** 9 ta mahalliy raqam -> "90 123 45 67" (to'liq bo'lmasa — borini). */
 export function formatPhoneLocal(digits: string): string {
     const d = digits.replace(/\D/g, '').slice(0, PHONE_LOCAL_LENGTH);
@@ -71,6 +82,33 @@ export function applyPhoneInput(raw: string, caret: number | null = null): { dig
     const formatted = formatPhoneLocal(local);
     const count = Math.max(0, Math.min(local.length, before));
     return { digits: local, formatted, caret: caretAfterDigits(formatted, count) };
+}
+
+/**
+ * Maydondagi o'zgarish (input event) -> yangi holat. applyPhoneInput() ustiga: faqat bo'sh joy (ajratuvchi) o'chirilgan
+ * bo'lsa (raqamlar o'zgarmagan, satr qisqargan) — Backspace undan OLDINGI raqamni, Delete KEYINGI raqamni o'chiradi.
+ * Aks holda formatlash bo'sh joyni qaytarib qo'yadi va tugma "ishlamagandek" bo'ladi. Mobil klaviaturada ham ishlaydi
+ * (keydown emas, inputType bo'yicha).
+ */
+export function applyPhoneEdit(
+    raw: string,
+    caret: number | null,
+    prevDigits: string,
+    inputType?: string,
+): { digits: string; formatted: string; caret: number } {
+    const prevFormatted = formatPhoneLocal(prevDigits);
+    if (caret !== null && raw.length < prevFormatted.length && raw.replace(/\D/g, '') === prevDigits) {
+        if (inputType === 'deleteContentForward') {
+            let i = caret;
+            while (i < raw.length && !/\d/.test(raw[i])) i++;
+            if (i < raw.length) return applyPhoneInput(raw.slice(0, i) + raw.slice(i + 1), caret);
+        } else {
+            let i = caret - 1;
+            while (i >= 0 && !/\d/.test(raw[i])) i--;
+            if (i >= 0) return applyPhoneInput(raw.slice(0, i) + raw.slice(i + 1), i);
+        }
+    }
+    return applyPhoneInput(raw, caret);
 }
 
 /** "+998 90 123 45 67" ko'rinishida maska (to'liq satr kerak bo'lgan joylar uchun). */

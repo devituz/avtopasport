@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ComponentProps } from 'react';
-import { applyPhoneInput, formatPhoneLocal, PHONE_PREFIX, phoneLocalDigits, phoneToE164 } from '../../lib/phone';
+import { applyPhoneEdit, formatPhoneLocal, PHONE_PREFIX, phoneToE164, phoneValueLocalDigits } from '../../lib/phone';
 import { cn } from '../cn';
 
 type PhoneInputProps = Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'type' | 'inputMode'> & {
@@ -21,7 +21,8 @@ export function PhoneInput({ label, error, hint, value, onChange, className, id,
     const inputId = id ?? autoId;
     const ref = useRef<HTMLInputElement>(null);
     const pendingCaret = useRef<number | null>(null);
-    const formatted = formatPhoneLocal(phoneLocalDigits(value));
+    const localDigits = phoneValueLocalDigits(value);
+    const formatted = formatPhoneLocal(localDigits);
     const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
 
     // Formatlashdan keyin kursorni "oldidagi raqamlar soni" bo'yicha joyiga qaytaramiz.
@@ -69,7 +70,16 @@ export function PhoneInput({ label, error, hint, value, onChange, className, id,
                     aria-describedby={describedBy}
                     value={formatted}
                     onChange={(e) => {
-                        const next = applyPhoneInput(e.target.value, e.target.selectionStart);
+                        const el = e.target;
+                        const next = applyPhoneEdit(el.value, el.selectionStart, localDigits, (e.nativeEvent as InputEvent).inputType);
+                        // DOM'ni darhol formatlangan qiymatga keltiramiz: raqamlar o'zgarmagan bo'lsa ham (harf, faqat bo'sh joy)
+                        // React qayta chizmaydi va kursor oxiriga sakrardi. Qiymat o'zgarsa — layout effect yana joylaydi.
+                        if (el.value !== next.formatted) el.value = next.formatted;
+                        try {
+                            el.setSelectionRange(next.caret, next.caret);
+                        } catch {
+                            /* ba'zi brauzerlarda type="tel" uchun qo'llab-quvvatlanmasligi mumkin */
+                        }
                         pendingCaret.current = next.caret;
                         onChange(phoneToE164(next.digits));
                     }}
