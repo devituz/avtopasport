@@ -332,8 +332,10 @@ if (on(3)) {
         const live = await b.text();
         if (!live.includes('VIN’da ruxsat etilmagan belgi bor')) throw new Error('jonli ogohlantirish yo‘q');
         await submit();
-        const e = await errL('VIN kodi');
-        if (!/lotin harflari/.test(e)) throw new Error(e);
+        // Server javobini kutamiz (darhol o'qilsa xato hali chizilmagan bo'lishi mumkin).
+        let e = '';
+        for (let i = 0; i < 30 && !/lotin harflari/.test(e); i++) { await sleep(200); e = (await errL('VIN kodi')) || ''; }
+        if (!/lotin harflari/.test(e)) throw new Error('server xatosi: "' + e + '"');
         return e;
     });
     await b.step('3.4 band VIN (Cobalt) → "band" xabari, claim tugmasi YO‘Q', async () => {

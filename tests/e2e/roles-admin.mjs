@@ -228,8 +228,8 @@ if (on('resources')) {
                     const p = await b.health(); if (p.length) throw new Error(p.join('; '));
                     if ((await rows()).length > 1 && a1 === a2 && a1 === before) {
                         // Seed yozuvlari bir xil soniyada yaratilgan bo'lsa (audit), saralash ko'rinadigan tartibni o'zgartirmaydi.
-                        const firstCol = await b.eval(`[...document.querySelectorAll('table tbody tr')].map(r=>(r.querySelector('td')?.innerText||'').trim())`);
-                        if (new Set(firstCol).size <= 1) return 'barcha qatorlarda "' + r.sort + '" bir xil — farq ko‘rinmaydi';
+                        const sortCol = await b.eval(`(()=>{const i=[...document.querySelectorAll('table thead th')].findIndex(t=>t.innerText.trim()===${J(r.sort)});return [...document.querySelectorAll('table tbody tr')].map(r=>(r.querySelectorAll('td')[i]?.innerText||'').trim())})()`);
+                        if (new Set(sortCol).size <= 1) return 'barcha qatorlarda "' + r.sort + '" bir xil — farq ko‘rinmaydi';
                         throw new Error('tartib o‘zgarmadi');
                     }
                 });
