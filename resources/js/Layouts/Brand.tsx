@@ -16,7 +16,7 @@ export function Brand({ className, href, textClassName }: { className?: string; 
         >
             <LogoMark className="size-9" />
             <span className={cn('text-lg', textClassName)}>
-                Avto<span className="text-emerald-600 dark:text-emerald-400">Pasport</span>
+                Avto<span className="text-emerald-600 dark:text-emerald-400">Tarix</span>
             </span>
         </Link>
     );
