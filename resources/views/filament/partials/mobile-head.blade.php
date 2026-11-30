@@ -4,6 +4,35 @@
 @if ($manifest ?? null)
     <link rel="manifest" href="{{ $manifest }}">
 @endif
+<script>
+    // Sekin internetda sahifa ko'rinadi, Livewire esa keyinroq yuklanadi. Shu oraliqda yozilgan matn (telefon, parol)
+    // Livewire ishga tushganda bo'sh holat bilan almashib o'chib ketardi. Yozilganini faqat XOTIRADA (hech qayerga
+    // saqlanmaydi) ushlab turamiz va Livewire tayyor bo'lgach maydonga qaytaramiz.
+    (() => {
+        const typed = new Map();
+        let ready = false;
+        const remember = (e) => {
+            const el = e.target;
+            if (ready || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.id) return;
+            if (['checkbox', 'radio', 'file', 'hidden'].includes(el.type)) return;
+            typed.set(el.id, el.value);
+        };
+        document.addEventListener('input', remember, true);
+        document.addEventListener('livewire:initialized', () => {
+            ready = true;
+            document.removeEventListener('input', remember, true);
+            requestAnimationFrame(() => setTimeout(() => {
+                typed.forEach((value, id) => {
+                    const el = document.getElementById(id);
+                    if (!el || el.value === value || value === '') return;
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                typed.clear();
+            }, 0));
+        });
+    })();
+</script>
 <style>
     @media (max-width: 767px) {
         /* iOS Safari 16px dan kichik input'da sahifani kattalashtiradi. */
