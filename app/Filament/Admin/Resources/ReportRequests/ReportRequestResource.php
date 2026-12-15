@@ -89,7 +89,7 @@ final class ReportRequestResource extends Resource
                 TextColumn::make('vin')->label('VIN')->fontFamily('mono')->searchable(),
                 TextColumn::make('amount')->label(__('Summa'))->formatStateUsing(static fn (int $state): string => $state > 0 ? number_format($state, 0, '.', ' ').' '.__("so'm") : __('Bepul')),
                 TextColumn::make('channel')->label(__('Usul'))->formatStateUsing(static fn (?string $state): string => match ($state) {
-                    'payme' => 'Payme', 'click' => 'Click', 'transfer' => __('O‘tkazma'), default => '—',
+                    'payme' => 'Payme', 'click' => 'Click', default => '—',
                 }),
                 TextColumn::make('status')->label(__('Holat'))->badge()
                     ->formatStateUsing(static fn (ReportRequestStatus $state): string => $state->label())

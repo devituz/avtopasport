@@ -71,6 +71,6 @@ it('bank VIN request goes to the payment page and can be marked paid', function 
     expect($report->status)->toBe(ReportRequestStatus::AwaitingPayment);
 
     $this->get("/pay/{$report->public_id}")->assertOk()->assertInertia(fn ($page) => $page->component('Public/Payment')->where('request.amount', 50_000));
-    $this->post("/pay/{$report->public_id}/paid", ['channel' => 'transfer'])->assertRedirect();
+    $this->post("/pay/{$report->public_id}/paid", ['channel' => 'click'])->assertRedirect();
     expect($report->fresh()->status)->toBe(ReportRequestStatus::Paid);
 });

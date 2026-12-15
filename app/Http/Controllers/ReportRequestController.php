@@ -23,7 +23,7 @@ use Inertia\Response;
  * Pul qayerda so'raladi:
  *  1) ulashilgan havola (/s/{token}) narx > 0 bo'lsa yopiq — jismoniy shaxs yoki bank/tashkilot o'z narxini
  *     Payme/Click'da to'lab «To'lov qildim» bosadi → tarix `access_hours` soat ochiladi;
- *  2) bank havolasiz ham VIN bo'yicha so'rashi mumkin (/hisobot) → to'lov sahifasi.
+ *  2) bank havolasiz ham VIN bo'yicha so'rashi mumkin (/hisobot) → to'lov sahifasi (Payme / Click).
  * Sayt pulni tekshirmaydi: «To'lov qildim» admin panelda «tekshiring» belgisi bilan chiqadi, admin bekor qila oladi.
  */
 final class ReportRequestController extends Controller
@@ -109,7 +109,6 @@ final class ReportRequestController extends Controller
                 'status' => $r->status->value,
                 'status_label' => $r->status->label(),
             ],
-            'payment' => $awaiting ? Pricing::payment() : null,
             'paymeUrl' => $awaiting ? Pricing::paymeUrl($r->public_id, $r->amount) : null,
             'clickUrl' => $awaiting ? Pricing::clickUrl($r->public_id, $r->amount) : null,
             'supportContact' => SupportContact::value(),
@@ -121,7 +120,7 @@ final class ReportRequestController extends Controller
      */
     public function markPaid(Request $request, ReportRequest $reportRequest): RedirectResponse
     {
-        $data = $request->validate(['channel' => ['required', Rule::in(['payme', 'click', 'transfer'])]]);
+        $data = $request->validate(['channel' => ['required', Rule::in(['payme', 'click'])]]);
 
         if ($reportRequest->status === ReportRequestStatus::AwaitingPayment) {
             $reportRequest->update([

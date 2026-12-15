@@ -84,18 +84,13 @@ final class Prices extends Page implements HasForms
                             ->suffix(__('soat'))
                             ->required(),
                     ]),
-                Section::make(__('To‘lov rekvizitlari'))
-                    ->description(__('To‘lov sahifasida ko‘rsatiladi: bank o‘tkazmasi (hisob-faktura) uchun. Payme / Click ID kiritilsa, tugmalar haqiqiy to‘lov sahifasini ochadi.'))
-                    ->columns(['default' => 1, 'md' => 2])
+                Section::make(__('Payme / Click'))
+                    ->description(__('Jismoniy va yuridik shaxslar faqat Payme yoki Click orqali to‘laydi. ID kiritilsa, tugmalar haqiqiy to‘lov sahifasini ochadi.'))
+                    ->columns(['default' => 1, 'md' => 3])
                     ->schema([
-                        TextInput::make('recipient')->label(__('Qabul qiluvchi (firma nomi)'))->maxLength(255),
-                        TextInput::make('inn')->label(__('STIR (INN)'))->maxLength(20),
-                        TextInput::make('bank_name')->label(__('Bank'))->maxLength(255),
-                        TextInput::make('mfo')->label(__('MFO'))->maxLength(10),
-                        TextInput::make('account')->label(__('Hisob raqami'))->maxLength(32)->extraInputAttributes(['class' => 'font-mono']),
-                        TextInput::make('payme_merchant_id')->label(__('Payme merchant ID (ixtiyoriy)'))->maxLength(64)->extraInputAttributes(['class' => 'font-mono']),
-                        TextInput::make('click_service_id')->label(__('Click service ID (ixtiyoriy)'))->maxLength(32)->extraInputAttributes(['class' => 'font-mono']),
-                        TextInput::make('click_merchant_id')->label(__('Click merchant ID (ixtiyoriy)'))->maxLength(32)->extraInputAttributes(['class' => 'font-mono']),
+                        TextInput::make('payme_merchant_id')->label(__('Payme merchant ID'))->maxLength(64)->extraInputAttributes(['class' => 'font-mono']),
+                        TextInput::make('click_service_id')->label(__('Click service ID'))->maxLength(32)->extraInputAttributes(['class' => 'font-mono']),
+                        TextInput::make('click_merchant_id')->label(__('Click merchant ID'))->maxLength(32)->extraInputAttributes(['class' => 'font-mono']),
                     ]),
             ])
             ->statePath('data');

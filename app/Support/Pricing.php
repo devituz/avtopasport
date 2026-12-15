@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Narxlar (so'm) va to'lov rekvizitlari — super admin «Narxlar» sahifasida o'zgartiradi.
+ * Narxlar (so'm) va Payme/Click sozlamalari — super admin «Narxlar» sahifasida o'zgartiradi.
  *  - bank_report: bank / lizing / sug'urta uchun 1 VIN = 1 hisobot;
  *  - premium: xaridor uchun Premium hisobot (PDF sertifikat, 30 kunlik havola).
  * Pilot — narxlar 0 (bepul). Ustaxona va mashina egasi uchun xizmat doim bepul.
@@ -23,8 +23,8 @@ final class Pricing
     /** Narx kalitlari. */
     public const PRICE_KEYS = ['bank_report', 'premium'];
 
-    /** Rekvizit kalitlari (hisob-faktura / bank o'tkazmasi va Payme). */
-    public const PAYMENT_KEYS = ['recipient', 'inn', 'bank_name', 'mfo', 'account', 'payme_merchant_id', 'click_service_id', 'click_merchant_id'];
+    /** To'lov: faqat Payme va Click (jismoniy va yuridik shaxs uchun bir xil). */
+    public const PAYMENT_KEYS = ['payme_merchant_id', 'click_service_id', 'click_merchant_id'];
 
     private const CACHE_KEY = 'settings.pricing.v2';
 
@@ -55,7 +55,7 @@ final class Pricing
     }
 
     /**
-     * @return array{recipient: ?string, inn: ?string, bank_name: ?string, mfo: ?string, account: ?string, payme_merchant_id: ?string, click_service_id: ?string, click_merchant_id: ?string}
+     * @return array{payme_merchant_id: ?string, click_service_id: ?string, click_merchant_id: ?string}
      */
     public static function payment(): array
     {
