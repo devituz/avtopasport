@@ -11,6 +11,7 @@ use App\Enums\ServiceCategory;
 use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\User;
+use App\Support\JobTemplates;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 
@@ -69,6 +71,32 @@ final class VisitForm
         return Repeater::make('items')
             ->label(__('Bajarilgan ishlar'))
             ->schema([
+                // «Burilish» (T027): tayyor ish shablonlari — usta yozishni boshlaydi, eng yaqin ishlar chiqadi,
+                // tanlasa kategoriya, harakat, tavsif va qism nomi o'zi to'ladi. Bazaga saqlanmaydi.
+                Select::make('template')
+                    ->label(__('Tayyor ish (tez tanlash)'))
+                    ->placeholder(__('Yozing: moy, kolodka, GRM, akkumulyator…'))
+                    ->helperText(__('Tanlang — qolgan maydonlar o‘zi to‘ladi. Kerak bo‘lsa o‘zgartiring.'))
+                    ->options(static fn (): array => JobTemplates::options())
+                    ->searchable()
+                    ->getSearchResultsUsing(static fn (string $search): array => JobTemplates::search($search))
+                    ->getOptionLabelUsing(static fn (mixed $value): string => JobTemplates::label((string) $value))
+                    ->native(false)
+                    ->live()
+                    ->dehydrated(false)
+                    ->afterStateUpdated(static function (mixed $state, Set $set): void {
+                        $template = JobTemplates::get((string) $state);
+
+                        if ($template === null) {
+                            return;
+                        }
+
+                        $set('category', $template['category']);
+                        $set('action', $template['action']);
+                        $set('description', $template['description']);
+                        $set('part_name', $template['part_name']);
+                    })
+                    ->columnSpanFull(),
                 Select::make('category')
                     ->label(__('Kategoriya'))
                     ->options(ServiceCategory::options())
