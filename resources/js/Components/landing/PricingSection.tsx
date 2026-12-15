@@ -38,14 +38,16 @@ export function PricingSection({ prices, contact }: { prices: Prices; contact?: 
                     text={t('Garovdagi yoki sug‘urtalanadigan mashinaning tasdiqlangan taʼmir tarixi va probegi.')}
                     highlight
                     footer={contact ? t('Ulanish: :contact', { contact }) : undefined}
+                    href="/hisobot"
+                    cta={t('Hisobot so‘rash')}
                 />
-                <Plan icon={<ShieldCheck />} title={t('Xaridor — Premium')} price={price(prices.premium)} text={t('PDF sertifikat va 30 kunlik havola. Oddiy hisobot bepul.')} />
+                <Plan icon={<ShieldCheck />} title={t('Xaridor — Premium')} price={price(prices.premium)} text={t('Ulashilgan havolani ochish — to‘lovdan keyin tarix belgilangan muddat ochiq.')} />
             </div>
         </section>
     );
 }
 
-function Plan({ icon, title, price, unit, text, highlight = false, footer }: { icon: ReactNode; title: string; price: string; unit?: string; text: string; highlight?: boolean; footer?: string }) {
+function Plan({ icon, title, price, unit, text, highlight = false, footer, href, cta }: { icon: ReactNode; title: string; price: string; unit?: string; text: string; highlight?: boolean; footer?: string; href?: string; cta?: string }) {
     return (
         <motion.div {...reveal}>
             <Card className={highlight ? 'h-full p-5 ring-2 ring-emerald-500 sm:p-6' : 'h-full p-5 sm:p-6'}>
@@ -56,6 +58,11 @@ function Plan({ icon, title, price, unit, text, highlight = false, footer }: { i
                 <p className="mt-3 text-2xl font-semibold tabular-nums">{price}</p>
                 {unit && <p className="text-xs text-slate-500 dark:text-slate-400">{unit}</p>}
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{text}</p>
+                {href && cta && (
+                    <a href={href} className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                        {cta}
+                    </a>
+                )}
                 {footer && <p className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">{footer}</p>}
             </Card>
         </motion.div>

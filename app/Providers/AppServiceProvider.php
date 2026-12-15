@@ -9,6 +9,7 @@ use App\Models\Dispute;
 use App\Models\Ownership;
 use App\Models\OwnershipTransfer;
 use App\Models\ServiceEvidence;
+use App\Models\ReportRequest;
 use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\ShareLink;
@@ -50,6 +51,7 @@ final class AppServiceProvider extends ServiceProvider
         'workshop' => Workshop::class,
         'workshop_member' => WorkshopMember::class,
         'workshop_contact_click' => WorkshopContactClick::class,
+        'report_request' => ReportRequest::class,
         'vehicle' => Vehicle::class,
         'vehicle_plate' => VehiclePlate::class,
         'ownership' => Ownership::class,

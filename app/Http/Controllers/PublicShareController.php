@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Sharing\ResolveShareLink;
+use App\Models\ReportRequest;
+use App\Support\Pricing;
+use App\Support\ShareAccess;
 use App\Enums\TrustLevel;
 use App\Enums\VisitStatus;
 use App\Http\Resources\VehiclePublicResource;
@@ -48,6 +51,24 @@ final class PublicShareController extends Controller
 
         /** @var Vehicle $vehicle */
         $vehicle = $link->vehicle()->firstOrFail();
+
+        // Pullik havola: narx > 0 bo'lsa, to'lamagan brauzer avval to'lov oynasini ko'radi.
+        if (ShareAccess::locked($link, $request)) {
+            return $this->private(Inertia::render('Public/SharePaywall', [
+                'vehicle' => ['brand' => $vehicle->brand, 'model' => $vehicle->model, 'year' => $vehicle->year],
+                'prices' => Pricing::all(),
+                'hours' => Pricing::accessHours(),
+                'paymeUrls' => [
+                    'person' => Pricing::paymeUrl($link->public_id, Pricing::price(ReportRequest::TYPE_PREMIUM)),
+                    'bank' => Pricing::paymeUrl($link->public_id, Pricing::price(ReportRequest::TYPE_BANK)),
+                ],
+                'clickUrls' => [
+                    'person' => Pricing::clickUrl($link->public_id, Pricing::price(ReportRequest::TYPE_PREMIUM)),
+                    'bank' => Pricing::clickUrl($link->public_id, Pricing::price(ReportRequest::TYPE_BANK)),
+                ],
+                'action' => route('share.unlock', ['token' => $token], absolute: false),
+            ])->toResponse($request));
+        }
 
         [$visits, $summary] = self::report($vehicle);
 

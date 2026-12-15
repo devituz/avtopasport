@@ -27,7 +27,7 @@ it('lets only a super admin change prices', function (): void {
     expect(Prices::canAccess())->toBeTrue();
 
     Livewire::test(Prices::class)
-        ->fillForm(['bank_report' => 15_000, 'premium' => 29_000])
+        ->fillForm(['bank_report' => 15_000, 'premium' => 29_000, 'access_hours' => 24])
         ->call('save')
         ->assertHasNoFormErrors();
 

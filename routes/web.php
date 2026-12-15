@@ -14,6 +14,7 @@ use App\Http\Controllers\ShareController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehiclePhotoController;
+use App\Http\Controllers\ReportRequestController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WorkshopContactController;
 use Illuminate\Support\Facades\Route;
@@ -101,6 +102,14 @@ Route::get('/admin-files/ownership/{ownership}', [OwnershipDocumentController::c
     ->name('ownership.document.show');
 
 // Topilmagan manzil ham `web` guruhidan o'tsin: xato sahifasi sessiyani (kirgan/kirmagan) biladi.
+// Pullik hisobot: ulashilgan havola to'lovi (shaxs / bank), bank VIN so'rovi va to'lov sahifasi (mehmonlar uchun).
+Route::post('/s/{token}/unlock', [ReportRequestController::class, 'unlock'])
+    ->where('token', '[A-Za-z0-9_-]{20,100}')->middleware('throttle:10,1')->name('share.unlock');
+Route::get('/hisobot', [ReportRequestController::class, 'create'])->name('report.create');
+Route::post('/hisobot', [ReportRequestController::class, 'store'])->middleware('throttle:10,1')->name('report.store');
+Route::get('/pay/{reportRequest}', [ReportRequestController::class, 'pay'])->name('pay.show');
+Route::post('/pay/{reportRequest}/paid', [ReportRequestController::class, 'markPaid'])->middleware('throttle:10,1')->name('pay.paid');
+
 // «Burilish» (T027): tarixdan ustaxonaga qo'ng'iroq / xarita bosilishi — ustaxona panelidagi hisoblagich uchun.
 Route::post('/c/{workshop:slug}', [WorkshopContactController::class, 'store'])
     ->middleware('throttle:30,1')
