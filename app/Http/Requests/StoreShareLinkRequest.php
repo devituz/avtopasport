@@ -21,7 +21,7 @@ final class StoreShareLinkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'days' => ['required', 'integer', Rule::in(CreateShareLink::ALLOWED_DAYS)],
+            'days' => ['nullable', 'integer', Rule::in(CreateShareLink::ALLOWED_DAYS)],
             'label' => ['nullable', 'string', 'max:100'],
         ];
     }

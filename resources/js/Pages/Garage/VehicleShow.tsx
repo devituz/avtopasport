@@ -1110,13 +1110,11 @@ function useCountdown(expiresAt: string | null): number {
     return left;
 }
 
-const SHARE_DAYS = [1, 3, 7, 30].map((days) => ({ days }));
-
 function ShareSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => void; vehicle: VehicleDetail }) {
     const { flash } = usePage().props;
-    const { t, tChoice } = useT();
+    const { t } = useT();
     const [created, setCreated] = useState<FlashShare | null>(null);
-    const form = useForm({ days: 7, label: '' });
+    const form = useForm({ label: '' });
 
     useEffect(() => {
         if (flash.share && flash.share.vehicle === vehicle.public_id) setCreated(flash.share);
@@ -1167,38 +1165,14 @@ function ShareSheet({ open, onClose, vehicle }: { open: boolean; onClose: () => 
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                         {created.label ? `“${created.label}” · ` : ''}
-                        {t(':date gacha amal qiladi', { date: formatDate(created.expires_at) })}
+                        {t('Siz o‘chirmaguncha ishlaydi')}
                     </p>
                 </div>
             ) : (
                 <form onSubmit={submit} className="space-y-5" noValidate>
-                    <fieldset>
-                        <legend className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('Muddat')}</legend>
-                        <div className="mt-2 grid grid-cols-4 gap-2">
-                            {SHARE_DAYS.map((o) => (
-                                <label
-                                    key={o.days}
-                                    className={cn(
-                                        'grid min-h-11 cursor-pointer place-items-center rounded-xl text-sm font-medium ring-1 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500',
-                                        form.data.days === o.days
-                                            ? 'bg-emerald-600 text-white ring-emerald-600 dark:bg-emerald-500 dark:text-emerald-950'
-                                            : 'text-slate-700 ring-slate-300 hover:bg-slate-50 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800',
-                                    )}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="days"
-                                        value={o.days}
-                                        checked={form.data.days === o.days}
-                                        onChange={() => form.setData('days', o.days)}
-                                        className="sr-only"
-                                    />
-                                    {tChoice(':count kun', o.days)}
-                                </label>
-                            ))}
-                        </div>
-                        {form.errors.days && <p className="mt-1.5 text-sm text-rose-600">{form.errors.days}</p>}
-                    </fieldset>
+                    <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                        {t('Havola siz o‘chirmaguncha ishlaydi. Xaridor to‘lagach tarixni qancha vaqt ko‘rishini admin belgilaydi.')}
+                    </p>
                     <Input
                         label={t('Yorliq (ixtiyoriy)')}
                         value={form.data.label}

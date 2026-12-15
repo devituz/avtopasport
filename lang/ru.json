@@ -670,5 +670,8 @@
     "Pul tushmagan bo‘lsa bekor qiling — havola kirishi darhol yopiladi.": "Если деньги не пришли — отмените, доступ по ссылке сразу закроется.",
     "VIN noto'g'ri: 17 ta belgi, I, O, Q harflarisiz.": "Неверный VIN: 17 символов, без I, O, Q.",
     "tashkilot": "организация",
-    "maqsad": "цель"
+    "maqsad": "цель",
+    "Havola siz o‘chirmaguncha ishlaydi. Xaridor to‘lagach tarixni qancha vaqt ko‘rishini admin belgilaydi.": "Ссылка работает, пока вы её не удалите. Сколько покупатель видит историю после оплаты — задаёт администратор.",
+    "Siz o‘chirmaguncha ishlaydi": "Работает, пока вы не удалите",
+    "Muddat noto'g'ri.": "Неверный срок."
 }

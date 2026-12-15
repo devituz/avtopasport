@@ -17,15 +17,20 @@ use Illuminate\Support\Facades\DB;
 final class CreateShareLink
 {
     /** @var list<int> */
-    public const ALLOWED_DAYS = [1, 3, 7, 30];
+    public const ALLOWED_DAYS = [1, 3, 7, 30, 365];
+
+    /** Egasi muddat tanlamaydi: havola o'chirilguncha (1 yil) turadi, ko'rish vaqtini admin («Narxlar» → soat) belgilaydi. */
+    public const DEFAULT_DAYS = 365;
 
     /**
      * @return array{link: ShareLink, token: string}
      */
-    public function handle(User $owner, Vehicle $v, int $days, ?string $label): array
+    public function handle(User $owner, Vehicle $v, ?int $days = null, ?string $label = null): array
     {
+        $days ??= self::DEFAULT_DAYS;
+
         if (! in_array($days, self::ALLOWED_DAYS, true)) {
-            throw new DomainException(__("Muddat 1, 3, 7 yoki 30 kun bo'lishi mumkin."));
+            throw new DomainException(__("Muddat noto'g'ri."));
         }
 
         $label = $label !== null ? trim($label) : null;

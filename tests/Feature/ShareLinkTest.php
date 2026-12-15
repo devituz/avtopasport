@@ -59,7 +59,7 @@ describe('Action darajasida', function (): void {
             ->and($link->view_count)->toBe(0);
     });
 
-    it('muddat faqat 1, 3, 7 yoki 30 kun', function (int $days, bool $ok): void {
+    it('muddat ruxsat etilganlardan (standart — 365 kun, egasi tanlamaydi)', function (int $days, bool $ok): void {
         if ($ok) {
             ['link' => $link] = shareLink($this, $days);
             expect($link->expires_at->between(now()->addDays($days)->subMinute(), now()->addDays($days)->addMinute()))->toBeTrue();
@@ -68,7 +68,13 @@ describe('Action darajasida', function (): void {
         }
 
         expect(fn () => shareLink($this, $days))->toThrow(DomainException::class);
-    })->with([[1, true], [3, true], [7, true], [30, true], [0, false], [2, false], [365, false]]);
+    })->with([[1, true], [3, true], [7, true], [30, true], [365, true], [0, false], [2, false], [400, false]]);
+
+    it('muddat berilmasa havola 365 kun turadi', function (): void {
+        ['vehicle' => $vehicle, 'owner' => $owner] = makeOwnedVehicle();
+        ['link' => $link] = app(App\Actions\Sharing\CreateShareLink::class)->handle($owner, $vehicle);
+        expect($link->expires_at->greaterThan(now()->addDays(364)))->toBeTrue();
+    });
 
     it('faqat joriy ega havola yarata oladi', function (): void {
         expect(fn () => app(CreateShareLink::class)->handle(User::factory()->create(), $this->vehicle, 7, null))

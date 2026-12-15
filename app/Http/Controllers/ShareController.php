@@ -36,7 +36,8 @@ final class ShareController extends Controller
         $user = $request->user();
         $label = $request->validated('label');
 
-        $result = $create->handle($user, $vehicle, (int) $request->validated('days'), is_string($label) ? $label : null);
+        $days = $request->validated('days');
+        $result = $create->handle($user, $vehicle, $days !== null ? (int) $days : null, is_string($label) ? $label : null);
 
         // To'liq URL faqat bir marta ko'rsatiladi (FR-7.2).
         return back()
