@@ -72,6 +72,8 @@ final class WorkshopPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_END, static fn (): View => view('filament.partials.mobile-head', ['manifest' => '/manifest-workshop.webmanifest']))
             // Til almashtirgich: foydalanuvchi menyusida va kirish sahifasida.
             ->renderHook(PanelsRenderHook::USER_MENU_PROFILE_AFTER, static fn (): View => view('filament.partials.locale-switcher'))
+            // Yangi ustaxona: login sahifasidan hisob yaratishga yo'l (keyin /workshop/new ga qaytadi).
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, static fn (): View => view('filament.workshop.register-link'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, static fn (): View => view('filament.partials.locale-switcher', ['compact' => true]))
             ->navigationGroups([
                 NavigationGroup::make(static fn (): string => __('Ish'))->icon(null),

@@ -109,3 +109,44 @@ it('InitialsAvatarProvider: initsiallar va panel rangi, tashqi URL yo\'q', funct
         ->and(InitialsAvatarProvider::initials('Turbo'))->toBe('T')
         ->and(InitialsAvatarProvider::initials('  '))->toBe('?');
 });
+
+it('workshop: yangi ustaxona egasi login sahifasidan ro\'yxatdan o\'tib /workshop/new ga qaytadi', function (): void {
+    // Mehmon /workshop/new → login, u yerda ro'yxatdan o'tish havolasi bor.
+    $this->get('/workshop/new')->assertRedirect('/workshop/login');
+    $this->get('/workshop/login')->assertOk()->assertSee(route('register', ['next' => 'workshop']), false);
+
+    // Havola orqali ro'yxatdan o'tish → ustaxona yaratish sahifasi (garaj emas).
+    $this->get('/register?next=workshop')->assertOk();
+    $this->post('/register', [
+        'name' => 'Yangi Usta',
+        'phone' => '+998901112233',
+        'password' => 'parol12345',
+        'password_confirmation' => 'parol12345',
+    ])->assertRedirect(url('/workshop/new'));
+
+    $this->get('/workshop/new')->assertOk();
+});
+
+it('register: next qiymati faqat workshop — boshqa URL\'ga yo\'naltirmaydi', function (): void {
+    $this->get('/register?next=https://evil.example')->assertOk();
+    $this->post('/register', [
+        'name' => 'Oddiy Ega',
+        'phone' => '+998901112244',
+        'password' => 'parol12345',
+        'password_confirmation' => 'parol12345',
+    ])->assertRedirect(route('garage'));
+});
+
+it('register (Inertia): ustaxonaga qaytish to\'liq sahifa o\'tishi bilan (409 X-Inertia-Location)', function (): void {
+    $this->get('/register?next=workshop')->assertOk();
+
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
+        ->post('/register', [
+            'name' => 'Inertia Usta',
+            'phone' => '+998901112255',
+            'password' => 'parol12345',
+            'password_confirmation' => 'parol12345',
+        ])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', url('/workshop/new'));
+});

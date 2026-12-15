@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 final class AuthController extends Controller
 {
@@ -24,7 +25,7 @@ final class AuthController extends Controller
         return Inertia::render('Auth/Login');
     }
 
-    public function login(LoginRequest $request): RedirectResponse
+    public function login(LoginRequest $request): SymfonyResponse
     {
         /** @var array{phone: string, password: string} $credentials */
         $credentials = $request->only(['phone', 'password']);
@@ -45,15 +46,21 @@ final class AuthController extends Controller
             $user->forceFill(['locale' => app()->getLocale()])->save();
         }
 
-        return redirect()->intended(route('garage'));
+        return $this->redirectIntended($request, route('garage'));
     }
 
-    public function showRegister(): Response
+    public function showRegister(Request $request): Response
     {
+        // Ustaxona login sahifasidan kelgan: hisob yaratilgach ustaxona ro'yxatiga qaytsin.
+        // Faqat ma'lum qiymat qabul qilinadi (ixtiyoriy URL emas — open redirect bo'lmasin).
+        if ($request->query('next') === 'workshop') {
+            $request->session()->put('url.intended', url('/workshop/new'));
+        }
+
         return Inertia::render('Auth/Register');
     }
 
-    public function register(RegisterRequest $request, LinkPendingInvites $linkInvites): RedirectResponse
+    public function register(RegisterRequest $request, LinkPendingInvites $linkInvites): SymfonyResponse
     {
         /** @var User $user */
         $user = DB::transaction(static function () use ($request, $linkInvites): User {
@@ -83,7 +90,26 @@ final class AuthController extends Controller
             $message .= ' '.__('Siz «:workshops» ustaxonasiga xodim sifatida qo‘shildingiz — ustaxona paneli: Profil → Panellar.', ['workshops' => $joined->implode('», «')]);
         }
 
-        return redirect()->route('garage')->with('success', $message);
+        $request->session()->flash('success', $message);
+
+        // /workshop/new dan kelgan bo'lsa (Filament auth yoki ?next=workshop) — o'sha yerga, aks holda garajga.
+        return $this->redirectIntended($request, route('garage'));
+    }
+
+    /**
+     * `url.intended` ga qaytarish. Filament panellari (/workshop, /admin) Inertia sahifasi emas —
+     * Inertia XHR'i ularni modal ichida ochib qo'ymasin, to'liq sahifa o'tishi (409 + X-Inertia-Location) kerak.
+     */
+    private function redirectIntended(Request $request, string $default): SymfonyResponse
+    {
+        $target = (string) $request->session()->pull('url.intended', $default);
+        $path = (string) parse_url($target, PHP_URL_PATH);
+
+        if (preg_match('#^/(workshop|admin)(/|$)#', $path) === 1) {
+            return Inertia::location($target);
+        }
+
+        return redirect()->to($target);
     }
 
     public function logout(Request $request): RedirectResponse
