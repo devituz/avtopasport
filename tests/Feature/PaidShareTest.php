@@ -5,11 +5,12 @@ declare(strict_types=1);
 use App\Actions\Sharing\CreateShareLink;
 use App\Enums\ReportRequestStatus;
 use App\Models\ReportRequest;
+use App\Models\ShareLink;
 use App\Support\Pricing;
 use App\Support\ShareAccess;
 
 /**
- * @return array{token: string, link: App\Models\ShareLink}
+ * @return array{token: string, link: ShareLink}
  */
 function paidShareLink(): array
 {

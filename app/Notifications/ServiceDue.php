@@ -8,7 +8,6 @@ use App\Models\Vehicle;
 
 /**
  * «Burilish» 3 (T027): egaga — keyingi xizmat vaqti yaqinlashdi, oxirgi marta qaysi servisda qilingani bilan.
- *
  */
 final class ServiceDue extends AppNotification
 {

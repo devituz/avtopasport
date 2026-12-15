@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Actions\Services\VisitData;
 use App\Enums\VisitStatus;
+use App\Exceptions\DomainException;
 use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\User;
@@ -82,7 +84,7 @@ it('shows upcoming services on the owner vehicle page', function (): void {
 });
 
 it('rejects an invalid next-service interval', function (): void {
-    expect(fn () => App\Actions\Services\VisitData::items([[
+    expect(fn () => VisitData::items([[
         'category' => 'engine_oil', 'action' => 'replaced', 'description' => 'Moy', 'next_service_km' => 5,
-    ]]))->toThrow(App\Exceptions\DomainException::class);
+    ]]))->toThrow(DomainException::class);
 });

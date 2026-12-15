@@ -72,7 +72,7 @@ describe('Action darajasida', function (): void {
 
     it('muddat berilmasa havola 365 kun turadi', function (): void {
         ['vehicle' => $vehicle, 'owner' => $owner] = makeOwnedVehicle();
-        ['link' => $link] = app(App\Actions\Sharing\CreateShareLink::class)->handle($owner, $vehicle);
+        ['link' => $link] = app(CreateShareLink::class)->handle($owner, $vehicle);
         expect($link->expires_at->greaterThan(now()->addDays(364)))->toBeTrue();
     });
 
