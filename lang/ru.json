@@ -563,5 +563,12 @@
     "“Urilmagan, moyi vaqtida almashgan” — buni na isbotlab, na rad etib bo‘ladi.": "«Не битая, масло меняли вовремя» — это нельзя ни доказать, ни опровергнуть.",
     "Bu VIN band.": "Этот VIN уже занят.",
     "Telefon raqami noto'g'ri. Namuna: +998 90 123 45 67": "Неверный номер телефона. Пример: +998 90 123 45 67",
-    "Hisob yaratilgach, ustaxonangizni ro‘yxatdan o‘tkazish sahifasi ochiladi.": "После создания аккаунта откроется страница регистрации вашей мастерской."
+    "Hisob yaratilgach, ustaxonangizni ro‘yxatdan o‘tkazish sahifasi ochiladi.": "После создания аккаунта откроется страница регистрации вашей мастерской.",
+    "Bu servisda :count ta tasdiqlangan ta’mir": "В этом сервисе подтверждённых ремонтов: :count",
+    "Ustaxonaga qo‘ng‘iroq qilish: :phone": "Позвонить в сервис: :phone",
+    "Qo‘ng‘iroq qilish": "Позвонить",
+    "Xaritada": "На карте",
+    "Saytdan kelgan mijozlar": "Клиенты с сайта",
+    "Oxirgi 30 kun: :calls ta qo‘ng‘iroq, :maps ta xarita": "За 30 дней: звонков — :calls, на карте — :maps",
+    "Har bir yozuvingiz — bepul reklama": "Каждая ваша запись — бесплатная реклама"
 }

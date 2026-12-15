@@ -72,7 +72,19 @@ export interface Visit {
     odometer_km: number;
     status: VisitStatus;
     status_label?: string;
-    workshop: { name: string | null; city: string | null; verified: boolean; blocked?: boolean };
+    workshop: {
+        name: string | null;
+        city: string | null;
+        verified: boolean;
+        blocked?: boolean;
+        slug?: string | null;
+        address?: string | null;
+        phone?: string | null;
+        phone_display?: string | null;
+        map_url?: string | null;
+        confirmed_visits?: number;
+        contact_url?: string | null;
+    };
     mechanic_name: string | null;
     confirmed_by_name?: string | null;
     items: VisitItem[];

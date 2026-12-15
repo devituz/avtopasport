@@ -17,6 +17,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleAccessGrant;
 use App\Models\VehiclePlate;
 use App\Models\Workshop;
+use App\Models\WorkshopContactClick;
 use App\Models\WorkshopMember;
 use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
@@ -48,6 +49,7 @@ final class AppServiceProvider extends ServiceProvider
         'user' => User::class,
         'workshop' => Workshop::class,
         'workshop_member' => WorkshopMember::class,
+        'workshop_contact_click' => WorkshopContactClick::class,
         'vehicle' => Vehicle::class,
         'vehicle_plate' => VehiclePlate::class,
         'ownership' => Ownership::class,

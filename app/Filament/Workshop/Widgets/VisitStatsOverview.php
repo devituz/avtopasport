@@ -11,6 +11,7 @@ use App\Filament\Workshop\Resources\ServiceVisits\ServiceVisitResource;
 use App\Models\Dispute;
 use App\Models\ServiceVisit;
 use App\Models\Workshop;
+use App\Models\WorkshopContactClick;
 use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -50,7 +51,23 @@ final class VisitStatsOverview extends StatsOverviewWidget
 
         $trend = $this->dailyTrend($workshop);
 
+        // «Burilish» (T027): tarixdan servisga qo'ng'iroq / xarita bosilishi — «yozuv mijoz olib keladi» o'lchovi.
+        $clicks = WorkshopContactClick::query()
+            ->where('workshop_id', $workshop->getKey())
+            ->where('created_at', '>=', now()->subDays(30))
+            ->selectRaw('channel, count(*) as total')
+            ->groupBy('channel')
+            ->pluck('total', 'channel');
+        $calls = (int) ($clicks['call'] ?? 0);
+        $maps = (int) ($clicks['map'] ?? 0);
+
         return [
+            Stat::make(__('Saytdan kelgan mijozlar'), (string) ($calls + $maps))
+                ->description(__('Oxirgi 30 kun: :calls ta qo‘ng‘iroq, :maps ta xarita', ['calls' => $calls, 'maps' => $maps]))
+                ->descriptionIcon('heroicon-o-phone-arrow-down-left')
+                ->color($calls + $maps > 0 ? 'success' : 'gray')
+                ->icon('heroicon-o-megaphone')
+                ->extraAttributes(['title' => __('Har bir yozuvingiz — bepul reklama')]),
             Stat::make(__('Bugungi tashriflar'), number_format($today, 0, '.', ' '))
                 ->description(__('Shu oyda: :count', ['count' => number_format($month, 0, '.', ' ')]))
                 ->descriptionIcon('heroicon-o-calendar-days')

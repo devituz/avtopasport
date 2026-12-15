@@ -11,6 +11,8 @@ import {
     Gauge,
     MapPin,
     MessageSquareWarning,
+    Navigation,
+    Phone,
     PencilLine,
     Receipt,
     TriangleAlert,
@@ -151,6 +153,8 @@ export function VisitCard({ visit, variant, onAcknowledge, onDispute, defaultOpe
                     </button>
                 </div>
             </div>
+
+            <WorkshopContact visit={visit} source={isOwner ? 'garage' : 'share'} />
 
             <StatusStrip visit={visit} anomaly={anomaly} openDispute={openDispute} />
 
@@ -511,3 +515,73 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
 }
 
 export default VisitCard;
+
+/** XSRF cookie'dan token (Laravel `XSRF-TOKEN`) — hisoblagich POST'i uchun. */
+function xsrfToken(): string {
+    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+/**
+ * «Burilish» (T027): har bir yozuv — ustaxona vitrinasi. Xaridor/ega servisga qo'ng'iroq qiladi yoki
+ * xaritada ochadi; bosilish ustaxona panelida «saytdan kelgan mijozlar» sifatida sanaladi.
+ */
+function WorkshopContact({ visit, source }: { visit: Visit; source: 'share' | 'garage' }) {
+    const { t } = useT();
+    const w = visit.workshop;
+    if (w.blocked || (!w.phone && !w.map_url)) return null;
+
+    const track = (channel: 'call' | 'map') => {
+        if (!w.contact_url) return;
+        try {
+            void fetch(w.contact_url, {
+                method: 'POST',
+                keepalive: true,
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ channel, source }),
+            }).catch(() => undefined);
+        } catch {
+            // Hisoblagich ishlamasa ham havola ochilaveradi.
+        }
+    };
+
+    const btn =
+        'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
+
+    return (
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-3 sm:px-5 print:hidden dark:border-slate-800">
+            <div className="mr-auto min-w-0 text-xs text-slate-500 dark:text-slate-400">
+                {w.address && <p className="truncate">{w.address}</p>}
+                {(w.confirmed_visits ?? 0) > 0 && (
+                    <p className="font-medium text-emerald-700 dark:text-emerald-400">
+                        {t('Bu servisda :count ta tasdiqlangan ta’mir', { count: w.confirmed_visits ?? 0 })}
+                    </p>
+                )}
+            </div>
+            {w.phone && (
+                <a
+                    href={`tel:${w.phone}`}
+                    onClick={() => track('call')}
+                    className={cn(btn, 'bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700')}
+                    aria-label={t('Ustaxonaga qo‘ng‘iroq qilish: :phone', { phone: w.phone_display ?? w.phone })}
+                >
+                    <Phone className="size-4" aria-hidden />
+                    {t('Qo‘ng‘iroq qilish')}
+                </a>
+            )}
+            {w.map_url && (
+                <a
+                    href={w.map_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track('map')}
+                    className={cn(btn, 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800')}
+                >
+                    <Navigation className="size-4" aria-hidden />
+                    {t('Xaritada')}
+                </a>
+            )}
+        </div>
+    );
+}

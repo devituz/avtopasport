@@ -15,6 +15,7 @@ use App\Http\Controllers\TransferController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehiclePhotoController;
 use App\Http\Controllers\VisitController;
+use App\Http\Controllers\WorkshopContactController;
 use Illuminate\Support\Facades\Route;
 
 // ARCHITECTURE §9 — Inertia route'lari.
@@ -100,4 +101,9 @@ Route::get('/admin-files/ownership/{ownership}', [OwnershipDocumentController::c
     ->name('ownership.document.show');
 
 // Topilmagan manzil ham `web` guruhidan o'tsin: xato sahifasi sessiyani (kirgan/kirmagan) biladi.
+// «Burilish» (T027): tarixdan ustaxonaga qo'ng'iroq / xarita bosilishi — ustaxona panelidagi hisoblagich uchun.
+Route::post('/c/{workshop:slug}', [WorkshopContactController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('workshop.contact');
+
 Route::fallback(static fn () => abort(404));

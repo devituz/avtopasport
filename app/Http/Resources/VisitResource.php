@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Enums\VisitStatus;
 use App\Enums\WorkshopStatus;
 use App\Models\Dispute;
 use App\Models\ServiceEvidence;
@@ -11,6 +12,7 @@ use App\Models\ServiceItem;
 use App\Models\ServiceVisit;
 use App\Models\User;
 use App\Models\Workshop;
+use App\Support\PhoneNormalizer;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -134,6 +136,7 @@ final class VisitResource extends JsonResource
                 'city' => $workshop?->city,
                 'verified' => $workshop?->status === WorkshopStatus::Verified,
                 'blocked' => $workshop?->status === WorkshopStatus::Blocked,
+                ...$this->workshopContact($workshop, $request),
             ],
             'mechanic_name' => $this->personName($creator?->name, $public),
             'confirmed_by_name' => $this->personName($confirmer?->name, $public),
@@ -305,5 +308,47 @@ final class VisitResource extends JsonResource
         $model->setRelation($name, $results);
 
         return $results;
+    }
+
+    /**
+     * «Burilish» (T027): har bir yozuv — ustaxona vitrinasi. Xaridor/ega servis bilan bog'lana oladi,
+     * bosilishlar ustaxona panelida «saytdan kelgan mijozlar» sifatida sanaladi.
+     * Bloklangan ustaxona kontakti ko'rsatilmaydi.
+     *
+     * @return array<string, mixed>
+     */
+    private function workshopContact(?Workshop $workshop, Request $request): array
+    {
+        if ($workshop === null || $workshop->status === WorkshopStatus::Blocked) {
+            return ['slug' => null, 'address' => null, 'phone' => null, 'phone_display' => null, 'map_url' => null, 'confirmed_visits' => 0, 'contact_url' => null];
+        }
+
+        // Bir so'rov ichida (bir ustaxonaning ko'p tashrifi) qayta hisoblamaslik uchun — request atributida.
+        $key = 'workshop_confirmed_visits.'.$workshop->getKey();
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, ServiceVisit::query()
+                ->where('workshop_id', $workshop->getKey())
+                ->where('status', VisitStatus::Confirmed->value)
+                ->count());
+        }
+
+        $mapUrl = null;
+        if ($workshop->lat !== null && $workshop->lng !== null) {
+            $mapUrl = 'https://yandex.uz/maps/?pt='.$workshop->lng.','.$workshop->lat.'&z=17&l=map';
+        } elseif (filled($workshop->address)) {
+            $mapUrl = 'https://yandex.uz/maps/?text='.rawurlencode(trim($workshop->name.', '.$workshop->address.', '.$workshop->city, ' ,'));
+        }
+
+        $phone = filled($workshop->phone) ? (string) $workshop->phone : null;
+
+        return [
+            'slug' => $workshop->slug,
+            'address' => $workshop->address,
+            'phone' => $phone,
+            'phone_display' => $phone !== null ? PhoneNormalizer::display($phone) : null,
+            'map_url' => $mapUrl,
+            'confirmed_visits' => (int) $request->attributes->get($key),
+            'contact_url' => route('workshop.contact', ['workshop' => $workshop->slug]),
+        ];
     }
 }
