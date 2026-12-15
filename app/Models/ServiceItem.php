@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ServiceAction $action
  * @property string $description
  * @property int|null $price
+ * @property int|null $next_service_km
+ * @property int|null $next_service_months
  */
 final class ServiceItem extends Model
 {
@@ -38,6 +40,8 @@ final class ServiceItem extends Model
         'part_number',
         'quantity',
         'price',
+        'next_service_km',
+        'next_service_months',
     ];
 
     /**
@@ -57,6 +61,8 @@ final class ServiceItem extends Model
             'action' => ServiceAction::class,
             'quantity' => 'decimal:2',
             'price' => 'integer',
+            'next_service_km' => 'integer',
+            'next_service_months' => 'integer',
         ];
     }
 

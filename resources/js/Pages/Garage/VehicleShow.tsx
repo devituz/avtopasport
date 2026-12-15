@@ -35,6 +35,7 @@ import { formatDate, formatKm, formatNumber } from '@/Components/format';
 import { OdometerChart } from '@/Components/OdometerChart';
 import { QrCode } from '@/Components/QrCode';
 import { Timeline } from '@/Components/Timeline';
+import { UpcomingServices, type UpcomingService } from '@/Components/UpcomingServices';
 import { PhotoLightbox, VehicleThumb, vehiclePhotoAlt } from '@/Components/VehiclePhoto';
 import { Button, Card, Dialog, EmptyState, Input, PhoneInput, Sheet, Skeleton, Stat } from '@/Components/ui';
 import AppLayout from '@/Layouts/AppLayout';
@@ -70,9 +71,10 @@ interface Props {
     odometer?: OdometerPoint[];
     shares: ShareLinkItem[];
     outgoingTransfer: OutgoingTransfer | null;
+    upcoming?: UpcomingService[];
 }
 
-export default function VehicleShow({ vehicle, stats, can, visits, odometer, shares, outgoingTransfer }: Props) {
+export default function VehicleShow({ vehicle, stats, can, visits, odometer, shares, outgoingTransfer, upcoming = [] }: Props) {
     const { t } = useT();
     const [sheet, setSheet] = useState<SheetKind>(null);
     // Nusxalanganini tugmaning o'zi ham ko'rsatsin (toast pastda, barmoq ostida ko'rinmasligi mumkin).
@@ -207,6 +209,8 @@ export default function VehicleShow({ vehicle, stats, can, visits, odometer, sha
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
                 <div className="min-w-0 space-y-6">
+                    <UpcomingServices items={upcoming} />
+
                     <section aria-labelledby="odo-title">
                         <SectionTitle id="odo-title" icon={<Gauge className="size-4" />}>
                             {t('Probeg grafigi')}

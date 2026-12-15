@@ -22,6 +22,7 @@ import {
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import type { Visit, VisitEvidence, VisitVariant } from '../types';
 import { t, useT } from '@/lib/i18n';
+import { trackWorkshopContact } from '@/lib/workshopContact';
 import { cn } from './cn';
 import { daysBetween, formatDate, formatKm, formatNumber, formatSum } from './format';
 import { buildWorkChips, categoryMeta } from './serviceCategory';
@@ -516,12 +517,6 @@ function Lightbox({ images, index, onChange }: { images: VisitEvidence[]; index:
 
 export default VisitCard;
 
-/** XSRF cookie'dan token (Laravel `XSRF-TOKEN`) — hisoblagich POST'i uchun. */
-function xsrfToken(): string {
-    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
 /**
  * «Burilish» (T027): har bir yozuv — ustaxona vitrinasi. Xaridor/ega servisga qo'ng'iroq qiladi yoki
  * xaritada ochadi; bosilish ustaxona panelida «saytdan kelgan mijozlar» sifatida sanaladi.
@@ -531,20 +526,7 @@ function WorkshopContact({ visit, source }: { visit: Visit; source: 'share' | 'g
     const w = visit.workshop;
     if (w.blocked || (!w.phone && !w.map_url)) return null;
 
-    const track = (channel: 'call' | 'map') => {
-        if (!w.contact_url) return;
-        try {
-            void fetch(w.contact_url, {
-                method: 'POST',
-                keepalive: true,
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ channel, source }),
-            }).catch(() => undefined);
-        } catch {
-            // Hisoblagich ishlamasa ham havola ochilaveradi.
-        }
-    };
+    const track = (channel: 'call' | 'map') => trackWorkshopContact(w.contact_url, channel, source);
 
     const btn =
         'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';

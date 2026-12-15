@@ -113,11 +113,42 @@ final class JobTemplates
         'wipers' => [C::Glass, A::Replaced, 'Dvorniklar almashtirildi', 'Замена дворников', 'Dvorniklar', 'dvornik дворники'],
     ];
 
+    /**
+     * Keyingi xizmat odatiy oralig'i: key => [km|null, oy|null]. Umumiy tavsiya; usta o'zgartira oladi.
+     *
+     * @var array<string, array{0: ?int, 1: ?int}>
+     */
+    private const NEXT_SERVICE = [
+        'oil_filter' => [10_000, 6],
+        'oil_only' => [10_000, 6],
+        'air_filter' => [15_000, 12],
+        'cabin_filter' => [15_000, 12],
+        'fuel_filter' => [30_000, 24],
+        'all_filters' => [10_000, 6],
+        'spark_plugs' => [30_000, null],
+        'timing_belt' => [60_000, 48],
+        'drive_belt' => [60_000, null],
+        'coolant' => [40_000, 24],
+        'front_pads' => [30_000, null],
+        'rear_pads' => [40_000, null],
+        'brake_fluid' => [null, 24],
+        'gearbox_oil' => [60_000, null],
+        'power_steering_fluid' => [60_000, null],
+        'alignment' => [15_000, 12],
+        'battery' => [null, 48],
+        'scheduled_service' => [10_000, 12],
+        'ac_refill' => [null, 12],
+        'tire_change' => [null, 6],
+        'balancing' => [10_000, 6],
+        'wipers' => [null, 12],
+        'injectors' => [30_000, null],
+    ];
+
     /** Eng yaqin natijalar soni. */
     private const LIMIT = 12;
 
     /**
-     * @return array{category: string, action: string, description: string, part_name: ?string}|null
+     * @return array{category: string, action: string, description: string, part_name: ?string, next_service_km: ?int, next_service_months: ?int}|null
      */
     public static function get(string $key): ?array
     {
@@ -132,6 +163,8 @@ final class JobTemplates
             'action' => $t[1]->value,
             'description' => self::label($key),
             'part_name' => $t[4],
+            'next_service_km' => self::NEXT_SERVICE[$key][0] ?? null,
+            'next_service_months' => self::NEXT_SERVICE[$key][1] ?? null,
         ];
     }
 

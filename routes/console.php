@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('transfers:expire')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('services:remind')->dailyAt('10:00')->withoutOverlapping()->onOneServer();

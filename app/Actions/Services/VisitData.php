@@ -64,7 +64,7 @@ final class VisitData
 
     /**
      * @param  array<int, mixed>  $items
-     * @return list<array{category: ServiceCategory, action: ServiceAction, description: string, part_name: ?string, part_number: ?string, quantity: string, price: ?int}>
+     * @return list<array{category: ServiceCategory, action: ServiceAction, description: string, part_name: ?string, part_number: ?string, quantity: string, price: ?int, next_service_km: ?int, next_service_months: ?int}>
      */
     public static function items(array $items): array
     {
@@ -115,6 +115,13 @@ final class VisitData
                 $price = null;
             }
 
+            $nextKm = self::nullableInt($item['next_service_km'] ?? null, 100, 300_000);
+            $nextMonths = self::nullableInt($item['next_service_months'] ?? null, 1, 120);
+
+            if ($nextKm === false || $nextMonths === false) {
+                throw new DomainException(__(":n-ish: keyingi xizmat muddati noto'g'ri.", ['n' => $n]));
+            }
+
             $result[] = [
                 'category' => $category,
                 'action' => $action,
@@ -123,6 +130,8 @@ final class VisitData
                 'part_number' => self::nullableString($item['part_number'] ?? null),
                 'quantity' => number_format((float) $quantity, 2, '.', ''),
                 'price' => $price,
+                'next_service_km' => $nextKm,
+                'next_service_months' => $nextMonths,
             ];
         }
 
@@ -162,6 +171,22 @@ final class VisitData
         if ($user->roleIn($workshop) === null) {
             throw new DomainException(__("Siz bu ustaxonaning faol a'zosi emassiz."));
         }
+    }
+
+    /**
+     * Bo'sh → null, chegarada butun son → int, aks holda false (xato).
+     */
+    private static function nullableInt(mixed $value, int $min, int $max): int|false|null
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_numeric($value) || (int) $value < $min || (int) $value > $max) {
+            return false;
+        }
+
+        return (int) $value;
     }
 
     private static function nullableString(mixed $value): ?string

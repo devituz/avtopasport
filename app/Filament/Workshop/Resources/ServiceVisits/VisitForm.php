@@ -95,6 +95,8 @@ final class VisitForm
                         $set('action', $template['action']);
                         $set('description', $template['description']);
                         $set('part_name', $template['part_name']);
+                        $set('next_service_km', $template['next_service_km']);
+                        $set('next_service_months', $template['next_service_months']);
                     })
                     ->columnSpanFull(),
                 Select::make('category')
@@ -136,6 +138,24 @@ final class VisitForm
                     ->minValue(0)
                     ->suffix(__("so'm"))
                     ->helperText(__("Ixtiyoriy, xaridorga ko'rsatilmaydi")),
+                // «Burilish» 3: keyingi xizmat — egaga eslatma boradi, mijoz shu servisga qaytadi.
+                TextInput::make('next_service_km')
+                    ->label(__('Keyingi xizmat: km dan keyin'))
+                    ->numeric()
+                    ->integer()
+                    ->minValue(100)
+                    ->maxValue(300_000)
+                    ->suffix(__('km'))
+                    ->inputMode('numeric')
+                    ->helperText(__('Ixtiyoriy. Egaga eslatma boradi va u sizga qaytadi.')),
+                TextInput::make('next_service_months')
+                    ->label(__('Keyingi xizmat: oydan keyin'))
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(120)
+                    ->suffix(__('oy'))
+                    ->inputMode('numeric'),
             ])
             ->columns(['default' => 1, 'md' => 2])
             ->minItems(1)
@@ -209,6 +229,8 @@ final class VisitForm
                 'part_number' => $item['part_number'] ?? null,
                 'quantity' => $item['quantity'] ?? 1,
                 'price' => $item['price'] ?? null,
+                'next_service_km' => $item['next_service_km'] ?? null,
+                'next_service_months' => $item['next_service_months'] ?? null,
             ];
         }
 
@@ -236,6 +258,8 @@ final class VisitForm
                 'part_number' => $item->part_number,
                 'quantity' => (float) $item->quantity,
                 'price' => $item->price,
+                'next_service_km' => $item->next_service_km,
+                'next_service_months' => $item->next_service_months,
             ])
             ->values()
             ->all();

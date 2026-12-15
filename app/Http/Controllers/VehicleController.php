@@ -25,6 +25,7 @@ use App\Models\Vehicle;
 use App\Models\VehiclePlate;
 use App\Support\PlateNormalizer;
 use App\Support\SupportContact;
+use App\Support\UpcomingServices;
 use App\Support\VehiclePhoto;
 use App\Support\VinValidator;
 use Carbon\CarbonInterface;
@@ -200,6 +201,8 @@ final class VehicleController extends Controller
                 'manage' => $canManage,
                 'acknowledge' => $isOwner,
             ],
+            // «Burilish» 3: keyingi xizmatlar — qaysi servisda qilingani va qo'ng'iroq tugmasi bilan.
+            'upcoming' => $isOwner ? UpcomingServices::forVehicle($vehicle) : [],
             'visits' => Inertia::defer(fn (): array => VisitResource::listFor(
                 $this->historyQuery($vehicle)->orderByDesc('visit_date')->orderByDesc('id')->get(),
                 VisitResource::VARIANT_OWNER,

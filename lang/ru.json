@@ -573,5 +573,20 @@
     "Har bir yozuvingiz — bepul reklama": "Каждая ваша запись — бесплатная реклама",
     "Tayyor ish (tez tanlash)": "Готовая работа (быстрый выбор)",
     "Yozing: moy, kolodka, GRM, akkumulyator…": "Начните вводить: масло, колодки, ГРМ, аккумулятор…",
-    "Tanlang — qolgan maydonlar o‘zi to‘ladi. Kerak bo‘lsa o‘zgartiring.": "Выберите — остальные поля заполнятся сами. При необходимости измените."
+    "Tanlang — qolgan maydonlar o‘zi to‘ladi. Kerak bo‘lsa o‘zgartiring.": "Выберите — остальные поля заполнятся сами. При необходимости измените.",
+    "Keyingi xizmat: km dan keyin": "Следующее ТО: через км",
+    "Keyingi xizmat: oydan keyin": "Следующее ТО: через месяцев",
+    "oy": "мес.",
+    "Ixtiyoriy. Egaga eslatma boradi va u sizga qaytadi.": "Необязательно. Владелец получит напоминание и вернётся к вам.",
+    ":n-ish: keyingi xizmat muddati noto'g'ri.": "Работа :n: неверный срок следующего ТО.",
+    "Muddati o‘tgan": "Просрочено",
+    "Yaqinlashdi": "Скоро",
+    "Rejada": "По плану",
+    "Yaqinlashayotgan xizmatlar": "Предстоящее обслуживание",
+    "Oxirgi marta: :workshop, :date": "В прошлый раз: :workshop, :date",
+    "Yozilish": "Записаться",
+    "Xizmat muddati o‘tdi: :title": "Срок обслуживания прошёл: :title",
+    "Xizmat vaqti yaqinlashdi: :title": "Пора на обслуживание: :title",
+    ":brand :model. Oxirgi marta :workshop servisida qilgansiz — bir tugma bilan qo‘ng‘iroq qiling.": ":brand :model. В прошлый раз — в сервисе :workshop. Позвоните одной кнопкой.",
+    ":brand :model uchun keyingi xizmat vaqti.": "Пора на обслуживание: :brand :model."
 }

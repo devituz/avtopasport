@@ -54,5 +54,6 @@ it('usta faqat tayyor ishni tanlab tashrif saqlaydi — qolgan maydonlar o‘zi 
     $item = ServiceItem::query()->sole();
     expect($item->category->value)->toBe('brakes')
         ->and($item->description)->toBe('Old tormoz kolodkalari almashtirildi')
-        ->and($item->part_name)->toBe('Old tormoz kolodkalari');
+        ->and($item->part_name)->toBe('Old tormoz kolodkalari')
+        ->and($item->next_service_km)->toBe(30_000);
 });
