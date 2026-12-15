@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ShareLink;
+use App\Support\Pricing;
 use App\Support\Seo;
+use App\Support\SupportContact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,9 @@ final class HomeController extends Controller
             // Ro'yxatdan o'tmasdan ko'rish mumkin bo'lgan demo xaridor hisoboti (env DEMO_REPORT_URL). null — tugma ko'rsatilmaydi.
             'demoReportUrl' => self::demoReportUrl(),
             'appUrl' => rtrim((string) config('app.url'), '/'),
+            // Narxlar (super admin «Narxlar» sahifasi); 0 — bepul (pilot).
+            'prices' => Pricing::all(),
+            'supportContact' => SupportContact::value(),
         ])->withViewData([
             // Server tomonidagi meta (crawler JS'ni bajarmaydi): `/` — uz, `/ru` — ru; hreflang, OG, JSON-LD.
             'meta' => Seo::landing($request->routeIs('home.ru') ? 'ru' : Seo::DEFAULT_LOCALE),

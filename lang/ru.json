@@ -588,5 +588,22 @@
     "Xizmat muddati o‘tdi: :title": "Срок обслуживания прошёл: :title",
     "Xizmat vaqti yaqinlashdi: :title": "Пора на обслуживание: :title",
     ":brand :model. Oxirgi marta :workshop servisida qilgansiz — bir tugma bilan qo‘ng‘iroq qiling.": ":brand :model. В прошлый раз — в сервисе :workshop. Позвоните одной кнопкой.",
-    ":brand :model uchun keyingi xizmat vaqti.": "Пора на обслуживание: :brand :model."
+    ":brand :model uchun keyingi xizmat vaqti.": "Пора на обслуживание: :brand :model.",
+    "Narxlar": "Цены",
+    "Bepul (pilot)": "Бесплатно (пилот)",
+    "Bepul": "Бесплатно",
+    "Ustaxona va egasi uchun — bepul. Tarixdan foyda ko‘radiganlar to‘laydi": "Для сервиса и владельца — бесплатно. Платят те, кому выгодна история",
+    "Har bir yozuv — bepul vitrina: mijoz tarixdan sizni topadi va qaytib keladi.": "Каждая запись — бесплатная витрина: клиент находит вас по истории и возвращается.",
+    "Tarix, eslatmalar va xaridorga havola yoki QR.": "История, напоминания и ссылка или QR для покупателя.",
+    "Bank, lizing, sug‘urta": "Банк, лизинг, страхование",
+    "1 VIN — 1 hisobot": "1 VIN — 1 отчёт",
+    "Garovdagi yoki sug‘urtalanadigan mashinaning tasdiqlangan taʼmir tarixi va probegi.": "Подтверждённая история ремонтов и пробег залогового или страхуемого авто.",
+    "Ulanish: :contact": "Подключение: :contact",
+    "Xaridor — Premium": "Покупатель — Premium",
+    "PDF sertifikat va 30 kunlik havola. Oddiy hisobot bepul.": "PDF-сертификат и ссылка на 30 дней. Обычный отчёт бесплатно.",
+    "Bank / lizing / sug‘urta: 1 VIN hisoboti": "Банк / лизинг / страхование: отчёт по 1 VIN",
+    "0 — bepul (pilot). Ustaxona va mashina egasi uchun xizmat doim bepul.": "0 — бесплатно (пилот). Для сервиса и владельца — всегда бесплатно.",
+    "Xaridor uchun Premium hisobot": "Premium-отчёт для покупателя",
+    "PDF sertifikat va 30 kunlik havola. 0 — bepul.": "PDF-сертификат и ссылка на 30 дней. 0 — бесплатно.",
+    "Narxlar saqlandi": "Цены сохранены"
 }
